@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { useQueryClient } from '@tanstack/react-query';
 import { Icon } from '../../app/icons';
@@ -6,35 +6,101 @@ import { ApiError } from '../../api/client';
 import { Field, FormError, TextAreaField } from '../../components/forms';
 import { useToast } from '../../components/toast';
 import { useFormErrors } from '../auth/useFormErrors';
+import { discardImport, saveImport, useImport, type ImportDraft } from '../importing/api';
+import { ImportChoices } from '../importing/ImportChoices';
 import { deleteRecipe, restoreRecipe, saveRecipe, useRecipe, type Recipe, type RecipeRequest } from './api';
-import { ingredientsToText, toLines, toTags } from './text';
+import { ingredientsToText, siteName, toLines, toTags } from './text';
 import './RecipeFormPage.css';
 
 export function NewRecipePage() {
-  return <RecipeForm />;
+  return (
+    <RecipeFormLayout title="Add a recipe" back={<BackLink to="/" label="All recipes" />}>
+      <ImportChoices />
+      <h2 className="type-it-in">Or type it in</h2>
+      <RecipeForm mode={{ kind: 'new' }} />
+    </RecipeFormLayout>
+  );
 }
 
 export function EditRecipePage() {
   const { id = '' } = useParams();
   const recipe = useRecipe(id);
-  if (recipe.isPending) {
-    return (
-      <p className="visually-hidden" role="status">
-        Loading recipe
-      </p>
-    );
-  }
+  if (recipe.isPending) return <Loading what="recipe" />;
   if (recipe.isError) {
-    const gone = recipe.error instanceof ApiError && recipe.error.status === 404;
+    return <NotThere error={recipe.error} title="Recipe not found" detail="It may have been deleted." />;
+  }
+  return (
+    <RecipeFormLayout
+      title="Edit recipe"
+      back={<BackLink to={`/recipes/${recipe.data.id}`} label={recipe.data.title} />}
+    >
+      <RecipeForm
+        key={`${recipe.data.id}:${recipe.data.version}`}
+        mode={{ kind: 'edit', recipe: recipe.data }}
+      />
+    </RecipeFormLayout>
+  );
+}
+
+/** "Check the recipe": an imported draft beside its source. Nothing is saved until Save. */
+export function CheckRecipePage() {
+  const { id = '' } = useParams();
+  const draft = useImport(id);
+  if (draft.isPending) return <Loading what="draft" />;
+  if (draft.isError) {
     return (
-      <div className="recipe-form-page">
-        <BackLink to="/" label="All recipes" />
-        <h1 className="page-title">{gone ? 'Recipe not found' : 'Couldn’t load this recipe'}</h1>
-        <p role="alert">{gone ? 'It may have been deleted.' : recipe.error.message}</p>
-      </div>
+      <NotThere
+        error={draft.error}
+        title="This draft has gone"
+        detail="Drafts are kept for 7 days, and go once they’re saved or discarded."
+        action={
+          <Link to="/recipes/new" className="button button-secondary">
+            Add a recipe
+          </Link>
+        }
+      />
     );
   }
-  return <RecipeForm key={`${recipe.data.id}:${recipe.data.version}`} recipe={recipe.data} />;
+  const d = draft.data;
+  const summary =
+    d.kind === 'text'
+      ? 'Sorted from the text you pasted. Check that each line landed in the right place.'
+      : 'Filled in from the web page. Check it over before you save.';
+  return (
+    <RecipeFormLayout title="Check the recipe" back={<BackLink to="/" label="All recipes" />}>
+      <p className="review-text">{summary}</p>
+      {d.kind === 'link' && d.sourceUrl && (
+        <p className="review-source">
+          From{' '}
+          <a href={d.sourceUrl} target="_blank" rel="noopener noreferrer">
+            {siteName(d.sourceUrl)}
+            <span className="visually-hidden"> (opens in a new tab)</span>
+          </a>
+        </p>
+      )}
+      {d.kind === 'text' && d.sourceText && (
+        <details className="review-pasted" open>
+          <summary>The text you pasted</summary>
+          <div className="review-pasted-text" tabIndex={0} aria-label="The text you pasted">
+            {d.sourceText}
+          </div>
+        </details>
+      )}
+      <RecipeForm mode={{ kind: 'draft', draft: d }} />
+    </RecipeFormLayout>
+  );
+}
+
+function RecipeFormLayout({ title, back, children }: { title: string; back: ReactNode; children: ReactNode }) {
+  return (
+    <div className="recipe-form-page">
+      <div>
+        {back}
+        <h1 className="page-title">{title}</h1>
+      </div>
+      {children}
+    </div>
+  );
 }
 
 function BackLink({ to, label }: { to: string; label: string }) {
@@ -46,28 +112,66 @@ function BackLink({ to, label }: { to: string; label: string }) {
   );
 }
 
+function Loading({ what }: { what: string }) {
+  return (
+    <p className="visually-hidden" role="status">
+      Loading {what}
+    </p>
+  );
+}
+
+function NotThere({ error, title, detail, action }: { error: Error; title: string; detail: string; action?: ReactNode }) {
+  const gone = error instanceof ApiError && error.status === 404;
+  return (
+    <RecipeFormLayout title={gone ? title : 'Couldn’t load this'} back={<BackLink to="/" label="All recipes" />}>
+      <p role="alert">{gone ? detail : error.message}</p>
+      {gone && action && <div>{action}</div>}
+    </RecipeFormLayout>
+  );
+}
+
+type Mode = { kind: 'new' } | { kind: 'edit'; recipe: Recipe } | { kind: 'draft'; draft: ImportDraft };
+
+type Line = { key: number; text: string; check: boolean };
+
 const numberText = (n?: number | null) => (n == null ? '' : String(n));
 const toNumber = (text: string) => (text.trim() === '' ? null : Number(text));
 
-/** "Add a recipe" and "Edit recipe": one box of ingredient lines and one of steps, as in the design. */
-function RecipeForm({ recipe }: { recipe?: Recipe }) {
+/** Name, portions and times, ingredients, method, tags and link. Ingredients are one box, or one line each for a draft. */
+function RecipeForm({ mode }: { mode: Mode }) {
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const toast = useToast();
   const errors = useFormErrors();
+  const recipe = mode.kind === 'edit' ? mode.recipe : undefined;
+  const draft = mode.kind === 'draft' ? mode.draft.recipe : undefined;
+  const start = recipe ?? draft;
+
   const [busy, setBusy] = useState(false);
-  const [title, setTitle] = useState(recipe?.title ?? '');
-  const [servings, setServings] = useState(numberText(recipe?.servings));
-  const [prep, setPrep] = useState(numberText(recipe?.prepMinutes));
-  const [cook, setCook] = useState(numberText(recipe?.cookMinutes));
+  const [title, setTitle] = useState(start?.title ?? '');
+  const [servings, setServings] = useState(numberText(start?.servings));
+  const [prep, setPrep] = useState(numberText(start?.prepMinutes));
+  const [cook, setCook] = useState(numberText(start?.cookMinutes));
   const [ingredients, setIngredients] = useState(recipe ? ingredientsToText(recipe.ingredients) : '');
-  const [steps, setSteps] = useState(recipe ? recipe.steps.join('\n') : '');
+  const [lines, setLines] = useState<Line[]>(() =>
+    (draft?.ingredients ?? []).map((l, i) => ({ key: i, text: l.text, check: l.needsCheck })),
+  );
+  const nextKey = useRef(draft?.ingredients.length ?? 0);
+  const [steps, setSteps] = useState(start ? start.steps.join('\n') : '');
   const [tags, setTags] = useState(recipe ? recipe.tags.join(', ') : '');
-  const [sourceUrl, setSourceUrl] = useState(recipe?.sourceUrl ?? '');
+  const [sourceUrl, setSourceUrl] = useState(start?.sourceUrl ?? '');
+  const linesBox = useRef<HTMLDivElement>(null);
 
   const field = (name: string) =>
-    errors.fields[name] ??
-    Object.entries(errors.fields).find(([key]) => key.startsWith(`${name}[`))?.[1];
+    errors.fields[name] ?? Object.entries(errors.fields).find(([key]) => key.startsWith(`${name}[`))?.[1];
+
+  function focusLine(index: number) {
+    requestAnimationFrame(() => {
+      const inputs = linesBox.current?.querySelectorAll<HTMLInputElement>('input');
+      const target = inputs?.[Math.min(index, inputs.length - 1)];
+      (target ?? linesBox.current?.querySelector<HTMLButtonElement>('.add-line'))?.focus();
+    });
+  }
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -75,7 +179,11 @@ function RecipeForm({ recipe }: { recipe?: Recipe }) {
     errors.clear();
     const problems: Record<string, string> = {};
     if (!title.trim()) problems.title = 'Add a name.';
-    for (const [name, text] of [['servings', servings], ['prepMinutes', prep], ['cookMinutes', cook]] as const) {
+    for (const [name, text] of [
+      ['servings', servings],
+      ['prepMinutes', prep],
+      ['cookMinutes', cook],
+    ] as const) {
       const n = toNumber(text);
       if (n != null && (!Number.isInteger(n) || n < 0)) problems[name] = 'Use a whole number.';
     }
@@ -86,19 +194,22 @@ function RecipeForm({ recipe }: { recipe?: Recipe }) {
     }
     const body: RecipeRequest = {
       title,
-      description: recipe?.description ?? undefined,
+      description: start?.description ?? undefined,
       sourceUrl: sourceUrl.trim() || undefined,
       servings: toNumber(servings) ?? undefined,
       prepMinutes: toNumber(prep) ?? undefined,
       cookMinutes: toNumber(cook) ?? undefined,
-      ingredients: toLines(ingredients),
+      ingredients: draft ? lines.map((l) => l.text.trim()).filter(Boolean) : toLines(ingredients),
       steps: toLines(steps),
       tags: toTags(tags),
       version: recipe?.version,
     };
     setBusy(true);
     try {
-      const saved = await saveRecipe(queryClient, recipe?.id, body);
+      const saved =
+        mode.kind === 'draft'
+          ? await saveImport(queryClient, mode.draft.id, body)
+          : await saveRecipe(queryClient, recipe?.id, body);
       toast('Recipe saved.', { next: true });
       await navigate(`/recipes/${saved.id}`);
     } catch (e) {
@@ -135,17 +246,25 @@ function RecipeForm({ recipe }: { recipe?: Recipe }) {
     await navigate('/');
   }
 
-  return (
-    <div className="recipe-form-page">
-      <div>
-        {recipe ? (
-          <BackLink to={`/recipes/${recipe.id}`} label={recipe.title} />
-        ) : (
-          <BackLink to="/" label="All recipes" />
-        )}
-        <h1 className="page-title">{recipe ? 'Edit recipe' : 'Add a recipe'}</h1>
-      </div>
+  async function discard() {
+    if (mode.kind !== 'draft') return;
+    setBusy(true);
+    try {
+      await discardImport(queryClient, mode.draft.id);
+    } catch (e) {
+      errors.show(e);
+      setBusy(false);
+      return;
+    }
+    toast('Draft discarded.', { next: true });
+    await navigate('/recipes/new');
+  }
 
+  const put = (key: number, change: Partial<Line>) =>
+    setLines((all) => all.map((l) => (l.key === key ? { ...l, ...change } : l)));
+
+  return (
+    <>
       <form className="recipe-form" onSubmit={submit} noValidate>
         <Field
           label="Name"
@@ -190,14 +309,67 @@ function RecipeForm({ recipe }: { recipe?: Recipe }) {
           />
         </div>
 
-        <TextAreaField
-          label="Ingredients, one per line"
-          hint="A line ending in a colon, like “For the sauce:”, starts a section."
-          rows={8}
-          value={ingredients}
-          onChange={(e) => setIngredients(e.target.value)}
-          error={field('ingredients')}
-        />
+        {draft ? (
+          <div className="draft-lines" ref={linesBox} role="group" aria-labelledby="draft-lines-title">
+            <span id="draft-lines-title" className="field-label">
+              Ingredients
+            </span>
+            {field('ingredients') && <p className="field-error">{field('ingredients')}</p>}
+            {lines.map((line, i) => (
+              <div key={line.key} className={`draft-line${line.check ? ' draft-line-check' : ''}`}>
+                <div className="draft-line-row">
+                  <input
+                    className="input"
+                    aria-label={`Ingredient ${i + 1}`}
+                    aria-describedby={line.check ? `check-${line.key}` : undefined}
+                    value={line.text}
+                    onChange={(e) => put(line.key, { text: e.target.value })}
+                  />
+                  <button
+                    type="button"
+                    className="icon-button remove-line"
+                    aria-label={`Remove ${line.text.trim() || 'line'}`}
+                    onClick={() => {
+                      setLines((all) => all.filter((l) => l.key !== line.key));
+                      focusLine(i);
+                    }}
+                  >
+                    <Icon name="close" size={20} />
+                  </button>
+                </div>
+                {line.check && (
+                  <div className="draft-line-note">
+                    <span id={`check-${line.key}`}>Check this one</span>
+                    <button type="button" className="link-button" onClick={() => put(line.key, { check: false })}>
+                      It’s right
+                    </button>
+                  </div>
+                )}
+              </div>
+            ))}
+            <div>
+              <button
+                type="button"
+                className="link-button add-line"
+                onClick={() => {
+                  setLines((all) => [...all, { key: nextKey.current++, text: '', check: false }]);
+                  focusLine(lines.length);
+                }}
+              >
+                Add an ingredient
+              </button>
+            </div>
+          </div>
+        ) : (
+          <TextAreaField
+            label="Ingredients, one per line"
+            hint="A line ending in a colon, like “For the sauce:”, starts a section."
+            rows={8}
+            value={ingredients}
+            onChange={(e) => setIngredients(e.target.value)}
+            error={field('ingredients')}
+          />
+        )}
         <TextAreaField
           label="Method, one step per line"
           rows={6}
@@ -224,10 +396,15 @@ function RecipeForm({ recipe }: { recipe?: Recipe }) {
         />
 
         <FormError message={errors.form} />
-        <div>
+        <div className="form-actions">
           <button type="submit" className="button button-primary" disabled={busy}>
             Save recipe
           </button>
+          {mode.kind === 'draft' && (
+            <button type="button" className="link-button" onClick={() => void discard()} disabled={busy}>
+              Discard this draft
+            </button>
+          )}
         </div>
       </form>
 
@@ -239,6 +416,6 @@ function RecipeForm({ recipe }: { recipe?: Recipe }) {
           <p className="muted">You can undo this straight after.</p>
         </section>
       )}
-    </div>
+    </>
   );
 }

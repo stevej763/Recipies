@@ -27,7 +27,7 @@ import uk.recipes.web.ProblemException;
 
 @Service
 @Transactional
-class RecipeService {
+public class RecipeService {
 
 	static final String STALE = "This recipe was changed somewhere else. Reload it to see the latest version, then make your change again.";
 
@@ -49,7 +49,7 @@ class RecipeService {
 		this.clock = clock;
 	}
 
-	RecipeView create(UUID householdId, RecipeRequest input) {
+	public RecipeView create(UUID householdId, RecipeRequest input) {
 		Recipe recipe = new Recipe(householdId);
 		apply(recipe, input);
 		return view(recipes.saveAndFlush(recipe));
@@ -113,7 +113,7 @@ class RecipeService {
 	}
 
 	/** One step per entry. Numbers typed at the start are dropped, because the method is numbered anyway. */
-	static List<String> steps(List<String> typed) {
+	public static List<String> steps(List<String> typed) {
 		List<String> steps = new ArrayList<>();
 		for (String step : typed) {
 			if (step == null) {

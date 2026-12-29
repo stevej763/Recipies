@@ -3,10 +3,10 @@ import { ToastProvider } from '../components/toast';
 import { Icon, type IconName } from './icons';
 import './AppShell.css';
 
-type Place = { to: string; icon: IconName; label: string; shortLabel?: string; also?: string };
+type Place = { to: string; icon: IconName; label: string; shortLabel?: string; also?: string[] };
 
 const places: Place[] = [
-  { to: '/', icon: 'recipes', label: 'Recipes', also: '/recipes/' },
+  { to: '/', icon: 'recipes', label: 'Recipes', also: ['/recipes/', '/imports/'] },
   { to: '/list', icon: 'list', label: 'Shopping list', shortLabel: 'List' },
   { to: '/cupboard', icon: 'cupboard', label: 'Cupboard' },
 ];
@@ -14,7 +14,7 @@ const places: Place[] = [
 export function AppShell() {
   const { pathname } = useLocation();
   // Recipes stays current on a recipe and its edit screen; "/" alone would match every page.
-  const isCurrent = (p: Place) => pathname === p.to || (p.also !== undefined && pathname.startsWith(p.also));
+  const isCurrent = (p: Place) => pathname === p.to || (p.also ?? []).some((prefix) => pathname.startsWith(prefix));
   const link = (p: Place, label: string) => (
     <Link key={p.to} to={p.to} className="nav-item" aria-current={isCurrent(p) ? 'page' : undefined}>
       <Icon name={p.icon} />

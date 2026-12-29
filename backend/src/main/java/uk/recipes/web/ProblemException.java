@@ -1,5 +1,6 @@
 package uk.recipes.web;
 
+import java.util.LinkedHashMap;
 import java.util.Map;
 
 import org.springframework.http.HttpStatus;
@@ -12,6 +13,7 @@ public class ProblemException extends RuntimeException {
 
 	private final HttpStatus status;
 	private final Map<String, String> errors;
+	private final Map<String, Object> properties = new LinkedHashMap<>();
 
 	public ProblemException(HttpStatus status, String detail) {
 		this(status, detail, Map.of());
@@ -29,6 +31,16 @@ public class ProblemException extends RuntimeException {
 
 	public static ProblemException notFound() {
 		return new ProblemException(HttpStatus.NOT_FOUND, "Not found.");
+	}
+
+	/** Adds a property to the problem body, e.g. {@code "pasteInstead": true}. */
+	public ProblemException with(String name, Object value) {
+		properties.put(name, value);
+		return this;
+	}
+
+	public Map<String, Object> properties() {
+		return properties;
 	}
 
 	public HttpStatus status() {

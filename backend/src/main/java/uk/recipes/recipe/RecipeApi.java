@@ -11,7 +11,7 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 
 /** Request and response bodies for /api/recipes. */
-final class RecipeApi {
+public final class RecipeApi {
 
 	private RecipeApi() {
 	}
@@ -20,7 +20,7 @@ final class RecipeApi {
 	 * A recipe as typed. Ingredients are lines exactly as typed, one per entry; a line ending in a colon,
 	 * such as "For the sauce:", starts a section. Steps are one per entry. Only the title is required.
 	 */
-	record RecipeRequest(
+	public record RecipeRequest(
 			@NotBlank(message = "Add a name.") @Size(max = 200, message = "Use up to 200 characters.") String title,
 			@Size(max = 4000, message = "Use up to 4,000 characters.") String description,
 			@Size(max = 2000, message = "That link is too long.") String sourceUrl,
@@ -45,7 +45,7 @@ final class RecipeApi {
 		}
 	}
 
-	record IngredientLine(
+	public record IngredientLine(
 			@Schema(requiredMode = Schema.RequiredMode.REQUIRED) UUID id,
 			@Schema(description = "The heading this line sits under, e.g. \"For the sauce\"") String section,
 			@Schema(requiredMode = Schema.RequiredMode.REQUIRED, description = "The line exactly as typed") String text,
@@ -58,7 +58,7 @@ final class RecipeApi {
 			@Schema(requiredMode = Schema.RequiredMode.REQUIRED, description = "The line couldn't be read; show it as typed and don't scale it") boolean needsCheck) {
 	}
 
-	record RecipeView(
+	public record RecipeView(
 			@Schema(requiredMode = Schema.RequiredMode.REQUIRED) UUID id,
 			@Schema(requiredMode = Schema.RequiredMode.REQUIRED) String title,
 			String description,
@@ -74,7 +74,7 @@ final class RecipeApi {
 			LocalDate lastMadeOn) {
 	}
 
-	record RecipeSummary(
+	public record RecipeSummary(
 			@Schema(requiredMode = Schema.RequiredMode.REQUIRED) UUID id,
 			@Schema(requiredMode = Schema.RequiredMode.REQUIRED) String title,
 			Integer prepMinutes,

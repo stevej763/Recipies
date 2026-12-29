@@ -1,4 +1,4 @@
-package uk.recipes.auth;
+package uk.recipes.web;
 
 import java.time.Clock;
 import java.time.Duration;
@@ -8,27 +8,25 @@ import java.util.Deque;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
-import uk.recipes.web.TooManyAttemptsException;
-
 /**
  * Slows down guessing: after {@code max} failures for one key within {@code window}, further tries
  * are refused until the oldest failure ages out. Kept in memory, which suits one app instance.
  */
-class AttemptLimiter {
+public class AttemptLimiter {
 
 	private final int max;
 	private final Duration window;
 	private final Clock clock;
 	private final Map<String, Deque<Instant>> failures = new ConcurrentHashMap<>();
 
-	AttemptLimiter(int max, Duration window, Clock clock) {
+	public AttemptLimiter(int max, Duration window, Clock clock) {
 		this.max = max;
 		this.window = window;
 		this.clock = clock;
 	}
 
 	/** Throws {@link TooManyAttemptsException} if this key has used up its tries. */
-	void check(String key) {
+	public void check(String key) {
 		Deque<Instant> times = failures.get(key);
 		if (times == null) {
 			return;
@@ -42,7 +40,7 @@ class AttemptLimiter {
 		}
 	}
 
-	void recordFailure(String key) {
+	public void recordFailure(String key) {
 		Deque<Instant> times = failures.computeIfAbsent(key, k -> new ArrayDeque<>());
 		synchronized (times) {
 			prune(times);
@@ -50,7 +48,7 @@ class AttemptLimiter {
 		}
 	}
 
-	void reset(String key) {
+	public void reset(String key) {
 		failures.remove(key);
 	}
 

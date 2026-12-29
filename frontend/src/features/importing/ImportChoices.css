@@ -1,0 +1,29 @@
+.import-choices {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 16px 0;
+  border-top: 2px solid var(--ink);
+}
+
+.link-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 10px;
+}
+
+.link-field {
+  flex: 1 1 200px;
+}
+
+.import-notice {
+  margin: 0;
+  font-weight: 600;
+}
+
+.paste-form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}

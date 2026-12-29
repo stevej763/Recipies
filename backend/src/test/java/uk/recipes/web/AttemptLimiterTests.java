@@ -1,4 +1,4 @@
-package uk.recipes.auth;
+package uk.recipes.web;
 
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;

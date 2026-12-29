@@ -15,6 +15,87 @@
         "required" : [ "currentPassword", "newPassword" ],
         "type" : "object"
       },
+      "DraftLine" : {
+        "properties" : {
+          "needsCheck" : {
+            "description" : "Show “Check this one”: the line couldn’t be read",
+            "type" : "boolean"
+          },
+          "text" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "needsCheck", "text" ],
+        "type" : "object"
+      },
+      "DraftRecipe" : {
+        "properties" : {
+          "cookMinutes" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "description" : {
+            "type" : "string"
+          },
+          "ingredients" : {
+            "items" : {
+              "$ref" : "#/components/schemas/DraftLine"
+            },
+            "type" : "array"
+          },
+          "prepMinutes" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "servings" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "sourceUrl" : {
+            "type" : "string"
+          },
+          "steps" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          },
+          "title" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "ingredients", "steps" ],
+        "type" : "object"
+      },
+      "ImportView" : {
+        "properties" : {
+          "createdAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "kind" : {
+            "enum" : [ "link", "text", "photo" ],
+            "type" : "string"
+          },
+          "recipe" : {
+            "$ref" : "#/components/schemas/DraftRecipe"
+          },
+          "sourceText" : {
+            "description" : "The text that was pasted",
+            "type" : "string"
+          },
+          "sourceUrl" : {
+            "description" : "The page it was read from, after redirects",
+            "type" : "string"
+          }
+        },
+        "required" : [ "createdAt", "id", "kind", "recipe" ],
+        "type" : "object"
+      },
       "IngredientLine" : {
         "properties" : {
           "id" : {
@@ -93,6 +174,17 @@
           }
         },
         "required" : [ "needsCheck", "optional", "text" ],
+        "type" : "object"
+      },
+      "LinkRequest" : {
+        "properties" : {
+          "url" : {
+            "maxLength" : 2000,
+            "minLength" : 0,
+            "type" : "string"
+          }
+        },
+        "required" : [ "url" ],
         "type" : "object"
       },
       "Me" : {
@@ -344,6 +436,17 @@
         },
         "required" : [ "email", "password" ],
         "type" : "object"
+      },
+      "TextRequest" : {
+        "properties" : {
+          "text" : {
+            "maxLength" : 50000,
+            "minLength" : 0,
+            "type" : "string"
+          }
+        },
+        "required" : [ "text" ],
+        "type" : "object"
       }
     }
   },
@@ -407,6 +510,144 @@
           }
         },
         "tags" : [ "auth-controller" ]
+      }
+    },
+    "/api/imports/link" : {
+      "post" : {
+        "operationId" : "link",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/LinkRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ImportView"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "tags" : [ "import-controller" ]
+      }
+    },
+    "/api/imports/text" : {
+      "post" : {
+        "operationId" : "text",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/TextRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ImportView"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "tags" : [ "import-controller" ]
+      }
+    },
+    "/api/imports/{id}" : {
+      "delete" : {
+        "operationId" : "discard",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [ "import-controller" ]
+      },
+      "get" : {
+        "operationId" : "get_1",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ImportView"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "import-controller" ]
+      }
+    },
+    "/api/imports/{id}/save" : {
+      "post" : {
+        "operationId" : "save",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/RecipeRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/RecipeView"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "tags" : [ "import-controller" ]
       }
     },
     "/api/ingredients/parse" : {

@@ -29,6 +29,7 @@ class ProblemHandler extends ResponseEntityExceptionHandler {
 		if (!e.errors().isEmpty()) {
 			body.setProperty("errors", e.errors());
 		}
+		e.properties().forEach(body::setProperty);
 		var response = ResponseEntity.status(e.status());
 		if (e instanceof TooManyAttemptsException tooMany) {
 			response.header(HttpHeaders.RETRY_AFTER, Long.toString(tooMany.retryAfter().toSeconds()));

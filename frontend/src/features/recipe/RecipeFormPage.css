@@ -33,3 +33,94 @@
   margin: 0;
   font-size: 15px;
 }
+
+.type-it-in {
+  margin: 0;
+  font-family: var(--font-heading);
+  font-weight: 500;
+  font-size: 19px;
+  line-height: 1.2;
+}
+
+.review-text,
+.review-source {
+  margin: 0;
+}
+
+.review-pasted summary {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.review-pasted-text {
+  max-height: 260px;
+  overflow: auto;
+  padding: 12px 14px;
+  border: 1px solid var(--hairline);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.draft-lines {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.draft-line {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  border-radius: var(--radius-control);
+}
+
+.draft-line-check {
+  padding: 8px 8px 2px;
+  background: var(--label-pink);
+  color: var(--on-label);
+}
+
+.draft-line-row {
+  display: flex;
+  gap: 6px;
+}
+
+.draft-line-row .input {
+  flex: 1;
+  min-width: 0;
+}
+
+.remove-line {
+  flex: none;
+  border: 0;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+}
+
+.draft-line-note {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-left: 4px;
+  font-weight: 600;
+}
+
+.draft-line-note .link-button {
+  color: var(--on-label);
+}
+
+.add-line {
+  padding-left: 0;
+}
+
+.form-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 20px;
+}
