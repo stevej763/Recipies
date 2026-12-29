@@ -1,0 +1,49 @@
+# Recipes
+
+A private recipe app. See `AGENTS.md` and `docs/build-plan.md` for scope and milestones.
+
+## What you need
+
+Java 25, Node 24 or later, and Docker. Maven comes with the repository (`backend/mvnw`).
+
+## Run it for development
+
+```sh
+docker compose up -d                       # Postgres, Garage (photos), OCR and Mailpit
+cd backend && ./mvnw spring-boot:run       # API on http://localhost:8080
+cd frontend && npm install && npm run dev  # app on http://localhost:5173, /api goes to the backend
+```
+
+| Service | Address | Notes |
+| --- | --- | --- |
+| Postgres 18 | localhost:5432 | database, user and password are all `recipes` |
+| Garage (S3) | localhost:3900 | bucket `recipes-photos`, development key in `compose.yml` |
+| OCR | localhost:8090 | `/read` answers 501 until milestone 10 |
+| Mailpit | http://localhost:8025 | catches password-reset emails |
+
+To run the whole app as one container, as CI does: `docker compose --profile app up -d --build`,
+then open http://localhost:8080.
+
+## Tests
+
+```sh
+cd backend && ./mvnw verify                  # JUnit, with Postgres from Testcontainers
+cd frontend && npm run typecheck && npm run lint && npm test
+cd ocr && python3 -m unittest discover -s tests -t .
+cd e2e && npm install && npx playwright install chromium && npx playwright test
+                                             # needs the app container running; phone, tablet and browser widths
+```
+
+CI (`.github/workflows/ci.yml`) runs all of these, builds the `recipes-app` and `recipes-ocr`
+images, and keeps them as a build artifact for 7 days. It does not push or deploy them.
+
+## Layout
+
+```text
+backend/    Spring Boot 4.2, one package per feature (added from milestone 2)
+frontend/   React 19 + Vite 8; src/features/ mirrors the backend packages
+ocr/        text-recognition service
+e2e/        Playwright tests
+dev/        configuration for the development services
+docs/       build plan and design hand-off
+```

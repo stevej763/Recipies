@@ -1,0 +1,32 @@
+spring:
+  application:
+    name: recipes
+  datasource:
+    url: ${DATABASE_URL:jdbc:postgresql://localhost:5432/recipes}
+    username: ${DATABASE_USER:recipes}
+    password: ${DATABASE_PASSWORD:recipes}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+  flyway:
+    locations: classpath:db/migration
+  mvc:
+    problemdetails:
+      enabled: true
+
+server:
+  port: ${PORT:8080}
+  shutdown: graceful
+
+# The health check sits under /api so it is served from the same address as the app.
+management:
+  endpoints:
+    web:
+      base-path: /api
+      exposure:
+        include: health
+  endpoint:
+    health:
+      probes:
+        enabled: true

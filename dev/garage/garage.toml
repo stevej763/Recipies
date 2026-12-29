@@ -1,0 +1,19 @@
+# Garage for local development only: one node, no replication.
+# The secrets below are for this laptop's throwaway store and are not used anywhere else.
+metadata_dir = "/var/lib/garage/meta"
+data_dir = "/var/lib/garage/data"
+db_engine = "sqlite"
+replication_factor = 1
+
+rpc_bind_addr = "[::]:3901"
+rpc_public_addr = "127.0.0.1:3901"
+rpc_secret = "4f1c2a7d9e0b3c6f8a1d2e4b7c9f0a3d5e6b8c1f2a4d7e9b0c3f5a6d8e1b2c4f"
+
+[s3_api]
+s3_region = "garage"
+api_bind_addr = "[::]:3900"
+root_domain = ".s3.garage.localhost"
+
+[admin]
+api_bind_addr = "[::]:3903"
+admin_token = "dev-admin-token"

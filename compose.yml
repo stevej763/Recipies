@@ -1,0 +1,80 @@
+# Dependencies for local development: docker compose up
+# The backend and frontend run outside Docker (see README.md).
+name: recipes
+
+services:
+  postgres:
+    image: postgres:18.7
+    environment:
+      POSTGRES_DB: recipes
+      POSTGRES_USER: recipes
+      POSTGRES_PASSWORD: recipes
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U recipes -d recipes"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  # S3-compatible photo storage. --single-node sets up the layout, and --default-bucket
+  # creates the bucket and the access key below on first start.
+  garage:
+    image: dxflrs/garage:v2.6.0
+    command: ["/garage", "server", "--single-node", "--default-bucket"]
+    environment:
+      GARAGE_DEFAULT_BUCKET: recipes-photos
+      GARAGE_DEFAULT_ACCESS_KEY: GK0123456789abcdef01234567
+      GARAGE_DEFAULT_SECRET_KEY: 0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
+    ports:
+      - "3900:3900"
+      - "3903:3903"
+    volumes:
+      - ./dev/garage/garage.toml:/etc/garage.toml:ro
+      - garage-meta:/var/lib/garage/meta
+      - garage-data:/var/lib/garage/data
+    healthcheck:
+      test: ["CMD", "/garage", "status"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  # Text recognition. Only the backend talks to it, so it has no public port in production.
+  ocr:
+    build: ./ocr
+    ports:
+      - "8090:8090"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8090/health')"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  # Catches password-reset emails. Web view on http://localhost:8025
+  mailpit:
+    image: axllent/mailpit:v1.35.1
+    ports:
+      - "1025:1025"
+      - "8025:8025"
+
+  # The whole app in a container, as CI tests it: docker compose --profile app up --build
+  # Not started by a plain docker compose up, which gives only the dependencies.
+  app:
+    profiles: [app]
+    build: .
+    environment:
+      DATABASE_URL: jdbc:postgresql://postgres:5432/recipes
+      DATABASE_USER: recipes
+      DATABASE_PASSWORD: recipes
+    ports:
+      - "8080:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+volumes:
+  postgres-data:
+  garage-meta:
+  garage-data:

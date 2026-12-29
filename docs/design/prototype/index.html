@@ -1,0 +1,373 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Recipes app prototype</title>
+<link rel="stylesheet" href="../fonts/fonts.css">
+<style>body{margin:0}</style>
+</head>
+<body>
+<!--
+  Open this file in a browser. It needs no server and no network. Resize the window to see phone, tablet and browser layouts.
+  Jump to a screen with ?screen= recipes | recipe | find | list | cook | log | cupboard | add | paste | mark | review | settings | signin
+  The markup is in the <template> below: <sc-if value> shows its content when true, <sc-for list as> repeats it,
+  and {{ name }} is filled from renderVals() in logic.js. runtime.js draws it.
+-->
+<div id="root"></div>
+<template id="app">
+<div ref="{{ rootRef }}" style="position: relative; display: flex; flex-direction: {{ rootDir }}; height: {{ rootH }}; overflow: hidden; background: #FFFFFF; color: #1C1C1A; font-family: 'Source Sans 3', sans-serif; font-size: 16px; line-height: 1.5">
+
+<sc-if value="{{ showSide }}" hint-placeholder-val="{{ true }}">
+<nav aria-label="Main" style="flex: none; box-sizing: border-box; width: {{ sideW }}; padding: 24px 12px; display: flex; flex-direction: column; gap: 6px; background: #FFFFFF; border-right: 1px solid #E0E0DC">
+<sc-if value="{{ isDesktop }}" hint-placeholder-val="{{ true }}"><div style="padding: 0 12px 18px; font-family: 'Newsreader', serif; font-weight: 500; font-size: 24px; letter-spacing: -0.02em">Recipes</div></sc-if>
+<sc-for list="{{ nav }}" as="n" hint-placeholder-count="3">
+<button type="button" onClick="{{ n.go }}" aria-current="{{ n.cur }}" style="position: relative; display: flex; flex-direction: {{ navDir }}; align-items: center; gap: {{ navGap }}; min-height: 48px; padding: 8px 12px; border: 0; border-radius: 2px; background: {{ n.bg }}; color: {{ n.fg }}; font: inherit; font-size: {{ navFs }}; font-weight: 600; text-align: left; cursor: pointer">
+<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{ n.d }}"></path></svg>
+<span>{{ n.label }}</span>
+<sc-if value="{{ n.count }}" hint-placeholder-val="{{ false }}"><span style="position: {{ cntPos }}; top: 4px; left: 54%; margin-left: {{ countMl }}; min-width: 24px; padding: 0 6px; box-sizing: border-box; border-radius: 12px; background: #1C1C1A; color: #FFFFFF; font-size: 13px; line-height: 24px; text-align: center">{{ n.count }}</span></sc-if>
+</button>
+</sc-for>
+<button type="button" onClick="{{ goSettings }}" aria-current="{{ setCur }}" style="margin-top: auto; display: flex; flex-direction: {{ navDir }}; align-items: center; gap: {{ navGap }}; min-height: 48px; padding: 8px 12px; border: 0; background: none; color: #5B5D58; font: inherit; font-size: {{ navFs }}; font-weight: 600; cursor: pointer"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9M13 7a2 2 0 1 0 4 0a2 2 0 1 0-4 0M7 17a2 2 0 1 0 4 0a2 2 0 1 0-4 0"></path></svg><span>Settings</span></button>
+</nav>
+</sc-if>
+
+<main style="flex: 1 1 0; min-width: 0; min-height: 0; overflow-y: auto; box-sizing: border-box; padding: {{ pad }}">
+
+<sc-if value="{{ isRecipes }}" hint-placeholder-val="{{ true }}">
+<div style="max-width: 1180px; margin: 0 auto; display: flex; flex-direction: column; gap: 18px">
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 12px">
+<h1 style="margin: 0; font-family: 'Newsreader', serif; font-weight: 500; letter-spacing: -0.02em; line-height: 1.1; text-wrap: balance; font-size: {{ h1 }}">{{ homeTitle }}</h1>
+<div style="flex: none; display: flex; gap: 8px"><sc-if value="{{ isPhone }}" hint-placeholder-val="{{ false }}"><button type="button" onClick="{{ goSettings }}" aria-label="Settings" style="display: inline-flex; align-items: center; justify-content: center; width: 48px; height: 48px; flex: none; border: 0; border-radius: 2px; background: #F6E9EE; color: #7D1D3F; cursor: pointer; background: none"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9M13 7a2 2 0 1 0 4 0a2 2 0 1 0-4 0M7 17a2 2 0 1 0 4 0a2 2 0 1 0-4 0"></path></svg></button></sc-if><button type="button" onClick="{{ goAdd }}" aria-label="Add a recipe" style="display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 0 20px; border: 0; border-radius: 2px; background: #7D1D3F; color: #FFFFFF; font: inherit; font-weight: 600; cursor: pointer; flex: none"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg><sc-if value="{{ notPhone }}" hint-placeholder-val="{{ true }}"><span>Add a recipe</span></sc-if></button></div>
+</div>
+<div style="display: flex; flex-wrap: wrap; gap: 12px; align-items: center">
+<input type="search" aria-label="Search recipes or ingredients" placeholder="Search recipes or ingredients" value="{{ query }}" onChange="{{ onQuery }}" style="box-sizing: border-box; width: 100%; min-height: 48px; padding: 12px 14px; border: 1.5px solid #85877F; border-radius: 2px; background: #FFFFFF; color: #1C1C1A; font: inherit; flex: 1 1 260px; width: auto">
+<div role="group" aria-label="Show" style="display: flex; gap: 8px; flex-wrap: wrap">
+<sc-for list="{{ filters }}" as="f" hint-placeholder-count="4"><button type="button" onClick="{{ f.pick }}" aria-pressed="{{ f.on }}" style="min-height: 44px; padding: 0 13px; border: 1.5px solid {{ f.bd }}; border-radius: 2px; background: {{ f.bg }}; color: {{ f.fg }}; font: inherit; font-size: 15px; font-weight: 600; cursor: pointer">{{ f.label }}</button></sc-for>
+</div>
+</div>
+<div style="display: grid; grid-template-columns: {{ gridCols }}; gap: {{ gridGap }}">
+<sc-for list="{{ cards }}" as="r" hint-placeholder-count="8">
+<article style="background: none; position: relative; border-bottom: {{ cardLine }}; display: flex">
+<button type="button" onClick="{{ r.open }}" style="flex: 1; min-width: 0; display: flex; flex-direction: {{ cardDir }}; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer">
+<img src="{{ r.img }}" alt="" style="flex: none; width: {{ imgW }}; height: {{ imgH }}; align-self: flex-start; object-fit: cover; display: block">
+<span style="flex: 1; box-sizing: border-box; min-width: 0; display: flex; flex-direction: column; gap: 4px; padding: {{ cardPad }}">
+<span style="font-family: 'Newsreader', serif; font-weight: 500; font-size: 21px; line-height: 1.15">{{ r.name }}</span>
+<span style="font-size: 14px; line-height: 1.35; color: #5B5D58">{{ r.meta }}</span>
+<span style="margin-top: auto; padding-top: 4px; font-size: 14px; font-weight: 600; color: #7D1D3F">{{ r.need }}</span>
+</span>
+</button>
+<button type="button" onClick="{{ r.add }}" aria-label="{{ r.addLabel }}" style="position: absolute; right: 8px; bottom: 8px; display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; border: 0; border-radius: 2px; background: {{ r.abg }}; color: {{ r.afg }}; cursor: pointer"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{ r.icon }}"></path></svg></button>
+</article>
+</sc-for>
+</div>
+<sc-if value="{{ noCards }}" hint-placeholder-val="{{ false }}"><p style="margin: 0; padding: 32px 0; color: #5B5D58">Nothing matches. Try another word, or add it as a new recipe.</p></sc-if>
+</div>
+</sc-if>
+
+<sc-if value="{{ isRecipe }}" hint-placeholder-val="{{ false }}">
+<div style="max-width: 1080px; margin: 0 auto; display: flex; flex-direction: column; gap: 22px">
+<div style="display: flex; justify-content: space-between; align-items: center"><button type="button" onClick="{{ goRecipes }}" style="min-height: 44px; padding: 0 6px; border: 0; background: none; color: #7D1D3F; font: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; display: inline-flex; align-items: center; gap: 4px; text-decoration: none; padding-left: 0"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"></path></svg>All recipes</button><button type="button" onClick="{{ editRecipe }}" style="min-height: 44px; padding: 0 6px; border: 0; background: none; color: #7D1D3F; font: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; cursor: pointer">Edit</button></div>
+<div style="display: flex; flex-wrap: wrap; gap: 24px; align-items: center">
+<img src="{{ r.img }}" alt="" style="flex: 1 1 280px; min-width: 0; max-width: {{ heroMax }}; height: {{ heroH }}; object-fit: cover; border-radius: 0">
+<div style="flex: 1 1 300px; display: flex; flex-direction: column; gap: 14px">
+<h1 style="margin: 0; font-family: 'Newsreader', serif; font-weight: 500; letter-spacing: -0.02em; line-height: 1.1; text-wrap: balance; font-size: {{ h1big }}">{{ r.name }}</h1>
+<p style="margin: 0; color: #5B5D58">{{ r.meta }}</p>
+<div style="display: flex; flex-wrap: wrap; gap: 10px">
+<sc-if value="{{ r.notOn }}" hint-placeholder-val="{{ true }}"><button type="button" onClick="{{ r.add }}" style="display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 0 20px; border: 0; border-radius: 2px; background: #7D1D3F; color: #FFFFFF; font: inherit; font-weight: 600; cursor: pointer"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>{{ r.addText }}</button></sc-if>
+<sc-if value="{{ r.on }}" hint-placeholder-val="{{ false }}"><button type="button" onClick="{{ goList }}" style="display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 0 20px; border: 0; border-radius: 2px; background: #7D1D3F; color: #FFFFFF; font: inherit; font-weight: 600; cursor: pointer"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg>On your list. View it</button></sc-if>
+<button type="button" onClick="{{ madeThis }}" style="display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 0 18px; border: 1.5px solid #7D1D3F; border-radius: 2px; background: #FFFFFF; color: #7D1D3F; font: inherit; font-weight: 600; cursor: pointer">I made this</button>
+<button type="button" onClick="{{ startCook }}" style="display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 0 18px; border: 1.5px solid #7D1D3F; border-radius: 2px; background: #FFFFFF; color: #7D1D3F; font: inherit; font-weight: 600; cursor: pointer">Start cooking</button>
+</div>
+</div>
+</div>
+<div style="display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start">
+<section style="background: none; border: 0; border-top: 2px solid #1C1C1A; flex: 1 1 310px; min-width: 0; box-sizing: border-box; padding: 14px 0">
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 6px">
+<h2 style="margin: 0; font-family: 'Newsreader', serif; font-weight: 500; font-size: 26px; line-height: 1.2">Ingredients</h2>
+<div role="group" aria-label="Portions" style="display: flex; align-items: center">
+<button type="button" onClick="{{ less }}" aria-label="Fewer portions" style="display: inline-flex; align-items: center; justify-content: center; width: 48px; height: 48px; flex: none; border: 0; border-radius: 2px; background: #F6E9EE; color: #7D1D3F; cursor: pointer; width: 44px; height: 44px"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"></path></svg></button>
+<span style="min-width: 66px; text-align: center; font-weight: 600">{{ r.serves }}</span>
+<button type="button" onClick="{{ more }}" aria-label="More portions" style="display: inline-flex; align-items: center; justify-content: center; width: 48px; height: 48px; flex: none; border: 0; border-radius: 2px; background: #F6E9EE; color: #7D1D3F; cursor: pointer; width: 44px; height: 44px"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg></button>
+</div>
+</div>
+<ul style="list-style: none; margin: 0; padding: 0">
+<sc-for list="{{ r.ings }}" as="g" hint-placeholder-count="8">
+<li style="display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 6px 0; box-sizing: border-box; border-top: 1px solid #E0E0DC">
+<span style="flex: 1; min-width: 0; line-height: 1.35"><b style="font-weight: 700">{{ g.qty }}</b> {{ g.name }}<sc-if value="{{ g.sub }}" hint-placeholder-val="{{ false }}"><span style="display: block; font-size: 14px; color: #5B5D58">{{ g.sub }}</span></sc-if></span>
+<sc-if value="{{ g.status }}" hint-placeholder-val="{{ true }}"><span style="flex: none; font-size: 14px; font-weight: 600; color: #7D1D3F">{{ g.status }}</span></sc-if>
+<sc-if value="{{ g.plain }}" hint-placeholder-val="{{ false }}"><button type="button" onClick="{{ g.find }}" aria-label="{{ g.plainLabel }}" style="min-height: 44px; padding: 0 6px; border: 0; background: none; color: #7D1D3F; font: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; flex: none; padding-right: 0; font-size: 15px">{{ g.plain }}</button></sc-if>
+<sc-if value="{{ g.hard }}" hint-placeholder-val="{{ false }}"><button type="button" onClick="{{ g.find }}" style="background: #F3D3DC; color: #3A0E1E; border-radius: 2px; font-weight: 700; flex: none; min-height: 44px; padding: 0 12px; border: 0; font: inherit; font-size: 15px; font-weight: 700; cursor: pointer">{{ g.btn }}</button></sc-if>
+</li>
+</sc-for>
+</ul>
+</section>
+<div style="flex: 1.2 1 280px; min-width: 0; display: flex; flex-direction: column; gap: 28px">
+<section>
+<h2 style="margin: 0; font-family: 'Newsreader', serif; font-weight: 500; font-size: 26px; line-height: 1.2; margin-bottom: 10px">Method</h2>
+<ol style="margin: 0; padding-left: 24px; display: flex; flex-direction: column; gap: 12px; max-width: 62ch">
+<sc-for list="{{ r.steps }}" as="s" hint-placeholder-count="4"><li style="padding-left: 6px">{{ s.t }}</li></sc-for>
+</ol>
+</section>
+<section>
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 10px">
+<h2 style="margin: 0; font-family: 'Newsreader', serif; font-weight: 500; font-size: 26px; line-height: 1.2">Times you’ve made it</h2>
+
+</div>
+<sc-if value="{{ r.noLogs }}" hint-placeholder-val="{{ false }}"><p style="margin: 0; color: #5B5D58">Not yet. Press “I made this” after you cook it, then add a photo if you like.</p></sc-if>
+<div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 14px">
+<sc-for list="{{ r.logs }}" as="l" hint-placeholder-count="3">
+<div style="display: flex; flex-direction: column; gap: 4px; line-height: 1.4">
+<sc-if value="{{ l.img }}" hint-placeholder-val="{{ true }}"><img src="{{ l.img }}" alt="{{ l.alt }}" style="width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 2px; display: block"></sc-if>
+<sc-if value="{{ l.noImg }}" hint-placeholder-val="{{ false }}"><button type="button" onClick="{{ l.edit }}" style="display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%; aspect-ratio: 4 / 3; border: 1.5px dashed #85877F; border-radius: 2px; background: none; color: #7D1D3F; font: inherit; font-size: 15px; font-weight: 600; cursor: pointer"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4zM12 10a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7"></path></svg>Add photo</button></sc-if>
+<span style="font-size: 15px"><b>{{ l.date }}</b> <span style="color: #5B5D58">{{ l.verdict }}</span></span>
+<span style="font-size: 15px">{{ l.note }}</span>
+</div>
+</sc-for>
+</div>
+</section>
+</div>
+</div>
+</div>
+</sc-if>
+
+<sc-if value="{{ isList }}" hint-placeholder-val="{{ false }}">
+<div style="max-width: 1080px; margin: 0 auto; display: flex; flex-direction: column; gap: 18px">
+<div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px">
+<div><h1 style="margin: 0; font-family: 'Newsreader', serif; font-weight: 500; letter-spacing: -0.02em; line-height: 1.1; text-wrap: balance; font-size: {{ h1 }}">Shopping list</h1><p style="margin: 4px 0 0; color: #5B5D58">{{ listMeta }}</p></div>
+<sc-if value="{{ anyTicked }}" hint-placeholder-val="{{ false }}"><button type="button" onClick="{{ finishShop }}" style="display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 0 20px; border: 0; border-radius: 2px; background: #7D1D3F; color: #FFFFFF; font: inherit; font-weight: 600; cursor: pointer">Finish shop</button></sc-if>
+</div>
+<sc-if value="{{ listFull }}" hint-placeholder-val="{{ true }}"><div role="group" aria-label="Shopping at" style="display: flex; align-items: center; gap: 8px; flex-wrap: {{ atWrap }}; overflow-x: auto; scrollbar-width: none"><span style="flex: none; font-weight: 600">Shopping at</span>
+<sc-for list="{{ atShops }}" as="h" hint-placeholder-count="4"><button type="button" onClick="{{ h.pick }}" aria-pressed="{{ h.on }}" style="flex: none; min-height: 44px; padding: 0 14px; border: 1.5px solid {{ h.bd }}; border-radius: 2px; background: {{ h.bg }}; color: {{ h.fg }}; font: inherit; font-size: 15px; font-weight: 600; cursor: pointer">{{ h.label }}</button></sc-for></div></sc-if>
+<form onSubmit="{{ addExtra }}" style="display: flex; gap: 8px">
+<input aria-label="Add something else" placeholder="Add something else" value="{{ extra }}" onChange="{{ onExtra }}" style="box-sizing: border-box; width: 100%; min-height: 48px; padding: 12px 14px; border: 1.5px solid #85877F; border-radius: 2px; background: #FFFFFF; color: #1C1C1A; font: inherit; flex: 1; width: auto; min-width: 0">
+<button type="submit" style="display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 0 18px; border: 1.5px solid #7D1D3F; border-radius: 2px; background: #FFFFFF; color: #7D1D3F; font: inherit; font-weight: 600; cursor: pointer">Add</button>
+</form>
+<div style="columns: {{ listCols }}; column-gap: 18px">
+<sc-for list="{{ groups }}" as="p" hint-placeholder-count="3">
+<section style="background: none; border: 0; border-top: 2px solid #1C1C1A; padding: 12px 0 6px; margin-bottom: 22px; break-inside: avoid">
+<h2 style="margin: 0; font-family: 'Newsreader', serif; font-weight: 500; font-size: 26px; line-height: 1.2; font-size: 19px"><span style="display: inline-block; padding: {{ p.hp }}; border-radius: 2px; background: {{ p.hbg }}; color: {{ p.hfg }}">{{ p.name }}</span></h2>
+<sc-if value="{{ p.hint }}" hint-placeholder-val="{{ false }}"><p style="margin: 6px 0 4px; font-size: 15px; color: #5B5D58">{{ p.hint }}</p></sc-if>
+<ul style="list-style: none; margin: 6px 0 0; padding: 0">
+<sc-for list="{{ p.rows }}" as="w" hint-placeholder-count="3">
+<li style="border-top: 1px solid #E0E0DC; padding: 4px 0">
+<div style="display: flex; align-items: center; gap: 4px">
+<button type="button" role="checkbox" aria-checked="{{ w.done }}" onClick="{{ w.tick }}" style="flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 4px 0; border: 0; background: none; color: inherit; font: inherit; line-height: 1.3; text-align: left; cursor: pointer">
+<span style="flex: none; display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; box-sizing: border-box; border: 2px solid #7D1D3F; border-radius: 2px; background: {{ w.cb }}; color: #FFFFFF"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg></span>
+<span style="min-width: 0"><span style="font-weight: 600; text-decoration: {{ w.td }}">{{ w.name }}</span> <span style="white-space: nowrap">{{ w.qty }}</span><span style="display: block; font-size: 14px; color: #5B5D58">{{ w.sub }}</span></span>
+</button>
+<button type="button" onClick="{{ w.pick }}" aria-expanded="{{ w.open }}" aria-label="{{ w.pickLabel }}" style="min-height: 44px; padding: 0 6px; border: 0; background: none; color: #7D1D3F; font: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; flex: none; font-size: 14px">{{ w.pickText }}</button>
+</div>
+<sc-if value="{{ w.open }}" hint-placeholder-val="{{ false }}">
+<div style="margin: 4px 0 12px; padding: 12px; border-radius: 2px; background: #FFFFFF">
+<p style="margin: 0 0 8px; font-weight: 600">{{ w.ask }}</p>
+<div style="display: flex; flex-wrap: wrap; gap: 8px">
+<sc-for list="{{ w.shops }}" as="h" hint-placeholder-count="5"><button type="button" onClick="{{ h.set }}" style="min-height: 44px; padding: 0 14px; border: 1.5px solid #85877F; border-radius: 2px; background: {{ h.bg }}; color: #1C1C1A; font: inherit; font-size: 15px; font-weight: 600; cursor: pointer">{{ h.name }}</button></sc-for>
+</div>
+<button type="button" onClick="{{ w.remove }}" style="min-height: 44px; padding: 0 6px; border: 0; background: none; color: #7D1D3F; font: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; margin-top: 4px; padding-left: 0; font-size: 15px">Remove from list</button>
+</div>
+</sc-if>
+</li>
+</sc-for>
+</ul>
+</section>
+</sc-for>
+</div>
+<sc-if value="{{ listEmpty }}" hint-placeholder-val="{{ false }}"><div style="padding: 24px 0"><p style="margin: 0 0 14px">Your list is empty. Pick a recipe and add everything it needs in one go.</p><button type="button" onClick="{{ goRecipes }}" style="display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 0 20px; border: 0; border-radius: 2px; background: #7D1D3F; color: #FFFFFF; font: inherit; font-weight: 600; cursor: pointer">Choose a recipe</button></div></sc-if>
+</div>
+</sc-if>
+
+<sc-if value="{{ isCupboard }}" hint-placeholder-val="{{ false }}">
+<div style="max-width: 860px; margin: 0 auto; display: flex; flex-direction: column; gap: 18px">
+<div><h1 style="margin: 0; font-family: 'Newsreader', serif; font-weight: 500; letter-spacing: -0.02em; line-height: 1.1; text-wrap: balance; font-size: {{ h1 }}">Cupboard</h1><p style="margin: 4px 0 0; max-width: 60ch; color: #5B5D58">Things you usually have in. They stay off your shopping list, and swaps use them first. Mark the ones you always keep in.</p></div>
+<form onSubmit="{{ addCup }}" style="display: flex; gap: 8px">
+<input aria-label="Add to cupboard" placeholder="Add to cupboard" value="{{ cupText }}" onChange="{{ onCup }}" style="box-sizing: border-box; width: 100%; min-height: 48px; padding: 12px 14px; border: 1.5px solid #85877F; border-radius: 2px; background: #FFFFFF; color: #1C1C1A; font: inherit; flex: 1; width: auto; min-width: 0">
+<button type="submit" style="display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 0 20px; border: 0; border-radius: 2px; background: #7D1D3F; color: #FFFFFF; font: inherit; font-weight: 600; cursor: pointer">Add</button>
+</form>
+<ul style="background: none; border: 0; border-top: 2px solid #1C1C1A; list-style: none; margin: 0; padding: 4px 0; display: grid; grid-template-columns: {{ cupCols }}; column-gap: 32px">
+<sc-for list="{{ cups }}" as="u" hint-placeholder-count="12">
+<li style="display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 54px; border-bottom: 1px solid #E0E0DC"><span style="flex: 1; min-width: 0; font-weight: 600">{{ u.name }}<sc-if value="{{ u.always }}" hint-placeholder-val="{{ false }}"><span style="display: block; font-size: 14px; font-weight: 400; line-height: 1.2; color: #5B5D58">Always have</span></sc-if></span><button type="button" onClick="{{ u.toggle }}" aria-pressed="{{ u.always }}" aria-label="{{ u.starLabel }}" style="flex: none; width: 44px; height: 44px; display: inline-flex; align-items: center; justify-content: center; border: 0; background: none; color: #7D1D3F; cursor: pointer"><svg width="22" height="22" viewBox="0 0 24 24" fill="{{ u.fill }}" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12v18l-6-5-6 5z"></path></svg></button><button type="button" onClick="{{ u.out }}" aria-label="{{ u.outLabel }}" style="min-height: 44px; padding: 0 6px; border: 0; background: none; color: #7D1D3F; font: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; flex: none; font-size: 15px">Run out</button></li>
+</sc-for>
+</ul>
+</div>
+</sc-if>
+
+<sc-if value="{{ isAdd }}" hint-placeholder-val="{{ false }}">
+<div style="max-width: 720px; margin: 0 auto; display: flex; flex-direction: column; gap: 18px">
+<div><button type="button" onClick="{{ goRecipes }}" style="min-height: 44px; padding: 0 6px; border: 0; background: none; color: #7D1D3F; font: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; display: inline-flex; align-items: center; gap: 4px; text-decoration: none; padding-left: 0"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"></path></svg>All recipes</button><h1 style="margin: 0; font-family: 'Newsreader', serif; font-weight: 500; letter-spacing: -0.02em; line-height: 1.1; text-wrap: balance; font-size: {{ h1 }}">{{ formTitle }}</h1></div>
+<sc-if value="{{ isNew }}" hint-placeholder-val="{{ true }}"><section style="background: none; border: 0; border-top: 2px solid #1C1C1A; padding: 16px 0; display: flex; flex-direction: column; gap: 14px">
+<form onSubmit="{{ importLink }}" style="display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px">
+<label style="display: flex; flex-direction: column; gap: 6px; font-weight: 600; flex: 1 1 200px">Copy from a web page<input type="text" inputmode="url" placeholder="Paste a link" value="{{ link }}" onChange="{{ onLink }}" style="box-sizing: border-box; width: 100%; min-height: 48px; padding: 12px 14px; border: 1.5px solid #85877F; border-radius: 2px; background: #FFFFFF; color: #1C1C1A; font: inherit; font-weight: 400"></label>
+<button type="submit" style="display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 0 18px; border: 1.5px solid #7D1D3F; border-radius: 2px; background: #FFFFFF; color: #7D1D3F; font: inherit; font-weight: 600; cursor: pointer">Fill in for me</button>
+</form>
+<label style="display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 0 18px; border: 1.5px solid #7D1D3F; border-radius: 2px; background: #FFFFFF; color: #7D1D3F; font: inherit; font-weight: 600; cursor: pointer; position: relative; overflow: hidden"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4zM12 10a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7"></path></svg>Read from a photo<input type="file" accept="image/*" onChange="{{ importPhoto }}" style="position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer"></label>
+<button type="button" onClick="{{ togglePaste }}" aria-expanded="{{ paste }}" style="display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 0 18px; border: 1.5px solid #7D1D3F; border-radius: 2px; background: #FFFFFF; color: #7D1D3F; font: inherit; font-weight: 600; cursor: pointer">Paste the recipe text</button>
+<sc-if value="{{ linkFail }}" hint-placeholder-val="{{ false }}"><p role="alert" style="margin: 0; font-weight: 600">We couldn’t read a recipe on that page. Copy its text and paste it here, or use a photo.</p></sc-if>
+<sc-if value="{{ paste }}" hint-placeholder-val="{{ false }}"><form onSubmit="{{ sortPaste }}" style="display: flex; flex-direction: column; gap: 10px"><label style="display: flex; flex-direction: column; gap: 6px; font-weight: 600">Recipe text<textarea rows="8" value="{{ pasteText }}" onChange="{{ onPaste }}" style="box-sizing: border-box; width: 100%; min-height: 48px; padding: 12px 14px; border: 1.5px solid #85877F; border-radius: 2px; background: #FFFFFF; color: #1C1C1A; font: inherit; font-weight: 400; resize: vertical"></textarea></label><div><button type="submit" style="display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 0 20px; border: 0; border-radius: 2px; background: #7D1D3F; color: #FFFFFF; font: inherit; font-weight: 600; cursor: pointer">Sort into a recipe</button></div></form></sc-if>
+</section>
+<h2 style="margin: 0; font-family: 'Newsreader', serif; font-weight: 500; font-size: 26px; line-height: 1.2; font-size: 19px">Or type it in</h2></sc-if>
+<sc-if value="{{ isReview }}" hint-placeholder-val="{{ false }}"><p style="margin: 0">{{ reviewText }}</p>
+<sc-if value="{{ srcPhoto }}" hint-placeholder-val="{{ false }}"><img src="{{ srcPhoto }}" alt="The photo you took of the recipe" style="width: 100%; max-height: 260px; object-fit: contain; background: #F6E9EE; border-radius: 2px"></sc-if>
+<sc-if value="{{ srcPage }}" hint-placeholder-val="{{ false }}"><div role="img" aria-label="Example photo of a cookbook page" style="height: 186px; overflow: hidden; display: flex; justify-content: center; background: #77746E; border-radius: 2px"><div style="width: 250px; margin-top: 14px; padding: 16px 20px; box-sizing: border-box; height: 220px; background: #FFFEFA; transform: rotate(-1.5deg); font-family: Georgia, serif; font-size: 13px; line-height: 1.45; color: #2B2B2B"><b style="font-size: 16px">Halloumi &amp; pepper traybake</b><br>2 blocks halloumi<br>3 red peppers<br>1 red onion<br>2 tins butter beans<br>2 tbsp harissa<br>½ tsp dried oregano</div></div></sc-if></sc-if>
+<form onSubmit="{{ saveRecipe }}" style="display: flex; flex-direction: column; gap: 16px">
+<label style="display: flex; flex-direction: column; gap: 6px; font-weight: 600">Name<input type="text" value="{{ nName }}" onChange="{{ onName }}" style="box-sizing: border-box; width: 100%; min-height: 48px; padding: 12px 14px; border: 1.5px solid #85877F; border-radius: 2px; background: #FFFFFF; color: #1C1C1A; font: inherit; font-weight: 400"></label>
+<sc-if value="{{ isReview }}" hint-placeholder-val="{{ false }}"><div style="display: flex; flex-direction: column; gap: 8px"><span style="font-weight: 600">Ingredients</span>
+<sc-for list="{{ lines }}" as="l" hint-placeholder-count="5"><div style="display: flex; flex-direction: column; gap: 6px; padding: {{ l.pad }}; background: {{ l.bg }}; color: {{ l.fg }}; border-radius: 2px"><div style="display: flex; gap: 6px"><input aria-label="{{ l.label }}" value="{{ l.text }}" onChange="{{ l.edit }}" style="box-sizing: border-box; width: 100%; min-height: 48px; padding: 12px 14px; border: 1.5px solid #85877F; border-radius: 2px; background: #FFFFFF; color: #1C1C1A; font: inherit; flex: 1; width: auto; min-width: 0"><button type="button" onClick="{{ l.remove }}" aria-label="{{ l.rmLabel }}" style="display: inline-flex; align-items: center; justify-content: center; width: 48px; height: 48px; flex: none; border: 0; border-radius: 2px; background: #F6E9EE; color: inherit; cursor: pointer; background: none"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg></button></div><sc-if value="{{ l.check }}" hint-placeholder-val="{{ false }}"><div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-left: 4px"><span style="font-weight: 600">Check this one</span><button type="button" onClick="{{ l.ok }}" style="min-height: 44px; padding: 0 6px; border: 0; background: none; color: #7D1D3F; font: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; color: #3A0E1E">It’s right</button></div></sc-if></div></sc-for>
+<div><button type="button" onClick="{{ addLine }}" style="min-height: 44px; padding: 0 6px; border: 0; background: none; color: #7D1D3F; font: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; padding-left: 0">Add an ingredient</button></div>
+<sc-if value="{{ canAi }}" hint-placeholder-val="{{ false }}"><div style="border-top: 1px solid #E0E0DC; border-bottom: 1px solid #E0E0DC; padding: 14px 0; display: flex; flex-direction: column; align-items: flex-start; gap: 8px"><span>Lots of mistakes? AI may read it better. This sends your photo to the AI service.</span><button type="button" onClick="{{ tryAi }}" style="display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 0 18px; border: 1.5px solid #7D1D3F; border-radius: 2px; background: #FFFFFF; color: #7D1D3F; font: inherit; font-weight: 600; cursor: pointer">Try reading with AI</button></div></sc-if></div></sc-if>
+<sc-if value="{{ notReview }}" hint-placeholder-val="{{ true }}"><label style="display: flex; flex-direction: column; gap: 6px; font-weight: 600">Ingredients, one per line<textarea rows="6" value="{{ nIng }}" onChange="{{ onIng }}" style="box-sizing: border-box; width: 100%; min-height: 48px; padding: 12px 14px; border: 1.5px solid #85877F; border-radius: 2px; background: #FFFFFF; color: #1C1C1A; font: inherit; font-weight: 400; resize: vertical"></textarea></label></sc-if>
+<label style="display: flex; flex-direction: column; gap: 6px; font-weight: 600">Method, one step per line<textarea rows="5" value="{{ nSteps }}" onChange="{{ onSteps }}" style="box-sizing: border-box; width: 100%; min-height: 48px; padding: 12px 14px; border: 1.5px solid #85877F; border-radius: 2px; background: #FFFFFF; color: #1C1C1A; font: inherit; font-weight: 400; resize: vertical"></textarea></label>
+<label style="display: flex; flex-direction: column; gap: 6px; font-weight: 600">Tags, with commas between<input type="text" value="{{ nTags }}" onChange="{{ onTags }}" placeholder="Weeknight, freezer" style="box-sizing: border-box; width: 100%; min-height: 48px; padding: 12px 14px; border: 1.5px solid #85877F; border-radius: 2px; background: #FFFFFF; color: #1C1C1A; font: inherit; font-weight: 400"></label>
+<sc-if value="{{ formErr }}" hint-placeholder-val="{{ false }}"><p role="alert" style="margin: 0; font-weight: 600; color: #A3270F">{{ formErr }}</p></sc-if>
+<div><button type="submit" style="display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 0 20px; border: 0; border-radius: 2px; background: #7D1D3F; color: #FFFFFF; font: inherit; font-weight: 600; cursor: pointer">Save recipe</button></div>
+</form>
+</div>
+</sc-if>
+
+<sc-if value="{{ isMark }}" hint-placeholder-val="{{ false }}">
+<div style="max-width: 620px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px">
+<div><button type="button" onClick="{{ goAdd }}" style="min-height: 44px; padding: 0 6px; border: 0; background: none; color: #7D1D3F; font: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; display: inline-flex; align-items: center; gap: 4px; text-decoration: none; padding-left: 0"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"></path></svg>Add a recipe</button><h1 style="margin: 0; font-family: 'Newsreader', serif; font-weight: 500; letter-spacing: -0.02em; line-height: 1.1; text-wrap: balance; font-size: {{ h1 }}">{{ markTitle }}</h1><p style="margin: 4px 0 0; color: #5B5D58">{{ markHelp }}</p></div>
+<div onPointerDown="{{ boxStart }}" onPointerMove="{{ boxMove }}" onPointerUp="{{ boxEnd }}" onPointerCancel="{{ boxEnd }}" style="position: relative; overflow: hidden; border-radius: 2px; background: #77746E; touch-action: none; user-select: none; cursor: crosshair">
+<sc-if value="{{ srcPhotoM }}" hint-placeholder-val="{{ false }}"><img src="{{ srcPhotoM }}" alt="The photo you took of the recipe" draggable="false" style="width: 100%; display: block; pointer-events: none"></sc-if>
+<sc-if value="{{ srcPageM }}" hint-placeholder-val="{{ false }}"><div role="img" aria-label="Example photo of a two-column cookbook page" style="padding: 16px; pointer-events: none"><div style="height: 330px; box-sizing: border-box; padding: 20px 16px; background: #FFFEFA; font-family: Georgia, serif; font-size: 13px; line-height: 1.55; color: #2B2B2B"><b style="display: block; font-size: 19px; line-height: 1.2; margin-bottom: 18px">Halloumi &amp; pepper traybake</b><div style="display: grid; grid-template-columns: 44% 1fr; gap: 16px"><div>2 blocks halloumi<br>3 red peppers<br>1 red onion<br>2 tins butter beans<br>2 tbsp harissa<br>½ tsp dried oregano</div><div>Slice everything and toss with the harissa and oregano. Roast at 200°C (180°C fan) for 30 minutes.</div></div></div></div></sc-if>
+<sc-for list="{{ boxes }}" as="x" hint-placeholder-count="1"><div style="position: absolute; left: {{ x.l }}; top: {{ x.t }}; width: {{ x.w }}; height: {{ x.h }}; box-sizing: border-box; border: 3px solid {{ x.c }}; border-radius: 0; background: {{ x.f }}; pointer-events: none"><span style="position: absolute; left: -3px; top: {{ x.lt }}; padding: 1px 8px; border-radius: 0 0 4px 4px; background: {{ x.c }}; color: {{ x.tc }}; font-size: 14px; font-weight: 700; white-space: nowrap">{{ x.label }}</span></div></sc-for>
+</div>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px">
+<sc-if value="{{ canRead }}" hint-placeholder-val="{{ false }}"><button type="button" onClick="{{ readIt }}" style="display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 0 20px; border: 0; border-radius: 2px; background: #7D1D3F; color: #FFFFFF; font: inherit; font-weight: 600; cursor: pointer">{{ readText }}</button></sc-if>
+<sc-if value="{{ anyBox }}" hint-placeholder-val="{{ false }}"><button type="button" onClick="{{ redo }}" style="min-height: 44px; padding: 0 6px; border: 0; background: none; color: #7D1D3F; font: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; cursor: pointer">Undo last box</button></sc-if>
+<sc-if value="{{ noBox }}" hint-placeholder-val="{{ true }}"><button type="button" onClick="{{ readIt }}" style="display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 0 18px; border: 1.5px solid #7D1D3F; border-radius: 2px; background: #FFFFFF; color: #7D1D3F; font: inherit; font-weight: 600; cursor: pointer">Use the whole photo</button></sc-if>
+</div>
+</div>
+</sc-if>
+
+<sc-if value="{{ isLog }}" hint-placeholder-val="{{ false }}">
+<form onSubmit="{{ saveLog }}" style="max-width: 640px; margin: 0 auto; display: flex; flex-direction: column; gap: 20px">
+<div><button type="button" onClick="{{ backToRecipe }}" style="min-height: 44px; padding: 0 6px; border: 0; background: none; color: #7D1D3F; font: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; display: inline-flex; align-items: center; gap: 4px; text-decoration: none; padding-left: 0"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"></path></svg>Back to recipe</button><h1 style="margin: 0; font-family: 'Newsreader', serif; font-weight: 500; letter-spacing: -0.02em; line-height: 1.1; text-wrap: balance; font-size: {{ h1 }}">How did it go?</h1><p style="margin: 4px 0 0; color: #5B5D58">{{ r.name }}, {{ logDate }}. Already saved. Add anything you want to remember.</p></div>
+<label style="position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; min-height: 190px; border: 2px dashed #85877F; border-radius: 0; background: #FFFFFF; overflow: hidden; font-weight: 600; color: #7D1D3F; cursor: pointer">
+<sc-if value="{{ photo }}" hint-placeholder-val="{{ false }}"><img src="{{ photo }}" alt="Your photo of the dish" style="width: 100%; max-height: 300px; object-fit: cover; display: block"></sc-if>
+<sc-if value="{{ noPhoto }}" hint-placeholder-val="{{ true }}"><svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4zM12 10a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7"></path></svg></sc-if>
+<span>{{ photoText }}</span>
+<input type="file" accept="image/*" onChange="{{ onPhoto }}" style="position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer">
+</label>
+<div role="group" aria-label="Would you make it again?" style="display: flex; flex-direction: column; gap: 8px"><span style="font-weight: 600">Would you make it again?</span>
+<div style="display: flex; gap: 8px; flex-wrap: wrap"><sc-for list="{{ verdicts }}" as="v" hint-placeholder-count="3"><button type="button" onClick="{{ v.pick }}" aria-pressed="{{ v.on }}" style="flex: 1 1 90px; min-height: 52px; padding: 0 10px; border: 1.5px solid {{ v.bd }}; border-radius: 2px; background: {{ v.bg }}; color: {{ v.fg }}; font: inherit; font-weight: 600; cursor: pointer">{{ v.label }}</button></sc-for></div></div>
+<label style="display: flex; flex-direction: column; gap: 6px; font-weight: 600">Note for next time<textarea rows="3" value="{{ note }}" onChange="{{ onNote }}" placeholder="Less salt, five more minutes" style="box-sizing: border-box; width: 100%; min-height: 48px; padding: 12px 14px; border: 1.5px solid #85877F; border-radius: 2px; background: #FFFFFF; color: #1C1C1A; font: inherit; font-weight: 400; resize: vertical"></textarea></label>
+<div><button type="submit" style="display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 0 20px; border: 0; border-radius: 2px; background: #7D1D3F; color: #FFFFFF; font: inherit; font-weight: 600; cursor: pointer">Save</button></div>
+</form>
+</sc-if>
+
+<sc-if value="{{ isSettings }}" hint-placeholder-val="{{ false }}">
+<div style="max-width: 640px; margin: 0 auto; display: flex; flex-direction: column; gap: 22px">
+<h1 style="margin: 0; font-family: 'Newsreader', serif; font-weight: 500; letter-spacing: -0.02em; line-height: 1.1; text-wrap: balance; font-size: {{ h1 }}">Settings</h1>
+<section style="display: flex; flex-direction: column; gap: 12px"><div><h2 style="margin: 0; font-family: 'Newsreader', serif; font-weight: 500; font-size: 26px; line-height: 1.2">Your shops</h2><p style="margin: 2px 0 0; color: #5B5D58">Only these show on your list and in ingredient help. Put your main shop first.</p></div>
+<ul style="background: none; border: 0; border-top: 2px solid #1C1C1A; list-style: none; margin: 0; padding: 4px 0">
+<sc-for list="{{ myShops }}" as="h" hint-placeholder-count="6"><li style="display: flex; align-items: center; gap: 4px; min-height: 54px; border-bottom: 1px solid #E0E0DC"><span style="flex: 1; font-weight: 600">{{ h.name }}</span><button type="button" onClick="{{ h.up }}" aria-label="{{ h.upLabel }}" style="display: inline-flex; align-items: center; justify-content: center; width: 48px; height: 48px; flex: none; border: 0; border-radius: 2px; background: #F6E9EE; color: #7D1D3F; cursor: pointer; width: 44px; height: 44px; background: none"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"></path></svg></button><button type="button" onClick="{{ h.remove }}" aria-label="{{ h.rmLabel }}" style="min-height: 44px; padding: 0 6px; border: 0; background: none; color: #7D1D3F; font: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; font-size: 15px">Remove</button></li></sc-for>
+</ul>
+<form onSubmit="{{ addShop }}" style="display: flex; gap: 8px"><input aria-label="Add a shop" placeholder="Add another shop" value="{{ shopText }}" onChange="{{ onShop }}" style="box-sizing: border-box; width: 100%; min-height: 48px; padding: 12px 14px; border: 1.5px solid #85877F; border-radius: 2px; background: #FFFFFF; color: #1C1C1A; font: inherit; flex: 1; width: auto; min-width: 0"><button type="submit" style="display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 0 18px; border: 1.5px solid #7D1D3F; border-radius: 2px; background: #FFFFFF; color: #7D1D3F; font: inherit; font-weight: 600; cursor: pointer">Add</button></form></section>
+<section style="display: flex; flex-direction: column; gap: 10px; align-items: flex-start"><h2 style="margin: 0; font-family: 'Newsreader', serif; font-weight: 500; font-size: 26px; line-height: 1.2">Account</h2><button type="button" style="min-height: 44px; padding: 0 6px; border: 0; background: none; color: #7D1D3F; font: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; padding-left: 0">Change password</button><button type="button" style="min-height: 44px; padding: 0 6px; border: 0; background: none; color: #7D1D3F; font: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; padding-left: 0">Export recipes and photos</button><button type="button" onClick="{{ signOut }}" style="display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 0 18px; border: 1.5px solid #7D1D3F; border-radius: 2px; background: #FFFFFF; color: #7D1D3F; font: inherit; font-weight: 600; cursor: pointer"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h5v16h-5M10 8l-4 4 4 4M6 12h9"></path></svg>Sign out</button></section>
+</div>
+</sc-if>
+
+<sc-if value="{{ isSignin }}" hint-placeholder-val="{{ false }}">
+<div style="min-height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center">
+<form onSubmit="{{ signIn }}" style="width: 100%; max-width: 380px; display: flex; flex-direction: column; gap: 16px">
+<img src="images/curry.svg" alt="" style="width: 100%; height: 190px; object-fit: cover; border-radius: 0">
+<h1 style="margin: 0; font-family: 'Newsreader', serif; font-weight: 500; letter-spacing: -0.02em; line-height: 1.1; text-wrap: balance; font-size: 32px">Sign in to your recipes</h1>
+<label style="display: flex; flex-direction: column; gap: 6px; font-weight: 600">Email<input type="email" autocomplete="email" style="box-sizing: border-box; width: 100%; min-height: 48px; padding: 12px 14px; border: 1.5px solid #85877F; border-radius: 2px; background: #FFFFFF; color: #1C1C1A; font: inherit; font-weight: 400"></label>
+<label style="display: flex; flex-direction: column; gap: 6px; font-weight: 600">Password<input type="password" autocomplete="current-password" style="box-sizing: border-box; width: 100%; min-height: 48px; padding: 12px 14px; border: 1.5px solid #85877F; border-radius: 2px; background: #FFFFFF; color: #1C1C1A; font: inherit; font-weight: 400"></label>
+<button type="submit" style="display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 0 20px; border: 0; border-radius: 2px; background: #7D1D3F; color: #FFFFFF; font: inherit; font-weight: 600; cursor: pointer">Sign in</button>
+<div style="display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px"><button type="button" style="min-height: 44px; padding: 0 6px; border: 0; background: none; color: #7D1D3F; font: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; padding-left: 0">Create an account</button><button type="button" style="min-height: 44px; padding: 0 6px; border: 0; background: none; color: #7D1D3F; font: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; padding-right: 0">Forgot password</button></div>
+</form>
+</div>
+</sc-if>
+</main>
+
+<sc-if value="{{ showTabs }}" hint-placeholder-val="{{ false }}">
+<nav aria-label="Main" style="flex: none; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; padding: 6px 8px 10px; background: #FFFFFF; border-top: 1px solid #E0E0DC">
+<sc-for list="{{ nav }}" as="n" hint-placeholder-count="3">
+<button type="button" onClick="{{ n.go }}" aria-current="{{ n.cur }}" style="position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 54px; padding: 0; border: 0; border-radius: 2px; background: {{ n.bg }}; color: {{ n.fg }}; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer">
+<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{ n.d }}"></path></svg><span>{{ n.label }}</span>
+<sc-if value="{{ n.count }}" hint-placeholder-val="{{ false }}"><span style="position: absolute; top: 3px; left: 56%; min-width: 22px; padding: 0 5px; box-sizing: border-box; border-radius: 11px; background: #1C1C1A; color: #FFFFFF; font-size: 12px; line-height: 22px; text-align: center">{{ n.count }}</span></sc-if>
+</button>
+</sc-for>
+</nav>
+</sc-if>
+
+<sc-if value="{{ isCook }}" hint-placeholder-val="{{ false }}">
+<div style="position: absolute; inset: 0; box-sizing: border-box; padding: {{ cookPad }}; display: flex; flex-direction: column; background: #FFFFFF; color: #1C1C1A">
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 12px"><span style="color: #5B5D58">{{ r.name }}</span><button type="button" onClick="{{ backToRecipe }}" aria-label="Leave cook mode" style="display: inline-flex; align-items: center; justify-content: center; width: 48px; height: 48px; flex: none; border: 0; border-radius: 2px; background: #F6E9EE; color: #7D1D3F; cursor: pointer; background: #F6E9EE; color: #1C1C1A"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg></button></div>
+<div style="flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column"><div style="margin: auto 0; max-width: 900px; padding: 20px 0">
+<p style="margin: 0 0 12px; font-weight: 700; color: #7D1D3F; font-size: 18px">{{ cookOf }}</p>
+<h1 style="margin: 0; font-family: 'Newsreader', serif; font-weight: 500; font-size: {{ cookFs }}; line-height: 1.25; letter-spacing: -0.01em">{{ cookText }}</h1>
+<p style="margin: 22px 0 0; font-size: 20px; line-height: 1.6; color: #5B5D58">{{ cookIngs }}</p>
+</div></div>
+<div style="display: flex; gap: 12px">
+<button type="button" onClick="{{ prevStep }}" style="flex: 1; min-height: 72px; border: 2px solid #5B5D58; border-radius: 0; background: none; color: #1C1C1A; font: inherit; font-size: 20px; font-weight: 600; cursor: pointer">Back</button>
+<button type="button" onClick="{{ nextStep }}" style="flex: 2; min-height: 72px; border: 0; border-radius: 0; background: #7D1D3F; color: #FFFFFF; font: inherit; font-size: 20px; font-weight: 700; cursor: pointer">{{ nextText }}</button>
+</div>
+</div>
+</sc-if>
+
+<sc-if value="{{ sheet }}" hint-placeholder-val="{{ false }}">
+<div style="position: absolute; inset: 0; display: flex; justify-content: flex-end; align-items: {{ sheetAlign }}">
+<button type="button" tabindex="-1" aria-label="Close" onClick="{{ closeSheet }}" style="position: absolute; inset: 0; border: 0; background: rgba(28, 28, 26, 0.6)"></button>
+<section role="dialog" aria-modal="true" aria-label="{{ s.name }}" style="position: relative; box-sizing: border-box; width: {{ sheetW }}; max-height: {{ sheetMax }}; overflow-y: auto; padding: 20px; display: flex; flex-direction: column; gap: 18px; background: #FFFFFF; border-radius: {{ sheetR }}">
+<div style="display: flex; align-items: flex-start; justify-content: space-between; gap: 12px"><div><h1 style="margin: 0; font-family: 'Newsreader', serif; font-weight: 500; letter-spacing: -0.02em; line-height: 1.1; text-wrap: balance; font-size: 28px">{{ s.name }}</h1><p style="margin: 6px 0 0; color: #5B5D58">{{ s.what }}</p></div><button type="button" onClick="{{ closeSheet }}" aria-label="Close" style="display: inline-flex; align-items: center; justify-content: center; width: 48px; height: 48px; flex: none; border: 0; border-radius: 2px; background: #F6E9EE; color: #7D1D3F; cursor: pointer"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg></button></div>
+<sc-if value="{{ s.bought }}" hint-placeholder-val="{{ false }}"><section style="background: #F3D3DC; color: #3A0E1E; border-radius: 0; padding: 14px 16px"><h2 style="margin: 0; font-family: 'Newsreader', serif; font-weight: 500; font-size: 26px; line-height: 1.2; font-size: 19px">You bought it at {{ s.bought }}</h2></section></sc-if>
+<sc-if value="{{ s.hasA }}" hint-placeholder-val="{{ true }}"><section>
+<h2 style="margin: 0; font-family: 'Newsreader', serif; font-weight: 500; font-size: 26px; line-height: 1.2; font-size: 19px; margin-bottom: 6px">Use what you have</h2>
+<sc-for list="{{ s.swapsA }}" as="w" hint-placeholder-count="1">
+<div style="padding: 12px 0; border-top: 1px solid #E0E0DC; display: flex; flex-direction: column; gap: 4px">
+<b style="font-size: 17px">{{ w.name }}</b><sc-if value="{{ w.need }}" hint-placeholder-val="{{ false }}"><span style="font-size: 15px; font-weight: 600; color: #5B5D58">{{ w.need }}</span></sc-if>
+<span>{{ w.how }}</span><span style="color: #5B5D58">{{ w.effect }}</span><sc-if value="{{ w.allergen }}" hint-placeholder-val="{{ false }}"><b>{{ w.allergen }}</b></sc-if>
+<div style="padding-top: 6px"><button type="button" onClick="{{ w.use }}" style="display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 0 18px; border: 1.5px solid #7D1D3F; border-radius: 2px; background: #FFFFFF; color: #7D1D3F; font: inherit; font-weight: 600; cursor: pointer">{{ w.btn }}</button></div>
+</div>
+</sc-for>
+</section>
+</sc-if>
+<sc-if value="{{ s.hasPlaces }}" hint-placeholder-val="{{ true }}"><section style="background: #F3D3DC; color: #3A0E1E; border-radius: 0; padding: 14px 16px">
+<h2 style="margin: 0; font-family: 'Newsreader', serif; font-weight: 500; font-size: 26px; line-height: 1.2; font-size: 19px">Commonly stocked at</h2>
+<ul style="list-style: none; margin: 8px 0 0; padding: 0">
+<sc-for list="{{ s.places }}" as="p" hint-placeholder-count="3"><li style="display: flex; justify-content: space-between; gap: 12px; padding: 7px 0; border-top: 1px solid rgba(22, 35, 27, 0.25)"><b>{{ p.shop }}</b><span style="text-align: right">{{ p.where }}</span></li></sc-for>
+</ul>
+<p style="margin: 8px 0 0; font-size: 15px">A guide, not live stock.</p>
+</section></sc-if>
+<section><h2 style="margin: 0; font-family: 'Newsreader', serif; font-weight: 500; font-size: 26px; line-height: 1.2; font-size: 19px; margin-bottom: 10px">Check a shop’s website</h2><div style="display: flex; flex-wrap: wrap; gap: 8px"><sc-for list="{{ s.links }}" as="k" hint-placeholder-count="3"><a href="{{ k.href }}" target="_blank" rel="noopener" style="display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px; border: 1.5px solid #7D1D3F; border-radius: 2px; color: #7D1D3F; font-weight: 600; text-decoration: none">{{ k.name }}</a></sc-for></div></section>
+<sc-if value="{{ s.hasB }}" hint-placeholder-val="{{ true }}"><section>
+<h2 style="margin: 0; font-family: 'Newsreader', serif; font-weight: 500; font-size: 26px; line-height: 1.2; font-size: 19px; margin-bottom: 6px">Other swaps</h2>
+<sc-for list="{{ s.swapsB }}" as="w" hint-placeholder-count="1">
+<div style="padding: 12px 0; border-top: 1px solid #E0E0DC; display: flex; flex-direction: column; gap: 4px">
+<b style="font-size: 17px">{{ w.name }}</b><sc-if value="{{ w.need }}" hint-placeholder-val="{{ false }}"><span style="font-size: 15px; font-weight: 600; color: #5B5D58">{{ w.need }}</span></sc-if>
+<span>{{ w.how }}</span><span style="color: #5B5D58">{{ w.effect }}</span><sc-if value="{{ w.allergen }}" hint-placeholder-val="{{ false }}"><b>{{ w.allergen }}</b></sc-if>
+<div style="padding-top: 6px"><button type="button" onClick="{{ w.use }}" style="display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 0 18px; border: 1.5px solid #7D1D3F; border-radius: 2px; background: #FFFFFF; color: #7D1D3F; font: inherit; font-weight: 600; cursor: pointer">{{ w.btn }}</button></div>
+</div>
+</sc-for>
+</section>
+</sc-if>
+<section style="border-top: 1px solid #E0E0DC; padding-top: 14px"><button type="button" onClick="{{ askIdeas }}" style="min-height: 44px; padding: 0 6px; border: 0; background: none; color: #7D1D3F; font: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; padding-left: 0">Ask for more ideas</button></section>
+</section>
+</div>
+</sc-if>
+
+<sc-if value="{{ pop }}" hint-placeholder-val="{{ false }}">
+<div style="position: absolute; inset: 0; display: flex; justify-content: center; align-items: {{ popAlign }}">
+<button type="button" tabindex="-1" aria-label="Close" onClick="{{ closePop }}" style="position: absolute; inset: 0; border: 0; background: rgba(28, 28, 26, 0.6)"></button>
+<section role="dialog" aria-modal="true" aria-label="{{ popTitle }}" style="position: relative; box-sizing: border-box; width: {{ popW }}; max-height: 88%; display: flex; flex-direction: column; gap: 12px; padding: 20px; background: #FFFFFF; border-radius: {{ popR }}">
+<div style="display: flex; align-items: flex-start; justify-content: space-between; gap: 12px"><h1 style="margin: 0; font-family: 'Newsreader', serif; font-weight: 500; letter-spacing: -0.02em; line-height: 1.1; text-wrap: balance; font-size: 24px; padding-top: 8px">{{ popTitle }}</h1><button type="button" onClick="{{ closePop }}" aria-label="Close" style="display: inline-flex; align-items: center; justify-content: center; width: 48px; height: 48px; flex: none; border: 0; border-radius: 2px; background: #F6E9EE; color: #7D1D3F; cursor: pointer"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg></button></div>
+<sc-if value="{{ popChoose }}" hint-placeholder-val="{{ false }}"><ul style="list-style: none; margin: 0; padding: 0; overflow-y: auto"><sc-for list="{{ choices }}" as="c" hint-placeholder-count="6"><li style="border-top: 1px solid #E0E0DC"><button type="button" role="checkbox" aria-checked="{{ c.on }}" onClick="{{ c.flip }}" style="width: 100%; display: flex; align-items: center; gap: 12px; min-height: 50px; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer"><span style="flex: none; display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; box-sizing: border-box; border: 2px solid #7D1D3F; border-radius: 2px; background: {{ c.cb }}; color: #FFFFFF"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg></span><span style="flex: 1">{{ c.label }}</span><span style="font-size: 14px; color: #5B5D58">{{ c.sub }}</span></button></li></sc-for></ul><button type="button" onClick="{{ closePop }}" style="display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 0 20px; border: 0; border-radius: 2px; background: #7D1D3F; color: #FFFFFF; font: inherit; font-weight: 600; cursor: pointer; flex: none">Done</button></sc-if>
+<sc-if value="{{ popWhere }}" hint-placeholder-val="{{ false }}"><p style="margin: 0">{{ whereText }}</p><div style="display: flex; flex-wrap: wrap; gap: 8px"><sc-for list="{{ whereShops }}" as="h" hint-placeholder-count="5"><button type="button" onClick="{{ h.pick }}" style="display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 0 18px; border: 1.5px solid #7D1D3F; border-radius: 2px; background: #FFFFFF; color: #7D1D3F; font: inherit; font-weight: 600; cursor: pointer">{{ h.name }}</button></sc-for></div><button type="button" onClick="{{ skipWhere }}" style="min-height: 44px; padding: 0 6px; border: 0; background: none; color: #7D1D3F; font: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; align-self: flex-start; padding-left: 0">Skip</button></sc-if>
+</section></div>
+</sc-if>
+
+<div role="status" aria-live="polite" style="position: absolute; left: 16px; right: 16px; bottom: {{ toastB }}; display: flex; justify-content: center; pointer-events: none">
+<sc-if value="{{ toast }}" hint-placeholder-val="{{ false }}"><div style="pointer-events: auto; display: flex; align-items: center; gap: 8px; max-width: 520px; padding: 8px 8px 8px 18px; border-radius: 12px; background: #1C1C1A; color: #FFFFFF; line-height: 1.4"><span style="flex: 1; padding: 6px 0">{{ toast }}</span><sc-if value="{{ toastAct }}" hint-placeholder-val="{{ false }}"><button type="button" onClick="{{ toastGo }}" style="flex: none; min-height: 44px; padding: 0 8px; border: 0; background: none; color: #F3D3DC; font: inherit; font-weight: 700; cursor: pointer">{{ toastAct }}</button></sc-if><button type="button" onClick="{{ closeToast }}" aria-label="Dismiss" style="display: inline-flex; align-items: center; justify-content: center; width: 48px; height: 48px; flex: none; border: 0; border-radius: 2px; background: #F6E9EE; color: #7D1D3F; cursor: pointer; width: 44px; height: 44px; background: none; color: #FFFFFF"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg></button></div></sc-if>
+</div>
+</div>
+</template>
+<script src="vendor/react.production.min.js"></script>
+<script src="vendor/react-dom.production.min.js"></script>
+<script src="runtime.js"></script>
+<script src="logic.js"></script>
+<script>start(Component);</script>
+</body>
+</html>
