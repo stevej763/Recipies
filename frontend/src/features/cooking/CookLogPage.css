@@ -1,0 +1,128 @@
+.cook-log {
+  max-width: 640px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.cook-log-intro,
+.cook-log-problem {
+  margin: 4px 0 0;
+}
+
+/* Square, with a dashed edge, as drawn. The file input inside is hidden but still takes focus. */
+.photo-drop {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 190px;
+  border: 2px dashed var(--input-line);
+  background: var(--surface);
+  color: var(--damson);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.photo-drop:focus-within {
+  outline: 3px solid var(--damson);
+  outline-offset: 2px;
+}
+
+.photo-drop.is-busy {
+  color: var(--muted);
+  cursor: progress;
+}
+
+.cook-photos {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.cook-photo-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.cook-photo img {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 300px;
+  object-fit: cover;
+}
+
+.cook-photo-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 44px;
+}
+
+.photo-failed {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 16px;
+  color: var(--error);
+  font-weight: 600;
+}
+
+.make-again {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.make-again-choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.make-again-choice {
+  flex: 1 1 90px;
+  min-height: 52px;
+  padding: 0 10px;
+  border: 1.5px solid var(--input-line);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.make-again-choice[aria-pressed='true'] {
+  border-color: var(--damson);
+  background: var(--damson);
+  color: #ffffff;
+}
+
+.cook-log-date {
+  max-width: 220px;
+}
+
+.cook-log-remove {
+  padding-top: 14px;
+  border-top: 1px solid var(--hairline);
+}
+
+.cook-log-remove p {
+  margin: 0 0 12px;
+}
+
+.cook-log-remove-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}

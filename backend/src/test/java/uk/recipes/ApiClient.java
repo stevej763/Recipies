@@ -54,6 +54,41 @@ public final class ApiClient {
 		return send(withBody(path, "DELETE", null));
 	}
 
+	public Response patch(String path, String json) {
+		return send(withBody(path, "PATCH", json));
+	}
+
+	/** Sends one file as multipart/form-data, as a browser's FormData does. */
+	public Response upload(String path, String field, String filename, String contentType, byte[] file) {
+		String boundary = "----recipes" + java.util.UUID.randomUUID();
+		byte[] head = ("--" + boundary + "\r\n"
+				+ "Content-Disposition: form-data; name=\"" + field + "\"; filename=\"" + filename + "\"\r\n"
+				+ "Content-Type: " + contentType + "\r\n\r\n").getBytes(java.nio.charset.StandardCharsets.UTF_8);
+		byte[] tail = ("\r\n--" + boundary + "--\r\n").getBytes(java.nio.charset.StandardCharsets.UTF_8);
+		byte[] body = new byte[head.length + file.length + tail.length];
+		System.arraycopy(head, 0, body, 0, head.length);
+		System.arraycopy(file, 0, body, head.length, file.length);
+		System.arraycopy(tail, 0, body, head.length + file.length, tail.length);
+		HttpRequest.Builder request = withBody(path, "POST", null)
+			.POST(HttpRequest.BodyPublishers.ofByteArray(body))
+			.setHeader("Content-Type", "multipart/form-data; boundary=" + boundary);
+		return send(request);
+	}
+
+	/** A GET whose body is bytes, such as a photo. Extra headers come in name, value pairs. */
+	public HttpResponse<byte[]> getBytes(String path, String... headers) {
+		HttpRequest.Builder request = HttpRequest.newBuilder(URI.create(base + path)).GET();
+		for (int i = 0; i + 1 < headers.length; i += 2) {
+			request.header(headers[i], headers[i + 1]);
+		}
+		try {
+			return http.send(request.build(), HttpResponse.BodyHandlers.ofByteArray());
+		}
+		catch (IOException | InterruptedException e) {
+			throw new IllegalStateException(e);
+		}
+	}
+
 	/** A new browser signed in to a new account. */
 	public static ApiClient newAccount(int port) {
 		ApiClient client = new ApiClient(port);

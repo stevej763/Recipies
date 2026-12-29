@@ -17,7 +17,7 @@ cd frontend && npm install && npm run dev  # app on http://localhost:5173, /api 
 | Service | Address | Notes |
 | --- | --- | --- |
 | Postgres 18 | localhost:5432 | database, user and password are all `recipes` |
-| Garage (S3) | localhost:3900 | bucket `recipes-photos`, development key in `compose.yml` |
+| Garage (S3) | localhost:3900 | bucket `recipes-photos`, development key in `compose.yml`. The app container uses it; `spring-boot:run` keeps photos in `backend/data/photos` unless `S3_ENDPOINT` is set (see `.env.example`) |
 | OCR | localhost:8090 | `/read` answers 501 until milestone 10 |
 | Mailpit | http://localhost:8025 | catches password-reset emails |
 

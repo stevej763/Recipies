@@ -1,11 +1,14 @@
 import { useState } from 'react';
-import { Link, useParams } from 'react-router';
+import { useQueryClient } from '@tanstack/react-query';
+import { Link, useNavigate, useParams } from 'react-router';
 import { Icon } from '../../app/icons';
 import { ApiError } from '../../api/client';
 import plate from '../../assets/plain-plate.svg';
+import { useToast } from '../../components/toast';
+import { logCook, makeAgainLabel, photoUrl, type Cook } from '../cooking/api';
 import { formatAmount } from './amounts';
 import { useRecipe, type IngredientLine, type Recipe } from './api';
-import { bySection, madeText, siteName, timeText } from './text';
+import { bySection, madeText, shortDate, siteName, timeText } from './text';
 import './RecipePage.css';
 
 export function RecipePage() {
@@ -62,10 +65,26 @@ function RecipeView({ recipe }: { recipe: Recipe }) {
       </div>
 
       <div className="recipe-hero">
-        <img src={plate} alt="" className="recipe-picture" />
+        <img
+          src={recipe.coverPhotoId ? photoUrl(recipe.coverPhotoId) : plate}
+          alt=""
+          className="recipe-picture"
+        />
         <div className="recipe-head">
           <h1 className="recipe-title">{recipe.title}</h1>
           <p className="muted">{meta}</p>
+          <div className="recipe-actions">
+            <MadeThis recipe={recipe} portions={own ? portions : undefined} />
+          </div>
+          {recipe.nextTime && (
+            <section className="next-time" aria-labelledby="next-time-title">
+              <h2 id="next-time-title" className="next-time-title">
+                Next time
+              </h2>
+              <p className="next-time-note">{recipe.nextTime.note}</p>
+              <p className="muted next-time-from">From {shortDate(recipe.nextTime.cookedOn)}</p>
+            </section>
+          )}
           {recipe.description && <p className="recipe-description">{recipe.description}</p>}
           {recipe.sourceUrl && (
             <p className="recipe-source">
@@ -142,9 +161,85 @@ function RecipeView({ recipe }: { recipe: Recipe }) {
               </ol>
             )}
           </section>
+          <CookingLog recipe={recipe} />
         </div>
       </div>
     </div>
+  );
+}
+
+/** One tap saves today, then offers a photo. */
+function MadeThis({ recipe, portions }: { recipe: Recipe; portions?: number }) {
+  const queryClient = useQueryClient();
+  const navigate = useNavigate();
+  const toast = useToast();
+  const [saving, setSaving] = useState(false);
+
+  async function made() {
+    setSaving(true);
+    try {
+      const cook = await logCook(queryClient, recipe.id, portions);
+      toast('Saved for today.', {
+        action: { label: 'Add a photo', run: () => void navigate(`/recipes/${recipe.id}/cooks/${cook.id}`) },
+      });
+    } catch (error) {
+      toast(error instanceof Error ? error.message : 'Couldn’t save. Try again.');
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return (
+    <button type="button" className="button button-secondary" disabled={saving} onClick={() => void made()}>
+      I made this
+    </button>
+  );
+}
+
+function CookingLog({ recipe }: { recipe: Recipe }) {
+  return (
+    <section aria-labelledby="cooks-title">
+      <h2 id="cooks-title" className="section-title cooks-title">
+        Times you’ve made it
+      </h2>
+      {recipe.cooks.length === 0 ? (
+        <p className="muted recipe-empty">Not yet. Press “I made this” after you cook it, then add a photo if you like.</p>
+      ) : (
+        <ul className="cooks">
+          {recipe.cooks.map((cook) => (
+            <CookEntry key={cook.id} recipeId={recipe.id} cook={cook} />
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}
+
+function CookEntry({ recipeId, cook }: { recipeId: string; cook: Cook }) {
+  const date = shortDate(cook.cookedOn);
+  const to = `/recipes/${recipeId}/cooks/${cook.id}`;
+  const photo = cook.photos[0];
+  return (
+    <li className="cook">
+      {photo ? (
+        // The date below is the link for keyboards and screen readers; the photo is a bigger target for touch.
+        <Link to={to} tabIndex={-1} aria-hidden="true" className="cook-picture-link">
+          <img src={photoUrl(photo.id, 'small')} alt="" className="cook-picture" />
+        </Link>
+      ) : (
+        <Link to={to} className="cook-add-photo" aria-label={`Add photo for ${date}`}>
+          <Icon name="camera" size={20} />
+          Add photo
+        </Link>
+      )}
+      <span className="cook-line">
+        <Link to={to} className="cook-date">
+          {date}
+        </Link>{' '}
+        {cook.makeAgain && <span className="muted">{makeAgainLabel(cook.makeAgain)}</span>}
+      </span>
+      {cook.nextTimeNote && <span className="cook-note">{cook.nextTimeNote}</span>}
+    </li>
   );
 }
 

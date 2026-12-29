@@ -3,6 +3,7 @@ package uk.recipes.recipe;
 import java.net.URI;
 import java.net.URISyntaxException;
 import java.time.Clock;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
@@ -14,9 +15,12 @@ import java.util.UUID;
 import java.util.regex.Pattern;
 
 import org.springframework.http.HttpStatus;
+import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import uk.recipes.cooking.CookApi.CookView;
+import uk.recipes.cooking.CookLog;
 import uk.recipes.ingredient.IngredientCatalogue;
 import uk.recipes.ingredient.IngredientLineParser;
 import uk.recipes.ingredient.ParsedLine;
@@ -38,14 +42,18 @@ public class RecipeService {
 	private final TagRepository tags;
 	private final IngredientLineParser parser;
 	private final IngredientCatalogue catalogue;
+	private final CookLog cookLog;
+	private final JdbcClient jdbc;
 	private final Clock clock;
 
 	RecipeService(RecipeRepository recipes, TagRepository tags, IngredientLineParser parser,
-			IngredientCatalogue catalogue, Clock clock) {
+			IngredientCatalogue catalogue, CookLog cookLog, JdbcClient jdbc, Clock clock) {
 		this.recipes = recipes;
 		this.tags = tags;
 		this.parser = parser;
 		this.catalogue = catalogue;
+		this.cookLog = cookLog;
+		this.jdbc = jdbc;
 		this.clock = clock;
 	}
 
@@ -81,6 +89,26 @@ public class RecipeService {
 		Recipe recipe = recipes.findByIdAndHouseholdId(id, householdId).orElseThrow(ProblemException::notFound);
 		recipe.restore(clock.instant());
 		return view(recipes.saveAndFlush(recipe));
+	}
+
+	/** Picks one of the recipe's dish photos as its cover, or with null goes back to the newest. */
+	RecipeView setCover(UUID householdId, UUID id, UUID photoId) {
+		int changed = jdbc.sql("""
+				update recipe set cover_photo_id = :photo
+				where id = :id and household_id = :household and archived_at is null
+				""").param("photo", photoId).param("id", id).param("household", householdId).update();
+		if (changed == 0) {
+			throw ProblemException.notFound();
+		}
+		if (photoId != null) {
+			boolean ours = jdbc.sql("""
+					select exists (select 1 from photo where id = :photo and recipe_id = :id and kind = 'dish')
+					""").param("photo", photoId).param("id", id).query(Boolean.class).single();
+			if (!ours) {
+				throw ProblemException.field("photoId", "Choose one of this recipe’s photos.");
+			}
+		}
+		return view(live(householdId, id));
 	}
 
 	private Recipe live(UUID householdId, UUID id) {
@@ -169,7 +197,7 @@ public class RecipeService {
 		return text == null || text.isBlank() ? null : text.strip();
 	}
 
-	private static RecipeView view(Recipe recipe) {
+	private RecipeView view(Recipe recipe) {
 		List<IngredientLine> lines = recipe.getIngredients().stream()
 			.map(i -> new IngredientLine(i.getId(), i.getSection(), i.getRawText(), i.getName(),
 					i.getQuantity() == null ? null : i.getQuantity().doubleValue(),
@@ -178,8 +206,12 @@ public class RecipeService {
 			.toList();
 		List<String> tagNames = recipe.getTags().stream().map(Tag::getName)
 			.sorted(String.CASE_INSENSITIVE_ORDER).toList();
+		List<CookView> cooks = cookLog.forRecipe(recipe.getId());
+		UUID picked = recipe.getCoverPhotoId();
 		return new RecipeView(recipe.getId(), recipe.getTitle(), recipe.getDescription(), recipe.getSourceUrl(),
 				recipe.getServings(), recipe.getPrepMinutes(), recipe.getCookMinutes(), recipe.getVersion(), tagNames,
-				lines, recipe.getSteps().stream().map(RecipeStep::getText).toList(), 0, null);
+				lines, recipe.getSteps().stream().map(RecipeStep::getText).toList(), cooks.size(),
+				cooks.stream().map(CookView::cookedOn).max(LocalDate::compareTo).orElse(null), cooks,
+				CookLog.latestNote(cooks), picked != null ? picked : CookLog.newestPhoto(cooks), picked != null);
 	}
 }

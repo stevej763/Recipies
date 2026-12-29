@@ -15,6 +15,84 @@
         "required" : [ "currentPassword", "newPassword" ],
         "type" : "object"
       },
+      "CookRequest" : {
+        "properties" : {
+          "cookedOn" : {
+            "description" : "The day it was made, on the cook's own calendar. Today in the UK if left out",
+            "format" : "date",
+            "type" : "string"
+          },
+          "servings" : {
+            "description" : "Portions made",
+            "format" : "int32",
+            "maximum" : 100,
+            "minimum" : 1,
+            "type" : "integer"
+          }
+        },
+        "type" : "object"
+      },
+      "CookUpdate" : {
+        "properties" : {
+          "cookedOn" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "makeAgain" : {
+            "enum" : [ "not_again", "good", "favourite" ],
+            "pattern" : "not_again|good|favourite",
+            "type" : "string"
+          },
+          "nextTimeNote" : {
+            "maxLength" : 2000,
+            "minLength" : 0,
+            "type" : "string"
+          }
+        },
+        "required" : [ "cookedOn" ],
+        "type" : "object"
+      },
+      "CookView" : {
+        "properties" : {
+          "cookedOn" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "makeAgain" : {
+            "enum" : [ "not_again", "good", "favourite" ],
+            "type" : "string"
+          },
+          "nextTimeNote" : {
+            "type" : "string"
+          },
+          "photos" : {
+            "description" : "Newest first",
+            "items" : {
+              "$ref" : "#/components/schemas/PhotoView"
+            },
+            "type" : "array"
+          },
+          "servings" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "cookedOn", "id", "photos" ],
+        "type" : "object"
+      },
+      "CoverRequest" : {
+        "properties" : {
+          "photoId" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
       "DraftLine" : {
         "properties" : {
           "needsCheck" : {
@@ -198,6 +276,19 @@
         },
         "type" : "object"
       },
+      "NextTimeNote" : {
+        "properties" : {
+          "cookedOn" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "note" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "cookedOn", "note" ],
+        "type" : "object"
+      },
       "ParseRequest" : {
         "properties" : {
           "lines" : {
@@ -224,6 +315,24 @@
           }
         },
         "required" : [ "lines" ],
+        "type" : "object"
+      },
+      "PhotoView" : {
+        "properties" : {
+          "height" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "width" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "height", "id", "width" ],
         "type" : "object"
       },
       "RecipeRequest" : {
@@ -306,6 +415,11 @@
             "format" : "int32",
             "type" : "integer"
           },
+          "coverPhotoId" : {
+            "description" : "The picked cover, or else the newest dish photo",
+            "format" : "uuid",
+            "type" : "string"
+          },
           "id" : {
             "format" : "uuid",
             "type" : "string"
@@ -346,6 +460,22 @@
             "format" : "int32",
             "type" : "integer"
           },
+          "cooks" : {
+            "description" : "The cooking log, newest first",
+            "items" : {
+              "$ref" : "#/components/schemas/CookView"
+            },
+            "type" : "array"
+          },
+          "coverPhotoId" : {
+            "description" : "The picked cover, or else the newest dish photo",
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "coverPicked" : {
+            "description" : "The cover was picked, rather than being the newest photo",
+            "type" : "boolean"
+          },
           "description" : {
             "type" : "string"
           },
@@ -362,6 +492,10 @@
           "lastMadeOn" : {
             "format" : "date",
             "type" : "string"
+          },
+          "nextTime" : {
+            "$ref" : "#/components/schemas/NextTimeNote",
+            "description" : "The newest note for next time"
           },
           "prepMinutes" : {
             "format" : "int32",
@@ -399,7 +533,7 @@
             "type" : "integer"
           }
         },
-        "required" : [ "id", "ingredients", "steps", "tags", "timesMade", "title", "version" ],
+        "required" : [ "cooks", "coverPicked", "id", "ingredients", "steps", "tags", "timesMade", "title", "version" ],
         "type" : "object"
       },
       "SignInRequest" : {
@@ -512,6 +646,104 @@
         "tags" : [ "auth-controller" ]
       }
     },
+    "/api/cooks/{id}" : {
+      "delete" : {
+        "operationId" : "delete_1",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [ "cook-controller" ]
+      },
+      "patch" : {
+        "operationId" : "update_1",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CookUpdate"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CookView"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "cook-controller" ]
+      }
+    },
+    "/api/cooks/{id}/photos" : {
+      "post" : {
+        "description" : "A JPEG, PNG or WebP of up to 10 MB, as the multipart field \"file\". It is stored as a re-encoded JPEG with no location or other EXIF data.",
+        "operationId" : "add",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "multipart/form-data" : {
+              "schema" : {
+                "properties" : {
+                  "file" : {
+                    "format" : "binary",
+                    "type" : "string"
+                  }
+                },
+                "type" : "object"
+              }
+            }
+          }
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PhotoView"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "tags" : [ "photo-controller" ]
+      }
+    },
     "/api/imports/link" : {
       "post" : {
         "operationId" : "link",
@@ -588,7 +820,7 @@
         "tags" : [ "import-controller" ]
       },
       "get" : {
-        "operationId" : "get_1",
+        "operationId" : "get_2",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -717,6 +949,60 @@
         "tags" : [ "auth-controller" ]
       }
     },
+    "/api/photos/{id}" : {
+      "delete" : {
+        "operationId" : "delete_2",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [ "photo-controller" ]
+      },
+      "get" : {
+        "operationId" : "get_1",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "size",
+          "required" : false,
+          "schema" : {
+            "enum" : [ "large", "small" ],
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "image/jpeg" : {
+                "schema" : {
+                  "format" : "binary",
+                  "type" : "string"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "photo-controller" ]
+      }
+    },
     "/api/recipes" : {
       "get" : {
         "operationId" : "list",
@@ -841,6 +1127,81 @@
             "application/json" : {
               "schema" : {
                 "$ref" : "#/components/schemas/RecipeRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/RecipeView"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "recipe-controller" ]
+      }
+    },
+    "/api/recipes/{id}/cooks" : {
+      "post" : {
+        "description" : "Logs a cook. With no body it is today, in the UK.",
+        "operationId" : "create_1",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CookRequest"
+              }
+            }
+          }
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CookView"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "summary" : "I made this",
+        "tags" : [ "cook-controller" ]
+      }
+    },
+    "/api/recipes/{id}/cover" : {
+      "put" : {
+        "operationId" : "setCover",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CoverRequest"
               }
             }
           },

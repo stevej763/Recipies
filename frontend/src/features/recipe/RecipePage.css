@@ -43,6 +43,35 @@
   font-size: 38px;
 }
 
+.recipe-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+/* The newest note from the log. A 2 px rule, as for sections, rather than a box. */
+.next-time {
+  padding-top: 10px;
+  border-top: 2px solid var(--ink);
+}
+
+.next-time-title {
+  font-family: var(--font-body);
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: 0;
+}
+
+.recipe-head .next-time-note {
+  margin: 2px 0 0;
+  max-width: 62ch;
+}
+
+.recipe-head .next-time-from {
+  margin-top: 2px;
+  font-size: 15px;
+}
+
 .recipe-description {
   max-width: 62ch;
 }
@@ -161,6 +190,68 @@
 
 .method li {
   padding-left: 6px;
+}
+
+.cooks-title {
+  margin-bottom: 10px;
+}
+
+.cooks {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+  gap: 14px;
+}
+
+.cook {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  line-height: 1.4;
+  font-size: 15px;
+}
+
+.cook-picture-link,
+.cook-picture {
+  display: block;
+}
+
+.cook-picture {
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+}
+
+.cook-add-photo {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  border: 1.5px dashed var(--input-line);
+  color: var(--damson);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.cook-date {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-weight: 700;
+  text-underline-offset: 3px;
+}
+
+.cook-line {
+  display: block;
+}
+
+.cook-note {
+  display: block;
+  overflow-wrap: anywhere;
 }
 
 .recipe-empty,

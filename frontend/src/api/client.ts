@@ -36,9 +36,11 @@ async function ensureCsrfToken(): Promise<string | undefined> {
 
 type Method = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
 
+/** JSON in and out. A FormData body is sent as multipart/form-data, for photos. */
 export async function api<T = void>(method: Method, path: string, body?: unknown): Promise<T> {
   const headers: Record<string, string> = { Accept: 'application/json, application/problem+json' };
-  if (body !== undefined) headers['Content-Type'] = 'application/json';
+  const isForm = body instanceof FormData;
+  if (body !== undefined && !isForm) headers['Content-Type'] = 'application/json';
   if (method !== 'GET') {
     const token = await ensureCsrfToken();
     if (token) headers['X-XSRF-TOKEN'] = decodeURIComponent(token);
@@ -50,7 +52,7 @@ export async function api<T = void>(method: Method, path: string, body?: unknown
       method,
       headers,
       credentials: 'same-origin',
-      body: body === undefined ? undefined : JSON.stringify(body),
+      body: body === undefined ? undefined : isForm ? body : JSON.stringify(body),
     });
   } catch {
     throw new ApiError(0, NO_CONNECTION);

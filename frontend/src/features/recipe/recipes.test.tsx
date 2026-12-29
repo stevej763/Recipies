@@ -31,6 +31,8 @@ const traybake: Recipe = {
   version: 3,
   tags: ['Weeknight'],
   timesMade: 0,
+  cooks: [],
+  coverPicked: false,
   sourceUrl: 'https://www.example.com/traybake',
   ingredients: [
     line('8 chicken thighs', { quantity: 8, name: 'chicken thighs' }),

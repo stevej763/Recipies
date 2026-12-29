@@ -36,6 +36,39 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/cooks/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["delete_1"];
+        options?: never;
+        head?: never;
+        patch: operations["update_1"];
+        trace?: never;
+    };
+    "/api/cooks/{id}/photos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description A JPEG, PNG or WebP of up to 10 MB, as the multipart field "file". It is stored as a re-encoded JPEG with no location or other EXIF data. */
+        post: operations["add"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/imports/link": {
         parameters: {
             query?: never;
@@ -75,7 +108,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["get_1"];
+        get: operations["get_2"];
         put?: never;
         post?: never;
         delete: operations["discard"];
@@ -148,6 +181,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/photos/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["get_1"];
+        put?: never;
+        post?: never;
+        delete: operations["delete_2"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/recipes": {
         parameters: {
             query?: never;
@@ -180,6 +229,42 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/recipes/{id}/cooks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * I made this
+         * @description Logs a cook. With no body it is today, in the UK.
+         */
+        post: operations["create_1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/recipes/{id}/cover": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["setCover"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/recipes/{id}/restore": {
         parameters: {
             query?: never;
@@ -203,6 +288,42 @@ export interface components {
         ChangePasswordRequest: {
             currentPassword: string;
             newPassword: string;
+        };
+        CookRequest: {
+            /**
+             * Format: date
+             * @description The day it was made, on the cook's own calendar. Today in the UK if left out
+             */
+            cookedOn?: string;
+            /**
+             * Format: int32
+             * @description Portions made
+             */
+            servings?: number;
+        };
+        CookUpdate: {
+            /** Format: date */
+            cookedOn: string;
+            /** @enum {string} */
+            makeAgain?: "not_again" | "good" | "favourite";
+            nextTimeNote?: string;
+        };
+        CookView: {
+            /** Format: date */
+            cookedOn: string;
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            makeAgain?: "not_again" | "good" | "favourite";
+            nextTimeNote?: string;
+            /** @description Newest first */
+            photos: components["schemas"]["PhotoView"][];
+            /** Format: int32 */
+            servings?: number;
+        };
+        CoverRequest: {
+            /** Format: uuid */
+            photoId?: string;
         };
         DraftLine: {
             /** @description Show “Check this one”: the line couldn’t be read */
@@ -276,11 +397,24 @@ export interface components {
             displayName?: string;
             email?: string;
         };
+        NextTimeNote: {
+            /** Format: date */
+            cookedOn: string;
+            note: string;
+        };
         ParseRequest: {
             lines: string[];
         };
         ParseResponse: {
             lines: components["schemas"]["LineView"][];
+        };
+        PhotoView: {
+            /** Format: int32 */
+            height: number;
+            /** Format: uuid */
+            id: string;
+            /** Format: int32 */
+            width: number;
         };
         RecipeRequest: {
             /** Format: int32 */
@@ -304,6 +438,11 @@ export interface components {
         RecipeSummary: {
             /** Format: int32 */
             cookMinutes?: number;
+            /**
+             * Format: uuid
+             * @description The picked cover, or else the newest dish photo
+             */
+            coverPhotoId?: string;
             /** Format: uuid */
             id: string;
             /** Format: date */
@@ -323,12 +462,23 @@ export interface components {
         RecipeView: {
             /** Format: int32 */
             cookMinutes?: number;
+            /** @description The cooking log, newest first */
+            cooks: components["schemas"]["CookView"][];
+            /**
+             * Format: uuid
+             * @description The picked cover, or else the newest dish photo
+             */
+            coverPhotoId?: string;
+            /** @description The cover was picked, rather than being the newest photo */
+            coverPicked: boolean;
             description?: string;
             /** Format: uuid */
             id: string;
             ingredients: components["schemas"]["IngredientLine"][];
             /** Format: date */
             lastMadeOn?: string;
+            /** @description The newest note for next time */
+            nextTime?: components["schemas"]["NextTimeNote"];
             /** Format: int32 */
             prepMinutes?: number;
             /** Format: int32 */
@@ -415,6 +565,81 @@ export interface operations {
             };
         };
     };
+    delete_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    update_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CookUpdate"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CookView"];
+                };
+            };
+        };
+    };
+    add: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "multipart/form-data": {
+                    /** Format: binary */
+                    file?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PhotoView"];
+                };
+            };
+        };
+    };
     link: {
         parameters: {
             query?: never;
@@ -463,7 +688,7 @@ export interface operations {
             };
         };
     };
-    get_1: {
+    get_2: {
         parameters: {
             query?: never;
             header?: never;
@@ -597,6 +822,50 @@ export interface operations {
             };
         };
     };
+    get_1: {
+        parameters: {
+            query?: {
+                size?: "large" | "small";
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "image/jpeg": string;
+                };
+            };
+        };
+    };
+    delete_2: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     list: {
         parameters: {
             query?: {
@@ -710,6 +979,58 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    create_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["CookRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CookView"];
+                };
+            };
+        };
+    };
+    setCover: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CoverRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["RecipeView"];
+                };
             };
         };
     };

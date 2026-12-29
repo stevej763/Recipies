@@ -9,6 +9,8 @@ import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
+import uk.recipes.cooking.CookApi.CookView;
+import uk.recipes.cooking.CookApi.NextTimeNote;
 
 /** Request and response bodies for /api/recipes. */
 public final class RecipeApi {
@@ -71,7 +73,15 @@ public final class RecipeApi {
 			@Schema(requiredMode = Schema.RequiredMode.REQUIRED) List<IngredientLine> ingredients,
 			@Schema(requiredMode = Schema.RequiredMode.REQUIRED) List<String> steps,
 			@Schema(requiredMode = Schema.RequiredMode.REQUIRED, description = "How many times it has been cooked") int timesMade,
-			LocalDate lastMadeOn) {
+			LocalDate lastMadeOn,
+			@Schema(requiredMode = Schema.RequiredMode.REQUIRED, description = "The cooking log, newest first") List<CookView> cooks,
+			@Schema(description = "The newest note for next time") NextTimeNote nextTime,
+			@Schema(description = "The picked cover, or else the newest dish photo") UUID coverPhotoId,
+			@Schema(requiredMode = Schema.RequiredMode.REQUIRED, description = "The cover was picked, rather than being the newest photo") boolean coverPicked) {
+	}
+
+	/** Picks the cover. Null goes back to showing the newest dish photo. */
+	public record CoverRequest(UUID photoId) {
 	}
 
 	public record RecipeSummary(
@@ -82,7 +92,8 @@ public final class RecipeApi {
 			@Schema(requiredMode = Schema.RequiredMode.REQUIRED) List<String> tags,
 			@Schema(requiredMode = Schema.RequiredMode.REQUIRED, description = "Ingredients to buy: lines that aren't optional and aren't in the cupboard. A line that couldn't be read counts") int toBuy,
 			@Schema(requiredMode = Schema.RequiredMode.REQUIRED) int timesMade,
-			LocalDate lastMadeOn) {
+			LocalDate lastMadeOn,
+			@Schema(description = "The picked cover, or else the newest dish photo") UUID coverPhotoId) {
 	}
 
 	enum Show {

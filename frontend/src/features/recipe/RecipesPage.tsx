@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { Icon } from '../../app/icons';
 import plate from '../../assets/plain-plate.svg';
+import { photoUrl } from '../cooking/api';
 import { SHOWS, useRecipes, type RecipeSummary, type Show } from './api';
 import { madeText, timeText } from './text';
 import './RecipesPage.css';
@@ -120,7 +121,12 @@ function RecipeCard({ recipe }: { recipe: RecipeSummary }) {
   return (
     <li className="recipe-card">
       <Link to={`/recipes/${recipe.id}`} className="recipe-card-link">
-        <img src={plate} alt="" className="recipe-card-picture" />
+        <img
+          src={recipe.coverPhotoId ? photoUrl(recipe.coverPhotoId, 'small') : plate}
+          alt=""
+          className="recipe-card-picture"
+          loading="lazy"
+        />
         <span className="recipe-card-text">
           <span className="recipe-card-title">{recipe.title}</span>
           <span className="recipe-card-meta">{meta}</span>

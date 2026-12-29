@@ -2,6 +2,8 @@
 recipes:
   limits:
     per-address: 10000
+  photos:
+    folder: target/test-photos
 springdoc:
   api-docs:
     enabled: true

@@ -14,6 +14,11 @@ spring:
   mvc:
     problemdetails:
       enabled: true
+  servlet:
+    multipart:
+      # Photos: the app resizes them first, so this is only reached by an upload that skipped that.
+      max-file-size: 10MB
+      max-request-size: 11MB
   session:
     timeout: 30d
     jdbc:
@@ -22,6 +27,10 @@ spring:
 server:
   port: ${PORT:8080}
   shutdown: graceful
+  tomcat:
+    # Reads and drops the rest of an upload over the limit, so the app gets the 413 and its message
+    # instead of a broken connection. Tomcat's default stops at 2 MB.
+    max-swallow-size: 20MB
   servlet:
     session:
       cookie:
@@ -30,6 +39,17 @@ server:
         # Browsers accept Secure cookies on http://localhost, so this stays on in development too.
         secure: ${COOKIE_SECURE:true}
         same-site: lax
+
+# Photos go to S3-compatible storage when S3_ENDPOINT is set, and to a local folder otherwise.
+recipes:
+  photos:
+    folder: ${PHOTO_FOLDER:data/photos}
+    s3:
+      endpoint: ${S3_ENDPOINT:}
+      region: ${S3_REGION:garage}
+      bucket: ${S3_BUCKET:recipes-photos}
+      access-key: ${S3_ACCESS_KEY:}
+      secret-key: ${S3_SECRET_KEY:}
 
 # The OpenAPI description, used to generate the frontend's types. Off unless asked for.
 springdoc:

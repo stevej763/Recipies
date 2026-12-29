@@ -20,6 +20,7 @@ import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.Valid;
 import uk.recipes.auth.SignedInUser;
+import uk.recipes.recipe.RecipeApi.CoverRequest;
 import uk.recipes.recipe.RecipeApi.RecipeRequest;
 import uk.recipes.recipe.RecipeApi.RecipeSummary;
 import uk.recipes.recipe.RecipeApi.RecipeView;
@@ -74,6 +75,12 @@ class RecipeController {
 	@PostMapping("/api/recipes/{id}/restore")
 	RecipeView restore(@AuthenticationPrincipal SignedInUser user, @PathVariable UUID id) {
 		return recipes.restore(user.householdId(), id);
+	}
+
+	@PutMapping("/api/recipes/{id}/cover")
+	RecipeView setCover(@AuthenticationPrincipal SignedInUser user, @PathVariable UUID id,
+			@RequestBody CoverRequest body) {
+		return recipes.setCover(user.householdId(), id, body.photoId());
 	}
 
 	private static Show show(String value) {

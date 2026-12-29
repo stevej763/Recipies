@@ -10,6 +10,7 @@ import java.util.UUID;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
 
+import uk.recipes.cooking.CookLog;
 import uk.recipes.recipe.RecipeApi.RecipeSummary;
 import uk.recipes.recipe.RecipeApi.Show;
 
@@ -34,13 +35,14 @@ class RecipeSearch {
 				select * from (
 				  select r.id, r.title, r.prep_minutes, r.cook_minutes, r.created_at,
 				    (select count(*) from recipe_ingredient i where i.recipe_id = r.id and not i.optional) as to_buy,
-				    0 as times_made,
-				    cast(null as date) as last_made_on,
+				    (select count(*) from cook_event c where c.recipe_id = r.id) as times_made,
+				    (select max(c.cooked_on) from cook_event c where c.recipe_id = r.id) as last_made_on,
+				    coalesce(r.cover_photo_id, %s) as cover_photo_id,
 				    array(select t.name from recipe_tag rt join tag t on t.id = rt.tag_id
 				          where rt.recipe_id = r.id order by lower(t.name)) as tags
 				  from recipe r
 				  where r.household_id = :household and r.archived_at is null
-				""");
+				""".formatted(CookLog.NEWEST_DISH_PHOTO));
 		for (int i = 0; i < words.size(); i++) {
 			String p = ":w" + i;
 			sql.append("""
@@ -66,7 +68,7 @@ class RecipeSearch {
 		return statement.query((rs, n) -> new RecipeSummary(rs.getObject("id", UUID.class), rs.getString("title"),
 				rs.getObject("prep_minutes", Integer.class), rs.getObject("cook_minutes", Integer.class),
 				strings(rs.getArray("tags")), rs.getInt("to_buy"), rs.getInt("times_made"),
-				rs.getObject("last_made_on", java.time.LocalDate.class)))
+				rs.getObject("last_made_on", java.time.LocalDate.class), rs.getObject("cover_photo_id", UUID.class)))
 			.list();
 	}
 

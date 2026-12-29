@@ -53,6 +53,10 @@ class Recipe {
 	@Column(name = "archived_at")
 	private Instant archivedAt;
 
+	/** Set only through {@link RecipeService#setCover}, so editing the recipe never changes it. */
+	@Column(name = "cover_photo_id", insertable = false, updatable = false)
+	private UUID coverPhotoId;
+
 	@Version
 	private long version;
 
@@ -113,6 +117,10 @@ class Recipe {
 
 	boolean isArchived() {
 		return archivedAt != null;
+	}
+
+	UUID getCoverPhotoId() {
+		return coverPhotoId;
 	}
 
 	long getVersion() {

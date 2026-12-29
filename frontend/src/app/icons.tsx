@@ -9,6 +9,7 @@ const paths = {
   minus: 'M5 12h14',
   back: 'M15 5l-7 7 7 7',
   close: 'M6 6l12 12M18 6L6 18',
+  camera: 'M4 8h3l2-3h6l2 3h3v11H4zM12 10a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7',
 } as const;
 
 export type IconName = keyof typeof paths;

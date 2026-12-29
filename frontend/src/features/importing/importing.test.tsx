@@ -34,7 +34,17 @@ const textDraft: ImportDraft = {
   recipe: { title: 'Toast', ingredients: [{ text: '2 slices bread', needsCheck: false }], steps: ['Toast it.'] },
 };
 
-const saved: Recipe = { id: 'bean-chilli', title: 'Bean chilli', version: 0, tags: [], ingredients: [], steps: [], timesMade: 0 };
+const saved: Recipe = {
+  id: 'bean-chilli',
+  title: 'Bean chilli',
+  version: 0,
+  tags: [],
+  ingredients: [],
+  steps: [],
+  timesMade: 0,
+  cooks: [],
+  coverPicked: false,
+};
 
 describe('Importing', () => {
   it('fills in from a link and opens Check the recipe', async () => {
