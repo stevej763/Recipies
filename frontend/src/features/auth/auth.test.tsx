@@ -102,7 +102,7 @@ describe('settings', () => {
     await userEvent.type(screen.getByLabelText('New password'), 'a brand new password');
     await userEvent.click(screen.getByRole('button', { name: 'Save new password' }));
 
-    expect(await screen.findByRole('status')).toHaveTextContent('Password changed.');
+    expect(await screen.findByText(/^Password changed\./)).toBeInTheDocument();
     expect(calls.find((c) => c.key === 'PUT /api/me/password')!.body).toEqual({
       currentPassword: 'correct horse battery',
       newPassword: 'a brand new password',

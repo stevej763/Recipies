@@ -60,7 +60,7 @@ test('change the password in settings', async ({ page, browser }) => {
   await page.getByLabel('Current password').fill(PASSWORD);
   await page.getByLabel('New password').fill('a brand new password');
   await page.getByRole('button', { name: 'Save new password' }).click();
-  await expect(page.getByRole('status')).toContainText('Password changed.');
+  await expect(page.getByRole('status').filter({ hasText: 'Password changed.' })).toBeVisible();
 
   const fresh = await browser.newPage();
   await fresh.goto('/signin');

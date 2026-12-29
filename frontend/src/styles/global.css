@@ -76,3 +76,39 @@ a {
   padding: 24px 16px;
   margin: 0;
 }
+
+.section-title {
+  font-size: 26px;
+  line-height: 1.2;
+}
+
+.back-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 44px;
+  color: var(--damson);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.back-link:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* Grey shapes while something loads. The colour is the plain plate's background. */
+.skeleton {
+  display: block;
+  background: #eeeeeb;
+}
+
+.skeleton-line {
+  height: 18px;
+  margin: 4px 0;
+}
+
+.skeleton-title {
+  width: 80%;
+  height: 48px;
+}

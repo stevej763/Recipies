@@ -13,11 +13,6 @@
   align-items: flex-start;
 }
 
-.section-title {
-  font-size: 26px;
-  line-height: 1.2;
-}
-
 .password-form {
   align-self: stretch;
   display: flex;

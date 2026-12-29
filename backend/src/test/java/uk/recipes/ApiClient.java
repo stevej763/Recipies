@@ -1,4 +1,4 @@
-package uk.recipes.auth;
+package uk.recipes;
 
 import java.io.IOException;
 import java.net.CookieManager;
@@ -12,51 +12,67 @@ import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
 /** One browser: its own cookie jar, and it sends the CSRF cookie back as a header like the React app. */
-final class ApiClient {
+public final class ApiClient {
 
 	private static final JsonMapper JSON = JsonMapper.builder().build();
 
-	record Response(int status, String body, HttpResponse<String> raw) {
-		JsonNode json() {
+	public record Response(int status, String body, HttpResponse<String> raw) {
+		public JsonNode json() {
 			return JSON.readTree(body);
 		}
 
-		String contentType() {
+		public String contentType() {
 			return raw.headers().firstValue("Content-Type").orElse("");
 		}
 	}
 
+	public static final String PASSWORD = "correct horse battery";
+
 	private final String base;
 	private final CookieManager cookies = new CookieManager();
 	private final HttpClient http;
-	boolean sendCsrf = true;
+	public boolean sendCsrf = true;
 
-	ApiClient(int port) {
+	public ApiClient(int port) {
 		this.base = "http://localhost:" + port;
 		this.http = HttpClient.newBuilder().cookieHandler(cookies).build();
 	}
 
-	Response get(String path) {
+	public Response get(String path) {
 		return send(HttpRequest.newBuilder(URI.create(base + path)).GET());
 	}
 
-	Response post(String path, String json) {
+	public Response post(String path, String json) {
 		return send(withBody(path, "POST", json));
 	}
 
-	Response put(String path, String json) {
+	public Response put(String path, String json) {
 		return send(withBody(path, "PUT", json));
 	}
 
-	Response signUp(String email, String password) {
+	public Response delete(String path) {
+		return send(withBody(path, "DELETE", null));
+	}
+
+	/** A new browser signed in to a new account. */
+	public static ApiClient newAccount(int port) {
+		ApiClient client = new ApiClient(port);
+		Response response = client.signUp("cook-" + java.util.UUID.randomUUID() + "@example.com", PASSWORD);
+		if (response.status() != 201) {
+			throw new IllegalStateException("Sign-up failed: " + response.body());
+		}
+		return client;
+	}
+
+	public Response signUp(String email, String password) {
 		return post("/api/auth/signup", "{\"email\":\"" + email + "\",\"password\":\"" + password + "\"}");
 	}
 
-	Response signIn(String email, String password) {
+	public Response signIn(String email, String password) {
 		return post("/api/auth/login", "{\"email\":\"" + email + "\",\"password\":\"" + password + "\"}");
 	}
 
-	String cookie(String name) {
+	public String cookie(String name) {
 		return cookies.getCookieStore().getCookies().stream()
 			.filter(c -> c.getName().equals(name)).map(HttpCookie::getValue).findFirst().orElse(null);
 	}

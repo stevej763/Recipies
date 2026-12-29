@@ -1,0 +1,70 @@
+/* Square, as the design notes ask for panels and messages (the prototype rounds them). */
+.toast-region {
+  position: fixed;
+  z-index: 20;
+  left: 16px;
+  right: 16px;
+  bottom: calc(86px + env(safe-area-inset-bottom));
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.toast {
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 520px;
+  padding: 8px 8px 8px 18px;
+  background: var(--ink);
+  color: #ffffff;
+  line-height: 1.4;
+}
+
+.toast-message {
+  flex: 1;
+  padding: 6px 0;
+}
+
+.toast-action {
+  flex: none;
+  min-height: 44px;
+  padding: 0 8px;
+  border: 0;
+  background: none;
+  color: var(--label-pink);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.toast-dismiss {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  background: none;
+  color: #ffffff;
+  cursor: pointer;
+}
+
+.toast :focus-visible {
+  outline-color: var(--label-pink);
+}
+
+@media (min-width: 700px) {
+  .toast-region {
+    left: calc(104px + 16px);
+    bottom: 24px;
+  }
+}
+
+@media (min-width: 1080px) {
+  .toast-region {
+    left: calc(224px + 16px);
+  }
+}

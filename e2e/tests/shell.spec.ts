@@ -25,6 +25,10 @@ test('main navigation fits the width', async ({ page }, testInfo) => {
   } else {
     expect(box.x).toBe(0);
     expect(box.width).toBe(testInfo.project.name === 'tablet' ? 104 : 224);
+    await expect(nav.getByRole('link', { name: 'Shopping list' })).toHaveText(
+      testInfo.project.name === 'tablet' ? 'List' : 'Shopping list',
+      { useInnerText: true },
+    );
     await expect(nav.getByRole('link', { name: 'Settings' })).toBeVisible();
     await expect(page.getByRole('heading', { level: 1, name: 'What are you cooking?' })).toBeVisible();
   }
@@ -45,7 +49,7 @@ test('each place opens by touch or click, and by its own address', async ({ page
 test('the navigation works by keyboard', async ({ page }) => {
   await page.goto('/');
   const cupboard = page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Cupboard' });
-  for (let i = 0; i < 6 && !(await cupboard.evaluate((el) => el === document.activeElement)); i++) {
+  for (let i = 0; i < 20 && !(await cupboard.evaluate((el) => el === document.activeElement)); i++) {
     await page.keyboard.press('Tab');
   }
   await expect(cupboard).toBeFocused();

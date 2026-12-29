@@ -36,6 +36,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/ingredients/parse": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["parse"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/me": {
         parameters: {
             query?: never;
@@ -68,6 +84,54 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/recipes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["list"];
+        put?: never;
+        post: operations["create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/recipes/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["get"];
+        put: operations["update"];
+        post?: never;
+        delete: operations["delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/recipes/{id}/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["restore"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -76,9 +140,112 @@ export interface components {
             currentPassword: string;
             newPassword: string;
         };
+        IngredientLine: {
+            /** Format: uuid */
+            id: string;
+            /** @description The ingredient as written in this line, e.g. "chicken thighs" */
+            name?: string;
+            /** @description The line couldn't be read; show it as typed and don't scale it */
+            needsCheck: boolean;
+            optional: boolean;
+            preparation?: string;
+            /** Format: double */
+            quantity?: number;
+            /** Format: double */
+            quantityMax?: number;
+            /** @description The heading this line sits under, e.g. "For the sauce" */
+            section?: string;
+            /** @description The line exactly as typed */
+            text: string;
+            unit?: string;
+        };
+        LineView: {
+            name?: string;
+            needsCheck: boolean;
+            optional: boolean;
+            preparation?: string;
+            /** Format: double */
+            quantity?: number;
+            /** Format: double */
+            quantityMax?: number;
+            /** @description Set only on a heading line such as "For the sauce:" */
+            section?: string;
+            text: string;
+            /** @description Normalised: g, kg, ml, l, tsp, tbsp, cup, oz, lb, fl oz, tin, pack, clove, pinch and other counted units */
+            unit?: string;
+        };
         Me: {
             displayName?: string;
             email?: string;
+        };
+        ParseRequest: {
+            lines: string[];
+        };
+        ParseResponse: {
+            lines: components["schemas"]["LineView"][];
+        };
+        RecipeRequest: {
+            /** Format: int32 */
+            cookMinutes?: number;
+            description?: string;
+            ingredients?: string[];
+            /** Format: int32 */
+            prepMinutes?: number;
+            /** Format: int32 */
+            servings?: number;
+            sourceUrl?: string;
+            steps?: string[];
+            tags?: string[];
+            title: string;
+            /**
+             * Format: int64
+             * @description Required when updating: the version you edited. A stale one gets 409.
+             */
+            version?: number;
+        };
+        RecipeSummary: {
+            /** Format: int32 */
+            cookMinutes?: number;
+            /** Format: uuid */
+            id: string;
+            /** Format: date */
+            lastMadeOn?: string;
+            /** Format: int32 */
+            prepMinutes?: number;
+            tags: string[];
+            /** Format: int32 */
+            timesMade: number;
+            title: string;
+            /**
+             * Format: int32
+             * @description Ingredients to buy: lines that aren't optional and aren't in the cupboard. A line that couldn't be read counts
+             */
+            toBuy: number;
+        };
+        RecipeView: {
+            /** Format: int32 */
+            cookMinutes?: number;
+            description?: string;
+            /** Format: uuid */
+            id: string;
+            ingredients: components["schemas"]["IngredientLine"][];
+            /** Format: date */
+            lastMadeOn?: string;
+            /** Format: int32 */
+            prepMinutes?: number;
+            /** Format: int32 */
+            servings?: number;
+            sourceUrl?: string;
+            steps: string[];
+            tags: string[];
+            /**
+             * Format: int32
+             * @description How many times it has been cooked
+             */
+            timesMade: number;
+            title: string;
+            /** Format: int64 */
+            version: number;
         };
         SignInRequest: {
             email: string;
@@ -147,6 +314,30 @@ export interface operations {
             };
         };
     };
+    parse: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ParseRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ParseResponse"];
+                };
+            };
+        };
+    };
     me: {
         parameters: {
             query?: never;
@@ -186,6 +377,144 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    list: {
+        parameters: {
+            query?: {
+                /** @description Words to find in the title, an ingredient or a tag */
+                q?: string;
+                show?: "all" | "made" | "not-made" | "few-to-buy";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["RecipeSummary"][];
+                };
+            };
+        };
+    };
+    create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RecipeRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["RecipeView"];
+                };
+            };
+        };
+    };
+    get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["RecipeView"];
+                };
+            };
+        };
+    };
+    update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RecipeRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["RecipeView"];
+                };
+            };
+        };
+    };
+    delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    restore: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["RecipeView"];
+                };
             };
         };
     };
