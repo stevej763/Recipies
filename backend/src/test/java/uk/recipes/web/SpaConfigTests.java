@@ -4,21 +4,26 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
 import org.springframework.test.web.servlet.assertj.MockMvcTester;
 
-@WebMvcTest
-@Import(SpaConfig.class)
+import uk.recipes.TestcontainersConfiguration;
+
+@Import(TestcontainersConfiguration.class)
+@SpringBootTest
+@AutoConfigureMockMvc
 class SpaConfigTests {
 
 	@Autowired
 	MockMvcTester mvc;
 
 	@Test
-	void appRoutesGetTheReactApp() {
+	void appRoutesGetTheReactAppWithoutSigningIn() {
 		assertThat(mvc.get().uri("/list")).hasStatusOk().bodyText().contains("test app");
 		assertThat(mvc.get().uri("/recipes/3f2a")).hasStatusOk().bodyText().contains("test app");
+		assertThat(mvc.get().uri("/signin")).hasStatusOk().bodyText().contains("test app");
 	}
 
 	@Test
@@ -27,9 +32,13 @@ class SpaConfigTests {
 	}
 
 	@Test
-	void apiAndMissingFilesAreNotFound() {
-		assertThat(mvc.get().uri("/api/nothing-here")).hasStatus(404);
-		assertThat(mvc.get().uri("/api")).hasStatus(404);
+	void apiPathsAreNeverTheApp() {
+		assertThat(mvc.get().uri("/api/nothing-here")).hasStatus4xxClientError().bodyText().doesNotContain("test app");
+		assertThat(mvc.get().uri("/api")).hasStatus4xxClientError().bodyText().doesNotContain("test app");
+	}
+
+	@Test
+	void missingFilesAreNotFound() {
 		assertThat(mvc.get().uri("/assets/missing.js")).hasStatus(404);
 	}
 }

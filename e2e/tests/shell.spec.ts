@@ -1,4 +1,9 @@
 import { expect, test } from '@playwright/test';
+import { signUpViaApi } from './helpers';
+
+test.beforeEach(async ({ page }) => {
+  await signUpViaApi(page);
+});
 
 test('the API is up and connected to the database', async ({ request }) => {
   const res = await request.get('/api/health');
@@ -50,6 +55,7 @@ test('the navigation works by keyboard', async ({ page }) => {
 
 test('the fonts are served by the app', async ({ page }) => {
   await page.goto('/');
+  await expect(page.getByRole('heading', { level: 1 }).first()).toBeVisible();
   await page.evaluate(() => document.fonts.ready);
   const loaded = await page.evaluate(() => [...document.fonts].filter((f) => f.status === 'loaded').map((f) => f.family));
   expect(loaded.join(',')).toContain('Newsreader');

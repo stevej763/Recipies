@@ -34,6 +34,21 @@ cd e2e && npm install && npx playwright install chromium && npx playwright test
                                              # needs the app container running; phone, tablet and browser widths
 ```
 
+## API types
+
+The frontend's types come from the backend's OpenAPI description, kept in `frontend/src/api/openapi.json`.
+After changing the API, `OpenApiDocumentTests` fails until you refresh both:
+
+```sh
+cd backend && ./mvnw test -Dtest=OpenApiDocumentTests -Dopenapi.write=true
+cd frontend && npm run api:types
+```
+
+## Accounts
+
+Anyone can create an account for now, and passwords are changed in Settings. There are no reset
+emails yet. Sessions are kept in Postgres for 30 days.
+
 CI (`.github/workflows/ci.yml`) runs all of these, builds the `recipes-app` and `recipes-ocr`
 images, and keeps them as a build artifact for 7 days. It does not push or deploy them.
 

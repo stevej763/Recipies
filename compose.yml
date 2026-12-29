@@ -68,6 +68,8 @@ services:
       DATABASE_URL: jdbc:postgresql://postgres:5432/recipes
       DATABASE_USER: recipes
       DATABASE_PASSWORD: recipes
+      # The end-to-end tests sign up many accounts from one address. The app's own default is 30 per 15 minutes.
+      RECIPES_LIMITS_PER_ADDRESS: "10000"
     ports:
       - "8080:8080"
     depends_on:

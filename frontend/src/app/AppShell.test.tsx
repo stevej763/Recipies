@@ -1,27 +1,23 @@
-import { render, screen, within } from '@testing-library/react';
+import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { createMemoryRouter, RouterProvider } from 'react-router';
 import { describe, expect, it } from 'vitest';
-import { routes } from './router';
-
-function renderAt(path: string) {
-  const router = createMemoryRouter(routes, { initialEntries: [path] });
-  render(<RouterProvider router={router} />);
-  return router;
-}
+import { fakeApi, signedIn } from '../test/fakeApi';
+import { renderApp } from '../test/render';
 
 describe('AppShell', () => {
-  it('has the three main places', () => {
-    renderAt('/');
-    const [side] = screen.getAllByRole('navigation', { name: 'Main' });
+  it('has the three main places', async () => {
+    fakeApi(signedIn);
+    renderApp('/');
+    const [side] = await screen.findAllByRole('navigation', { name: 'Main' });
     for (const name of ['Recipes', 'Shopping list', 'Cupboard', 'Settings']) {
       expect(within(side!).getByRole('link', { name })).toBeInTheDocument();
     }
   });
 
   it('marks the current place and moves between them', async () => {
-    const router = renderAt('/');
-    const [side] = screen.getAllByRole('navigation', { name: 'Main' });
+    fakeApi(signedIn);
+    const { router } = renderApp('/');
+    const [side] = await screen.findAllByRole('navigation', { name: 'Main' });
     expect(within(side!).getByRole('link', { name: 'Recipes' })).toHaveAttribute('aria-current', 'page');
 
     await userEvent.click(within(side!).getByRole('link', { name: 'Cupboard' }));

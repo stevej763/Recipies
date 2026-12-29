@@ -76,7 +76,7 @@ The [prototype](design/prototype/index.html) and [design notes](design/design-no
 
 | Screen | Must do |
 | --- | --- |
-| Sign in | Sign in, sign out, reset password. Sign-up only for allowed email addresses |
+| Sign in | Sign in, sign out, create an account. Change password in Settings. (Reset by email and the allowed-address list are postponed; see milestone 2) |
 | Recipes | Search by title, ingredient or tag. Filter by All, Made, Not made yet and Few to buy. Add a recipe by link, photo, pasted text or typing |
 | Recipe | Ingredients, steps, portions control, cooking log, “I made this”, “Start cooking”, “Add to list”, ingredient help on each ingredient |
 | Edit recipe | Paste or type ingredients one per line, reorder, add steps and tags. Only a title is required |
@@ -206,7 +206,7 @@ compose.yml Postgres, S3-compatible storage, OCR and a mail catcher for developm
 
 - Email and password, with a server-side session in Postgres and a `Secure`, `HttpOnly`, `SameSite=Lax` cookie. Do not put tokens in browser storage.
 - Keep CSRF protection on. Limit repeated sign-in and reset attempts.
-- Sign-up accepts only addresses in the `ALLOWED_EMAILS` setting.
+- Sign-up is open to anyone for now, at Steve’s request (29 December 2026). The `ALLOWED_EMAILS` setting is postponed.
 - Take the household from the session, never from the request. Return 404 for another household’s data.
 - Photos: accept JPEG, PNG and WebP up to 10 MB. Resize in the browser to 2048 pixels, then re-encode on the server to remove location data. Serve them only through signed-in requests or short-lived links.
 - Keep secrets in environment variables, with a checked-in `.env.example`.
@@ -274,7 +274,7 @@ Use JSON, and return errors as `application/problem+json` with field-level messa
 
 | Area | Endpoints |
 | --- | --- |
-| Sign-in | `POST /api/auth/signup`, `/login`, `/logout`, `/password-reset`, `/password-reset/confirm`; `GET /api/me` |
+| Sign-in | `POST /api/auth/signup`, `/login`, `/logout`; `GET /api/me`; `PUT /api/me/password`. Postponed: `/password-reset`, `/password-reset/confirm` |
 | Recipes | `GET, POST /api/recipes`; `GET, PUT, DELETE /api/recipes/{id}`; `POST /api/ingredients/parse` |
 | Dishes made | `POST /api/recipes/{id}/cooks`; `PATCH, DELETE /api/cooks/{id}`; `POST /api/cooks/{id}/photos`; `GET, DELETE /api/photos/{id}` |
 | Shopping | `GET /api/list`; `POST /api/list/preview` and `/api/list/recipes`; `DELETE /api/list/batches/{batchId}`; `POST /api/list/items`; `PATCH, DELETE /api/list/items/{id}`; `POST /api/list/finish` |
@@ -303,7 +303,7 @@ Build in this order, one pull request or more per milestone. A milestone is done
 | # | Milestone | Done when |
 | --- | --- | --- |
 | 1 | Skeleton | `docker compose up` starts the dependencies. Backend and frontend run with one command each. CI builds, runs all tests and produces the containers |
-| 2 | Sign-in | An allowed address can sign up, sign in, reset a password and sign out. Another address is refused. A second user gets 404 for the first user’s data |
+| 2 | Sign-in | Anyone can sign up, sign in, change their password and sign out. A second user gets 404 for the first user’s data. Changed at Steve’s request on 29 December 2026: the allowed-address list and password reset by email are postponed |
 | 3 | Recipes | A recipe can be created from pasted ingredient lines, edited, searched, scaled and archived. A line that cannot be parsed is still saved |
 | 4 | Import from a link | Saved test pages with JSON-LD and microdata fill a draft correctly. A page without recipe data offers pasting. Private addresses, unsafe redirects and oversized pages are refused |
 | 5 | Cooking log | “I made this” moves a recipe to Made. A “make it again” value and a note can be added, and the latest note shows on the recipe. A phone photo uploads and carries no location data |

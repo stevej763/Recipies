@@ -14,10 +14,28 @@ spring:
   mvc:
     problemdetails:
       enabled: true
+  session:
+    timeout: 30d
+    jdbc:
+      initialize-schema: never  # Flyway creates the tables
 
 server:
   port: ${PORT:8080}
   shutdown: graceful
+  servlet:
+    session:
+      cookie:
+        name: recipes_session
+        http-only: true
+        # Browsers accept Secure cookies on http://localhost, so this stays on in development too.
+        secure: ${COOKIE_SECURE:true}
+        same-site: lax
+
+# The OpenAPI description, used to generate the frontend's types. Off unless asked for.
+springdoc:
+  api-docs:
+    enabled: ${OPENAPI_DOCS:false}
+    path: /api/openapi.json
 
 # The health check sits under /api so it is served from the same address as the app.
 management:

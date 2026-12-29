@@ -1,0 +1,13 @@
+# Tests sign up many users from one address, so the per-address limit is raised. The per-email limit stays real.
+recipes:
+  limits:
+    per-address: 10000
+springdoc:
+  api-docs:
+    enabled: true
+# Java's HTTP client won't send Secure cookies over http. The Playwright tests check the real Secure cookie.
+server:
+  servlet:
+    session:
+      cookie:
+        secure: false

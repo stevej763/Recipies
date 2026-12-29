@@ -123,8 +123,10 @@
     margin-top: auto;
   }
 
+  /* As in the prototype, Settings stays grey even when open. */
   .side-nav .nav-settings[aria-current='page'] {
     background: none;
+    color: var(--muted);
   }
 
   .side-brand {

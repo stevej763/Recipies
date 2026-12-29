@@ -71,3 +71,8 @@ a {
   clip-path: inset(50%);
   white-space: nowrap;
 }
+
+.page-message {
+  padding: 24px 16px;
+  margin: 0;
+}
