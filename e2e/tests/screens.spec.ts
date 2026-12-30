@@ -1,6 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
-import { expect, test, type Page, type TestInfo } from '@playwright/test';
-import { apiPatch, apiPost, recipePage, signUpViaApi } from './helpers';
+import type { Page, TestInfo } from '@playwright/test';
+import { expect, test } from './fixtures';
+import { apiPatch, apiPost, recipePage, unlockViaApi } from './helpers';
 
 // Milestone 12: every screen works at the phone, tablet and browser widths (one run per project in
 // playwright.config.ts), with no serious accessibility failures. Each screen is checked with real content
@@ -48,18 +49,37 @@ async function check(page: Page, testInfo: TestInfo, screen: string) {
 
 const heading = (page: Page, name: string | RegExp) => expect(page.getByRole('heading', { level: 1, name })).toBeVisible();
 
-test('the signed-out screens', async ({ page }, testInfo) => {
-  await page.goto('/signin');
-  await heading(page, /Sign in/);
-  await check(page, testInfo, 'sign in');
+test('the start screen and the read-only view', async ({ page, browser }, testInfo) => {
+  await page.goto('/start');
+  await heading(page, 'Choose a PIN');
+  await check(page, testInfo, 'choose a PIN');
 
-  await page.goto('/signup');
-  await heading(page, /account/i);
-  await check(page, testInfo, 'sign up');
+  // Someone else chooses the PIN and adds a recipe; this browser stays locked.
+  const other = await browser.newPage();
+  await unlockViaApi(other);
+  const recipe = await apiPost(other, '/api/recipes', {
+    title: 'Tarka dal',
+    servings: 4,
+    ingredients: ['250g red lentils', '1 onion', '3 cloves garlic'],
+    steps: ['Rinse the lentils.', 'Simmer for 25 minutes.', 'Fry the garlic and pour over.'],
+  });
+  await other.close();
+
+  await page.goto('/start');
+  await heading(page, 'Recipes');
+  await check(page, testInfo, 'enter the PIN');
+
+  await page.goto('/view');
+  await expect(page.getByText('Tarka dal')).toBeVisible();
+  await check(page, testInfo, 'read-only recipes');
+
+  await page.goto(`/view/recipes/${recipe.id}`);
+  await heading(page, 'Tarka dal');
+  await check(page, testInfo, 'read-only recipe');
 });
 
-test('every signed-in screen, with content', async ({ page }, testInfo) => {
-  await signUpViaApi(page);
+test('every unlocked screen, with content', async ({ page }, testInfo) => {
+  await unlockViaApi(page);
 
   await page.goto('/');
   await expect(page.getByText('Add your first recipe')).toBeVisible();

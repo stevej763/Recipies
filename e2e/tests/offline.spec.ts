@@ -1,10 +1,11 @@
-import { expect, test, type Page } from '@playwright/test';
-import { apiPost, signUpViaApi } from './helpers';
+import type { Page } from '@playwright/test';
+import { expect, test } from './fixtures';
+import { apiPost, unlockViaApi } from './helpers';
 
 const NO_SIGNAL = 'No signal. Your ticks are saved on this phone.';
 
 test.beforeEach(async ({ page }) => {
-  await signUpViaApi(page);
+  await unlockViaApi(page);
 });
 
 /** The service worker keeps the app's files; once it controls the page, the app opens with no network. */

@@ -1,33 +1,36 @@
 import { useRef, useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router';
 import { useQueryClient } from '@tanstack/react-query';
-import { Dialog } from '../../components/dialog';
 import { Field, FormError } from '../../components/forms';
-import { sendWaiting, waitingCount } from '../shopping/sync';
-import { changePassword, signOut, useMe } from '../auth/session';
-import { useFormErrors } from '../auth/useFormErrors';
+import { useFormErrors } from '../../components/useFormErrors';
+import { changePin, JUST_LOCKED, lock } from '../session/session';
 import { YourShops } from './YourShops';
 import './SettingsPage.css';
 
 export function SettingsPage() {
-  const me = useMe();
   return (
     <div className="settings">
       <h1 className="page-title">Settings</h1>
       <YourShops />
-      <section className="settings-section" aria-labelledby="account-title">
-        <h2 id="account-title" className="section-title">
-          Account
+      <section className="settings-section" aria-labelledby="pin-title">
+        <h2 id="pin-title" className="section-title">
+          PIN
         </h2>
-        {me.data && <p className="muted settings-status">Signed in as {me.data.email}</p>}
-        <ChangePassword />
-        <SignOutButton />
+        <p className="muted settings-status">
+          Anyone can view the recipes. The PIN unlocks adding and changing things, for 30 days on each phone or
+          computer.
+        </p>
+        <ChangePin />
+        <LockButton />
       </section>
     </div>
   );
 }
 
-function ChangePassword() {
+/** The PIN keyboard on phones. */
+const pinInput = { type: 'password', inputMode: 'numeric', pattern: '[0-9]*', maxLength: 8 } as const;
+
+function ChangePin() {
   const [open, setOpen] = useState(false);
   const [done, setDone] = useState(false);
   const [current, setCurrent] = useState('');
@@ -50,7 +53,7 @@ function ChangePassword() {
     errors.clear();
     setBusy(true);
     try {
-      await changePassword({ currentPassword: current, newPassword: next });
+      await changePin({ currentPin: current, newPin: next });
       setDone(true);
       close();
     } catch (e) {
@@ -64,7 +67,7 @@ function ChangePassword() {
   return (
     <>
       <div role="status" className="settings-status">
-        {done && 'Password changed. Any other phone or computer you use will need to sign in again.'}
+        {done && 'PIN changed. Any other phone or computer will need the new PIN to make changes.'}
       </div>
       {!open ? (
         <button
@@ -76,32 +79,32 @@ function ChangePassword() {
             setOpen(true);
           }}
         >
-          Change password
+          Change PIN
         </button>
       ) : (
-        <form className="password-form" onSubmit={submit} noValidate aria-label="Change password">
+        <form className="password-form" onSubmit={submit} noValidate aria-label="Change PIN">
           <FormError message={errors.form} />
           <Field
-            label="Current password"
-            type="password"
+            label="Current PIN"
+            {...pinInput}
             autoComplete="current-password"
             autoFocus
             value={current}
             onChange={(e) => setCurrent(e.target.value)}
-            error={errors.fields.currentPassword}
+            error={errors.fields.currentPin}
           />
           <Field
-            label="New password"
-            type="password"
+            label="New PIN"
+            {...pinInput}
             autoComplete="new-password"
-            hint="At least 12 characters."
+            hint="4 to 8 numbers."
             value={next}
             onChange={(e) => setNext(e.target.value)}
-            error={errors.fields.newPassword}
+            error={errors.fields.newPin}
           />
           <div className="button-row">
             <button type="submit" className="button button-primary" disabled={busy}>
-              Save new password
+              Save new PIN
             </button>
             <button type="button" className="button button-secondary" onClick={close}>
               Cancel
@@ -113,25 +116,16 @@ function ChangePassword() {
   );
 }
 
-/** Signing out clears the phone's copy of the list, so it warns first if changes to it haven't been sent. */
-function SignOutButton() {
+/** Locking keeps the phone's copy of the list; changes not yet sent go once it is unlocked again. */
+function LockButton() {
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const [error, setError] = useState<string>();
-  const [unsent, setUnsent] = useState(0);
 
   async function onClick() {
     setError(undefined);
-    await sendWaiting(queryClient);
-    if (waitingCount() > 0) setUnsent(waitingCount());
-    else await signOutNow();
-  }
-
-  async function signOutNow() {
-    setUnsent(0);
     try {
-      await signOut(queryClient);
-      navigate('/signin', { replace: true });
+      await lock(queryClient, () => navigate('/start', { replace: true, state: JUST_LOCKED }));
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Something went wrong. Try again.');
     }
@@ -140,29 +134,14 @@ function SignOutButton() {
   return (
     <>
       <FormError message={error} />
-      <button type="button" className="button button-secondary" onClick={onClick}>
+      <button type="button" className="button button-secondary" onClick={() => void onClick()}>
         <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"
           strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-          <path d="M14 4h5v16h-5M10 8l-4 4 4 4M6 12h9" />
+          <rect x="5" y="11" width="14" height="10" rx="1" />
+          <path d="M8 11V8a4 4 0 0 1 8 0v3" />
         </svg>
-        Sign out
+        Lock this device
       </button>
-      {unsent > 0 && (
-        <Dialog title="Sign out and lose your changes?" onClose={() => setUnsent(0)}>
-          <p>
-            {unsent === 1 ? '1 change to your list hasn’t been sent' : `${unsent} changes to your list haven’t been sent`}, because
-            there’s no signal. Signing out clears them from this phone.
-          </p>
-          <div className="dialog-actions">
-            <button type="button" className="button button-primary" onClick={() => setUnsent(0)}>
-              Stay signed in
-            </button>
-            <button type="button" className="button button-secondary" onClick={() => void signOutNow()}>
-              Sign out anyway
-            </button>
-          </div>
-        </Dialog>
-      )}
     </>
   );
 }

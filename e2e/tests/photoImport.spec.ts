@@ -1,8 +1,9 @@
-import { expect, test, type Page } from '@playwright/test';
-import { recipePage, signUpViaApi } from './helpers';
+import type { Page } from '@playwright/test';
+import { expect, test } from './fixtures';
+import { recipePage, unlockViaApi } from './helpers';
 
 test.beforeEach(async ({ page }) => {
-  await signUpViaApi(page);
+  await unlockViaApi(page);
 });
 
 async function pickPhoto(page: Page) {

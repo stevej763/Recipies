@@ -20,10 +20,10 @@ class SpaConfigTests {
 	MockMvcTester mvc;
 
 	@Test
-	void appRoutesGetTheReactAppWithoutSigningIn() {
+	void appRoutesGetTheReactAppWithoutThePin() {
 		assertThat(mvc.get().uri("/list")).hasStatusOk().bodyText().contains("test app");
 		assertThat(mvc.get().uri("/recipes/3f2a")).hasStatusOk().bodyText().contains("test app");
-		assertThat(mvc.get().uri("/signin")).hasStatusOk().bodyText().contains("test app");
+		assertThat(mvc.get().uri("/start")).hasStatusOk().bodyText().contains("test app");
 	}
 
 	@Test

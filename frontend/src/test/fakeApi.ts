@@ -28,12 +28,14 @@ export function fakeApi(handlers: Record<string, Handler | Reply>) {
   return calls;
 }
 
-export const signedIn = { 'GET /api/me': { status: 200, body: { email: 'steve@example.com' } } };
+/** GET /api/session: unlocked with the PIN, locked, and before anyone has chosen a PIN. */
+export const unlocked = { 'GET /api/session': { status: 200, body: { pinChosen: true, unlocked: true } } };
+export const locked = { 'GET /api/session': { status: 200, body: { pinChosen: true, unlocked: false } } };
+export const noPinYet = { 'GET /api/session': { status: 200, body: { pinChosen: false, unlocked: false } } };
 /** GET /api/ai: on, off (no key on the server) and with this month's allowance used up. */
 export const aiOn = { 'GET /api/ai': { status: 200, body: { on: true, limitReached: false, resetsOn: '2027-01-01' } } };
 export const aiOff = { 'GET /api/ai': { status: 200, body: { on: false, limitReached: false, resetsOn: '2027-01-01' } } };
 export const aiLimit = { 'GET /api/ai': { status: 200, body: { on: true, limitReached: true, resetsOn: '2027-01-01' } } };
-export const signedOut = { 'GET /api/me': { status: 401, body: { detail: 'Sign in to carry on.' } } };
 
 type ListChange = Schemas['ListChange'];
 

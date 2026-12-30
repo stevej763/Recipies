@@ -26,6 +26,8 @@ import org.springframework.test.context.ActiveProfiles;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 import uk.recipes.ApiClient;
+import uk.recipes.TestHome;
+import uk.recipes.auth.HomeHousehold;
 import uk.recipes.TestcontainersConfiguration;
 import uk.recipes.ai.FakeIdeasService;
 import uk.recipes.ai.IdeasService;
@@ -60,13 +62,19 @@ class PhotoImportApiTests {
 
 	FakeIdeasService fake;
 
+	@Autowired
+	TestHome testHome;
+
+	@Autowired
+	HomeHousehold homeHousehold;
+
 	ApiClient cook;
 
 	@BeforeEach
 	void signUp() {
 		fake = (FakeIdeasService) ideas;
 		fake.reset();
-		cook = ApiClient.newAccount(port);
+		cook = testHome.resetAndUnlock(port);
 	}
 
 	@AfterEach
@@ -122,10 +130,7 @@ class PhotoImportApiTests {
 	}
 
 	private String householdOf(ApiClient client) {
-		String email = client.get("/api/me").json().get("email").asString();
-		return jdbc.queryForObject("""
-				select m.household_id::text from household_member m join app_user u on u.id = m.user_id
-				where lower(u.email) = lower(?)""", String.class, email);
+		return homeHousehold.id().toString();
 	}
 
 	@Test
@@ -313,11 +318,12 @@ class PhotoImportApiTests {
 	}
 
 	@Test
-	void anotherHouseholdCantSeeOrReadIt() {
+	void aLockedBrowserCantUploadOrReadAPhoto() {
 		String id = uploaded(cook).get("id").asString();
-		ApiClient other = ApiClient.newAccount(port);
-		assertThat(other.get("/api/imports/" + id + "/photo").status()).isEqualTo(404);
-		assertThat(other.post("/api/imports/" + id + "/read", "").status()).isEqualTo(404);
+		ApiClient visitor = new ApiClient(port);
+		assertThat(visitor.upload("/api/imports/photo", "file", "IMG_0042.jpg", "image/jpeg", TestPhotos.phoneJpeg(100, 140, 1))
+			.status()).isEqualTo(401);
+		assertThat(visitor.post("/api/imports/" + id + "/read", "").status()).isEqualTo(401);
 		assertThat(fake.asked).isEmpty();
 	}
 

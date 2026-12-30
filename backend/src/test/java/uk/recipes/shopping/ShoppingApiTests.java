@@ -9,6 +9,7 @@ import java.util.Map;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.context.annotation.Import;
@@ -17,6 +18,7 @@ import org.springframework.test.context.ActiveProfiles;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 import uk.recipes.ApiClient;
+import uk.recipes.TestHome;
 import uk.recipes.TestcontainersConfiguration;
 
 /** Milestone 6: the shopping list, the cupboard and the household's shops. */
@@ -30,11 +32,14 @@ class ShoppingApiTests {
 	@LocalServerPort
 	int port;
 
+	@Autowired
+	TestHome testHome;
+
 	ApiClient cook;
 
 	@BeforeEach
 	void signUp() {
-		cook = ApiClient.newAccount(port);
+		cook = testHome.resetAndUnlock(port);
 	}
 
 	private static String json(Object value) {
@@ -430,36 +435,29 @@ class ShoppingApiTests {
 		assertThat(cook.post("/api/shops", json(Map.of("name", " "))).status()).isEqualTo(400);
 	}
 
-	// --- households
+	// --- reading without the PIN
 
 	@Test
-	void anotherHouseholdCannotSeeOrChangeTheList() {
+	void aLockedBrowserCanSeeTheListButNotChangeIt() {
 		String curry = recipe("Chickpea curry", 4, "200g spinach");
 		JsonNode added = add(curry);
 		JsonNode spinach = item(added.get("list"), "spinach");
-		ApiClient other = ApiClient.newAccount(port);
+		ApiClient visitor = new ApiClient(port);
 
-		assertThat(other.get("/api/list").json().get("items")).isEmpty();
-		assertThat(other.post("/api/list/recipes", json(Map.of("recipeId", curry))).status()).isEqualTo(404);
-		assertThat(other.post("/api/list/preview", json(Map.of("recipeId", curry))).status()).isEqualTo(404);
-		assertThat(other.patch("/api/list/items/" + spinach.get("id").asString(),
-				json(Map.of("version", spinach.get("version").asLong(), "checked", true))).status()).isEqualTo(404);
-		assertThat(other.delete("/api/list/items/" + spinach.get("id").asString()).status()).isEqualTo(404);
-		assertThat(other.delete("/api/list/batches/" + added.get("batchId").asString()).status()).isEqualTo(404);
+		assertThat(names(visitor.get("/api/list").json())).containsExactly("spinach");
+		assertThat(visitor.get("/api/cupboard").status()).isEqualTo(200);
+		assertThat(visitor.get("/api/shops").status()).isEqualTo(200);
 
-		other.post("/api/list/items", json(Map.of("text", "bread")));
-		assertThat(other.delete("/api/list/items/" + spinach.get("id").asString()).status()).isEqualTo(404);
-		assertThat(other.delete("/api/list/batches/" + added.get("batchId").asString()).status()).isEqualTo(404);
-		assertThat(other.post("/api/list/items", json(Map.of("ingredientId", spinach.get("ingredientId").asString()))).status())
-			.as("another household's own ingredient").isEqualTo(404);
+		assertThat(visitor.post("/api/list/recipes", json(Map.of("recipeId", curry))).status()).isEqualTo(401);
+		assertThat(visitor.post("/api/list/preview", json(Map.of("recipeId", curry))).status()).isEqualTo(401);
+		assertThat(visitor.patch("/api/list/items/" + spinach.get("id").asString(),
+				json(Map.of("version", spinach.get("version").asLong(), "checked", true))).status()).isEqualTo(401);
+		assertThat(visitor.delete("/api/list/items/" + spinach.get("id").asString()).status()).isEqualTo(401);
+		assertThat(visitor.delete("/api/list/batches/" + added.get("batchId").asString()).status()).isEqualTo(401);
+		assertThat(visitor.post("/api/list/finish", "{}").status()).isEqualTo(401);
+		assertThat(visitor.post("/api/cupboard", json(Map.of("name", "rice"))).status()).isEqualTo(401);
+		assertThat(visitor.post("/api/shops", json(Map.of("name", "Corner shop"))).status()).isEqualTo(401);
 		assertThat(names(list())).containsExactly("spinach");
 	}
 
-	@Test
-	void signedOutIsRefused() {
-		ApiClient stranger = new ApiClient(port);
-		assertThat(stranger.get("/api/list").status()).isEqualTo(401);
-		assertThat(stranger.get("/api/cupboard").status()).isEqualTo(401);
-		assertThat(stranger.get("/api/shops").status()).isEqualTo(401);
-	}
 }

@@ -45,13 +45,6 @@ services:
       timeout: 3s
       retries: 10
 
-  # Catches password-reset emails. Web view on http://localhost:8025
-  mailpit:
-    image: axllent/mailpit:v1.35.1
-    ports:
-      - "1025:1025"
-      - "8025:8025"
-
   # The whole app in a container, as the end-to-end tests use it. Only started with --profile app.
   app:
     profiles: [app]
@@ -60,8 +53,10 @@ services:
       DATABASE_URL: jdbc:postgresql://postgres:5432/recipes
       DATABASE_USER: recipes
       DATABASE_PASSWORD: recipes
-      # The end-to-end tests sign up many accounts from one address. The app's own default is 30 per 15 minutes.
-      RECIPES_LIMITS_PER_ADDRESS: "10000"
+      # The end-to-end tests try wrong PINs at three widths from one address. The app's own defaults are 5 per
+      # address and 20 in all, per 15 minutes.
+      RECIPES_LIMITS_PIN_PER_ADDRESS: "1000"
+      RECIPES_LIMITS_PIN_TOTAL: "1000"
       # Photos go to Garage, as they would to S3-compatible storage in production.
       S3_ENDPOINT: http://garage:3900
       S3_BUCKET: recipes-photos

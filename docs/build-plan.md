@@ -14,7 +14,7 @@ The app is a private, installable website for recording the meals Steve cooks an
 - Optional photos of past dishes on each recipe
 - A shopping list that takes all of a recipe’s ingredients in one go and learns where each one is bought
 - Help with hard-to-find ingredients: which UK supermarkets to try, or alternatives that may already be at home
-- User sign-in
+- A household PIN for changes; reading is open (changed from user sign-in on 30 December 2026)
 - React and Vite frontend, Java backend, Postgres
 - Good on a phone, a tablet and a desktop browser
 
@@ -76,13 +76,13 @@ The [prototype](design/prototype/index.html) and [design notes](design/design-no
 
 | Screen | Must do |
 | --- | --- |
-| Sign in | Sign in, sign out, create an account. Change password in Settings. (Reset by email and the allowed-address list are postponed; see milestone 2) |
+| Start | Enter the PIN, or choose one on first use, or “Just view recipes” in a read-only view. Change the PIN and lock this device in Settings. (Replaced accounts on 30 December 2026; see Security) |
 | Recipes | Search by title, ingredient or tag. Filter by All, Made, Not made yet and Few to buy. Add a recipe by link, photo, pasted text or typing |
 | Recipe | Ingredients, steps, portions control, cooking log, “I made this”, “Start cooking”, “Add to list”, ingredient help on each ingredient |
 | Edit recipe | Paste or type ingredients one per line, reorder, add steps and tags. Only a title is required |
 | Shopping list | Items grouped by shop, tick off, change shop, add by hand, finish shop |
 | Cupboard | Add and remove ingredients. Mark staples as “always have” |
-| Settings | Choose and order shops, add a local shop, change password, export data |
+| Settings | Choose and order shops, add a local shop, change the PIN, lock this device, export data |
 
 Two more screens open from these. **Check the recipe** shows the draft beside its source, with doubtful lines highlighted. **Cook mode** fills the screen with one step at a time.
 
@@ -175,7 +175,7 @@ Example: two Tesco purchases 180 days ago score 0.5 in total. One Lidl purchase 
 
 ## Architecture and stack
 
-Build one repository with one app container. (Milestone 10 added a text-recognition container; it was removed with RapidOCR on 30 December 2026.) Spring Boot serves the API under `/api` and the built React app from the same address, which keeps sign-in cookies simple.
+Build one repository with one app container. (Milestone 10 added a text-recognition container; it was removed with RapidOCR on 30 December 2026.) Spring Boot serves the API under `/api` and the built React app from the same address, which keeps session cookies simple.
 
 | Part | Choice | Notes |
 | --- | --- | --- |
@@ -202,27 +202,27 @@ tools/      the real-photo test set for photo reading (photos kept out of git)
 e2e/        Playwright tests
 docs/       this plan, exported as markdown, and the design hand-off
 compose.yaml      production on the home server: S3-compatible storage and the app, using a separate Postgres
-compose.dev.yaml  development: the same plus its own Postgres and a mail catcher
+compose.dev.yaml  development: the same plus its own Postgres
 ```
 
 ### Security
 
-- Email and password, with a server-side session in Postgres and a `Secure`, `HttpOnly`, `SameSite=Lax` cookie. Do not put tokens in browser storage.
-- Keep CSRF protection on. Limit repeated sign-in and reset attempts.
-- Sign-up is open to anyone for now, at Steve’s request (29 December 2026). The `ALLOWED_EMAILS` setting is postponed.
-- Take the household from the session, never from the request. Return 404 for another household’s data.
-- Photos: accept JPEG, PNG and WebP up to 10 MB. Resize in the browser to 2048 pixels, then re-encode on the server to remove location data. Serve them only through signed-in requests or short-lived links.
+- Changed at Steve’s request on 30 December 2026: there are no accounts. The app serves one household. Reading is open to anyone (every `GET` under `/api`); every change needs a server-side session unlocked with the household’s PIN, in Postgres, with a `Secure`, `HttpOnly`, `SameSite=Lax` cookie. Do not put tokens in browser storage.
+- The PIN is 4 to 8 numbers, chosen on first use and kept as a bcrypt hash. Changing it locks every other device.
+- Keep CSRF protection on. Limit wrong PINs per address and in total.
+- The household is the one in the database, never taken from the request.
+- Photos: accept JPEG, PNG and WebP up to 10 MB. Resize in the browser to 2048 pixels, then re-encode on the server to remove location data. Serve them through the API, like the rest of reading.
 - Keep secrets in environment variables, with a checked-in `.env.example`.
 
 * Link import: allow only `http` and `https`, refuse private and local network addresses, and check again after every redirect. Stop at 10 seconds or 5 MB. Treat page text as plain text and never run its scripts.
 
-Passkeys can come later: [Spring Security supports them](https://docs.spring.io/spring-security/reference/7.2/servlet/authentication/passkeys.html), but registering one needs an existing signed-in user.
+Passkeys could replace the PIN later: [Spring Security supports them](https://docs.spring.io/spring-security/reference/7.2/servlet/authentication/passkeys.html).
 
 ### AI calls
 
 - Put all calls behind an `IdeasService` interface with a fake version for tests. With no API key, hide the button.
 - Default to `claude-opus-5-6` for swaps and places and `claude-sonnet-5-6` for photos (checked against Anthropic’s model list on 30 December 2026), with both model names in settings. These models require Anthropic to retain data for 30 days.
-- Send only the ingredient, its recipe line, the recipe title and cupboard ingredient names. For photo reading, send only the photo. Never send the email address or name.
+- Send only the ingredient, its recipe line, the recipe title and cupboard ingredient names. For photo reading, send only the photo. Never send anything about the household.
 - Use structured output for swaps and photo reading. Accept a result only when the stop reason is `end_turn`; otherwise show “No ideas right now” and keep the built-in results.
 - Save results as unconfirmed AI swaps and reuse them for 90 days.
 - Web lookup is a separate request for places to buy. Set the location to GB, allow at most two searches, and block supermarket domains. Show the answer with its source links, [as Anthropic requires](https://platform.claude.com/docs/en/agents-and-tools/tool-use/web-search-tool).
@@ -232,12 +232,11 @@ A rough estimate is $2 to $3 a month for 30 swap requests and 10 web lookups. It
 
 ## Data model
 
-Every user gets a household at sign-up, and all personal data belongs to that household. Rows with an empty `household_id` are built-in and read-only. Use UUID keys and UTC timestamps.
+There is one household (since 30 December 2026; before then every user got one at sign-up), and all personal data belongs to it. Rows with an empty `household_id` are built-in and read-only. Use UUID keys and UTC timestamps.
 
 | Table | Main columns |
 | --- | --- |
-| `app_user` | email (unique, case-insensitive), password\_hash, display\_name |
-| `household`, `household_member` | name; household\_id, user\_id, role |
+| `household` | name, pin\_hash (empty until a PIN is chosen). Exactly one row |
 | `shop` | household\_id (nullable), name, kind, search\_url\_template (nullable) |
 | `household_shop` | household\_id, shop\_id, enabled, position |
 | `ingredient` | household\_id (nullable), name, aisle, keeps |
@@ -277,7 +276,7 @@ Use JSON, and return errors as `application/problem+json` with field-level messa
 
 | Area | Endpoints |
 | --- | --- |
-| Sign-in | `POST /api/auth/signup`, `/login`, `/logout`; `GET /api/me`; `PUT /api/me/password`. Postponed: `/password-reset`, `/password-reset/confirm` |
+| Session | `GET /api/session`; `POST /api/session/pin` (choose the first PIN), `/unlock`, `/lock`; `PUT /api/session/pin` (change it) |
 | Recipes | `GET, POST /api/recipes`; `GET, PUT, DELETE /api/recipes/{id}`; `POST /api/ingredients/parse` |
 | Dishes made | `POST /api/recipes/{id}/cooks`; `PATCH, DELETE /api/cooks/{id}`; `POST /api/cooks/{id}/photos`; `GET, DELETE /api/photos/{id}` |
 | Shopping | `GET /api/list`; `POST /api/list/preview` and `/api/list/recipes`; `DELETE /api/list/batches/{batchId}`; `POST /api/list/items`; `PATCH, DELETE /api/list/items/{id}`; `POST /api/list/finish` |
@@ -306,7 +305,7 @@ Build in this order, one pull request or more per milestone. A milestone is done
 | # | Milestone | Done when |
 | --- | --- | --- |
 | 1 | Skeleton | `docker compose -f compose.dev.yaml up` starts the dependencies. Backend and frontend run with one command each. CI builds, runs all tests and produces the containers. Changed at Steve’s request on 30 December 2026: CI was removed; the tests run locally |
-| 2 | Sign-in | Anyone can sign up, sign in, change their password and sign out. A second user gets 404 for the first user’s data. Changed at Steve’s request on 29 December 2026: the allowed-address list and password reset by email are postponed |
+| 2 | Sign-in | Anyone can sign up, sign in, change their password and sign out. A second user gets 404 for the first user’s data. Changed at Steve’s request on 29 December 2026: the allowed-address list and password reset by email are postponed. Replaced on 30 December 2026 by one household PIN with open reading |
 | 3 | Recipes | A recipe can be created from pasted ingredient lines, edited, searched, scaled and archived. A line that cannot be parsed is still saved |
 | 4 | Import from a link | Saved test pages with JSON-LD and microdata fill a draft correctly. A page without recipe data offers pasting. Private addresses, unsafe redirects and oversized pages are refused |
 | 5 | Cooking log | “I made this” moves a recipe to Made. A “make it again” value and a note can be added, and the latest note shows on the recipe. A phone photo uploads and carries no location data |
@@ -344,4 +343,4 @@ Photo import is the least certain part. If the real-photo test against Sonnet go
 Milestones 1 to 11 can be built without this answer.
 
 - [x] Where should it be hosted? Decided by Steve on 29 December 2026: on his own home web server.
-- [ ] Which email service should send password resets? Reset by email is postponed (see milestone 2).
+- [x] Which email service should send password resets? None: accounts were replaced by a household PIN on 30 December 2026.

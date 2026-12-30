@@ -1,7 +1,7 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { aiLimit, aiOff, aiOn, fakeApi, signedIn } from '../../test/fakeApi';
+import { aiLimit, aiOff, aiOn, fakeApi, unlocked } from '../../test/fakeApi';
 import { forgetPickedPhoto } from './pickedPhoto';
 import { renderApp } from '../../test/render';
 import type { ImportDraft } from './api';
@@ -66,7 +66,7 @@ function drag(from: [number, number], to: [number, number]) {
 describe('Reading a recipe from a photo', () => {
   it('reads the whole photo, then shows it above the lines to check', async () => {
     const calls = fakeApi({
-      ...signedIn,
+      ...unlocked,
       ...list,
       'POST /api/imports/photo': { status: 201, body: unread },
       'POST /api/imports/d1/read': { status: 200, body: read() },
@@ -107,7 +107,7 @@ describe('Reading a recipe from a photo', () => {
 
   it('reads one box round the ingredients, or two with the method', async () => {
     const calls = fakeApi({
-      ...signedIn,
+      ...unlocked,
       ...list,
       'POST /api/imports/photo': { status: 201, body: unread },
       'POST /api/imports/d1/read': { status: 200, body: read() },
@@ -141,7 +141,7 @@ describe('Reading a recipe from a photo', () => {
   it('shows the photo while reading, and Cancel throws the draft away', async () => {
     let finishRead: () => void = () => {};
     const calls = fakeApi({
-      ...signedIn,
+      ...unlocked,
       ...list,
       'POST /api/imports/photo': { status: 201, body: unread },
       'POST /api/imports/d1/read': { status: 200, body: read() },
@@ -168,7 +168,7 @@ describe('Reading a recipe from a photo', () => {
   it('says so when the photo can’t be read, and tries again without sending it twice', async () => {
     let attempts = 0;
     const calls = fakeApi({
-      ...signedIn,
+      ...unlocked,
       ...list,
       'POST /api/imports/photo': { status: 201, body: unread },
       'POST /api/imports/d1/read': () =>
@@ -186,7 +186,7 @@ describe('Reading a recipe from a photo', () => {
 
   it('offers typing when the photo read badly, keeping the photo in view', async () => {
     const calls = fakeApi({
-      ...signedIn,
+      ...unlocked,
       ...list,
       'GET /api/imports/d1': {
         status: 200,
@@ -220,7 +220,7 @@ describe('Reading a recipe from a photo', () => {
   });
 
   it('says the photo goes to the AI service before it is read', async () => {
-    fakeApi({ ...signedIn, ...list });
+    fakeApi({ ...unlocked, ...list });
     await pickAPhoto();
     expect(screen.getByText('Reading sends the photo, and nothing else, to the AI service.')).toBeInTheDocument();
     drag([20, 100], [200, 300]);
@@ -228,7 +228,7 @@ describe('Reading a recipe from a photo', () => {
   });
 
   it('hides reading from a photo when there is no AI', async () => {
-    const calls = fakeApi({ ...signedIn, ...list, ...aiOff });
+    const calls = fakeApi({ ...unlocked, ...list, ...aiOff });
     renderApp('/recipes/new');
     expect(await screen.findByRole('button', { name: 'Paste the recipe text' })).toBeInTheDocument();
     await waitFor(() => expect(calls.some((c) => c.key === 'GET /api/ai')).toBe(true));
@@ -237,7 +237,7 @@ describe('Reading a recipe from a photo', () => {
   });
 
   it('pauses reading from a photo once the month’s AI allowance is used', async () => {
-    fakeApi({ ...signedIn, ...list, ...aiLimit });
+    fakeApi({ ...unlocked, ...list, ...aiLimit });
     renderApp('/recipes/new');
     expect(
       await screen.findByText('This month’s AI allowance has been used up. It starts again on 1 January. Until then, reading photos is paused.'),
@@ -247,14 +247,14 @@ describe('Reading a recipe from a photo', () => {
   });
 
   it('goes back to Add a recipe if the picked photo has gone, as after a reload', async () => {
-    fakeApi({ ...signedIn, ...list });
+    fakeApi({ ...unlocked, ...list });
     const { router } = renderApp('/recipes/new/photo');
     await waitFor(() => expect(router.state.location.pathname).toBe('/recipes/new'));
   });
 
   it('links a saved recipe to its photo', async () => {
     fakeApi({
-      ...signedIn,
+      ...unlocked,
       ...list,
       'GET /api/recipes/r1': {
         status: 200,

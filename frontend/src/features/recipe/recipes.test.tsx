@@ -1,7 +1,7 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
-import { fakeApi, signedIn } from '../../test/fakeApi';
+import { fakeApi, unlocked } from '../../test/fakeApi';
 import { renderApp } from '../../test/render';
 import type { IngredientLine, Recipe, RecipeSummary } from './api';
 
@@ -58,7 +58,7 @@ const traybake: Recipe = {
 describe('Recipes', () => {
   it('lists recipes with their time and whether they’ve been made', async () => {
     fakeApi({
-      ...signedIn,
+      ...unlocked,
       'GET /api/recipes': {
         status: 200,
         body: [summary('Mapo tofu', { prepMinutes: 10, cookMinutes: 20 }), summary('Shepherd’s pie', { cookMinutes: 80 })],
@@ -76,7 +76,7 @@ describe('Recipes', () => {
 
   it('searches as you type and filters with the chips', async () => {
     const calls = fakeApi({
-      ...signedIn,
+      ...unlocked,
       'GET /api/recipes': { status: 200, body: [summary('Mapo tofu'), summary('Curry')] },
       'GET /api/recipes?q=tofu': { status: 200, body: [summary('Mapo tofu')] },
       'GET /api/recipes?q=tofu&show=few-to-buy': { status: 200, body: [] },
@@ -97,7 +97,7 @@ describe('Recipes', () => {
   });
 
   it('invites a first recipe when there are none', async () => {
-    fakeApi({ ...signedIn, 'GET /api/recipes': { status: 200, body: [] } });
+    fakeApi({ ...unlocked, 'GET /api/recipes': { status: 200, body: [] } });
     renderApp('/');
     expect(await screen.findByRole('heading', { name: 'Add your first recipe' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Type it in' })).toHaveAttribute('href', '/recipes/new');
@@ -106,7 +106,7 @@ describe('Recipes', () => {
 
 describe('A recipe', () => {
   it('shows ingredients by section and scales them with the portions', async () => {
-    fakeApi({ ...signedIn, 'GET /api/recipes/traybake': { status: 200, body: traybake } });
+    fakeApi({ ...unlocked, 'GET /api/recipes/traybake': { status: 200, body: traybake } });
     renderApp('/recipes/traybake');
 
     expect(await screen.findByRole('heading', { level: 1, name: traybake.title })).toBeInTheDocument();
@@ -139,7 +139,7 @@ describe('A recipe', () => {
   });
 
   it('says so when a recipe isn’t there', async () => {
-    fakeApi({ ...signedIn, 'GET /api/recipes/gone': { status: 404, body: { detail: 'Not found.' } } });
+    fakeApi({ ...unlocked, 'GET /api/recipes/gone': { status: 404, body: { detail: 'Not found.' } } });
     renderApp('/recipes/gone');
     expect(await screen.findByRole('heading', { name: 'Recipe not found' })).toBeInTheDocument();
   });
@@ -148,7 +148,7 @@ describe('A recipe', () => {
 describe('Adding and editing', () => {
   it('needs a name, then saves the lines as typed and opens the recipe', async () => {
     const calls = fakeApi({
-      ...signedIn,
+      ...unlocked,
       'POST /api/recipes': { status: 201, body: { ...traybake, id: 'new-one', title: 'Soup' } },
       'GET /api/recipes/new-one': { status: 200, body: { ...traybake, id: 'new-one', title: 'Soup' } },
     });
@@ -184,7 +184,7 @@ describe('Adding and editing', () => {
 
   it('fills the form from the recipe, with section headings, and sends the version', async () => {
     const calls = fakeApi({
-      ...signedIn,
+      ...unlocked,
       'GET /api/recipes/traybake': { status: 200, body: traybake },
       'PUT /api/recipes/traybake': {
         status: 409,
@@ -205,7 +205,7 @@ describe('Adding and editing', () => {
 
   it('deletes with a way to undo', async () => {
     const calls = fakeApi({
-      ...signedIn,
+      ...unlocked,
       'GET /api/recipes/traybake': { status: 200, body: traybake },
       'DELETE /api/recipes/traybake': { status: 204 },
       'POST /api/recipes/traybake/restore': { status: 200, body: traybake },

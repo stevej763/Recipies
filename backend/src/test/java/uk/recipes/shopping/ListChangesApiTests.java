@@ -23,6 +23,7 @@ import org.springframework.test.context.ActiveProfiles;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 import uk.recipes.ApiClient;
+import uk.recipes.TestHome;
 import uk.recipes.TestcontainersConfiguration;
 
 /**
@@ -42,12 +43,15 @@ class ListChangesApiTests {
 	@Autowired
 	JdbcClient jdbc;
 
+	@Autowired
+	TestHome testHome;
+
 	ApiClient cook;
 	Map<String, String> shops = new LinkedHashMap<>();
 
 	@BeforeEach
 	void signUp() {
-		cook = ApiClient.newAccount(port);
+		cook = testHome.resetAndUnlock(port);
 		for (JsonNode shop : ok(cook.get("/api/shops"))) {
 			shops.put(shop.get("name").asString(), shop.get("id").asString());
 		}
@@ -273,14 +277,8 @@ class ListChangesApiTests {
 	void aChangeThatCannotApplyIsSkippedAndTheRestStillApply() {
 		JsonNode roll = addByHand("kitchen roll");
 		JsonNode soap = addByHand("washing up liquid");
-		// Another household's local shop isn't one of yours.
-		ApiClient other = ApiClient.newAccount(port);
-		String gone = null;
-		for (JsonNode shop : ok(other.post("/api/shops", json(Map.of("name", "Corner shop"))))) {
-			if (shop.get("name").asString().equals("Corner shop")) {
-				gone = shop.get("id").asString();
-			}
-		}
+		// A shop that doesn't exist, as one removed on another device would be.
+		String gone = UUID.randomUUID().toString();
 
 		JsonNode result = send(
 				change("move", Instant.now(), "itemId", roll.get("id").asString(), "shopId", gone),
@@ -290,25 +288,12 @@ class ListChangesApiTests {
 		assertThat(item(result.get("list"), "washing up liquid").get("checked").asBoolean()).isTrue();
 	}
 
-	@Test
-	void anotherHouseholdCannotChangeYourItems() {
-		JsonNode roll = addByHand("kitchen roll");
-		ApiClient other = ApiClient.newAccount(port);
-		Map<String, Object> tick = change("tick", Instant.now(), "itemId", roll.get("id").asString(), "checked", true);
-
-		send(other, tick, change("remove", Instant.now(), "itemId", roll.get("id").asString()));
-		// The same change id from this household is still applied: ids are kept per household.
-		send(tick);
-
-		assertThat(item(list(), "kitchen roll").get("checked").asBoolean()).isTrue();
-	}
 
 	@Test
 	void anAddUsingAnIdAlreadyTakenGetsANewRow() {
 		JsonNode roll = addByHand("kitchen roll");
-		ApiClient other = ApiClient.newAccount(port);
 
-		JsonNode theirs = send(other, change("add", Instant.now(), "itemId", roll.get("id").asString(), "text", "bin bags"));
+		JsonNode theirs = send(change("add", Instant.now(), "itemId", roll.get("id").asString(), "text", "bin bags"));
 
 		JsonNode bags = item(theirs.get("list"), "bin bags");
 		assertThat(bags.get("id").asString()).isNotEqualTo(roll.get("id").asString());
@@ -331,7 +316,7 @@ class ListChangesApiTests {
 	}
 
 	@Test
-	void signedOutChangesAreRefused() {
+	void lockedChangesAreRefused() {
 		ApiClient stranger = new ApiClient(port);
 		assertThat(stranger.post("/api/list/changes", json(Map.of("changes", List.of()))).status()).isEqualTo(401);
 	}

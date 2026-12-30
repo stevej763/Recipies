@@ -27,7 +27,7 @@ A private recipe app for Steve: meals cooked and to cook, a shopping list that l
 
 Build these in the same style, and show Steve the result:
 
-- Sign-up and password reset screens
+- The start screen (enter or choose the PIN, or just view recipes) and the read-only view
 - Deleting a recipe, choosing its cover photo, and its source link
 - The latest “next time” note at the top of a recipe and in cook mode
 - Changing the date of a cook
@@ -36,11 +36,13 @@ Build these in the same style, and show Steve the result:
 - “Same as another ingredient”
 - Removing one recipe from the list, and the question about adding a second batch
 
-## Not decided
+## Exceptions to the global standards
 
-The email service for password resets, which are postponed for now. Ask Steve before release; milestones 1 to 11 don’t need it.
+- Instead of the default “No other auth schemes (JWT, API keys for the UI, PINs)” and the `add-auth` sign-in model, this project uses one household PIN with open reading, because it serves a single household on a home server reached only over the home network or VPN (Steve, 30 December 2026). Every `GET` under `/api` is public; every other request needs a server-side session unlocked with the PIN. The PIN is chosen in the app on first use, kept as a bcrypt hash, and limited to 5 wrong tries per address and 20 in all per 15 minutes. There are no accounts and no emails. See “The PIN” in the README.
 
-Hosting is decided: Steve’s own home web server. Settle the details with him at milestone 12.
+## Decided
+
+Hosting: Steve’s own home web server. Settle the details with him at milestone 12.
 
 ## Starting
 

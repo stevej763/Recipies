@@ -1,7 +1,7 @@
 import { act, cleanup, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { fakeApi, signedIn } from '../../test/fakeApi';
+import { fakeApi, unlocked } from '../../test/fakeApi';
 import { renderApp } from '../../test/render';
 import type { IngredientLine, Recipe } from '../recipe/api';
 import type { Cook } from './api';
@@ -48,7 +48,7 @@ const cook = (id: string): Cook => ({ id, cookedOn: '2026-12-29', servings: 6, p
 
 function server(current: Recipe = recipe()) {
   return fakeApi({
-    ...signedIn,
+    ...unlocked,
     'GET /api/recipes/traybake': () => ({ status: 200, body: current }),
     'GET /api/list': { status: 200, body: { items: [], shops: [] } },
   });
@@ -171,7 +171,7 @@ describe('Cook mode', () => {
     fakeWakeLock();
     let current = recipe();
     const calls = fakeApi({
-      ...signedIn,
+      ...unlocked,
       'GET /api/list': { status: 200, body: { items: [], shops: [] } },
       'GET /api/recipes/traybake': () => ({ status: 200, body: current }),
       'POST /api/recipes/traybake/cooks': () => {
@@ -197,7 +197,7 @@ describe('Cook mode', () => {
   it('says so when the cook can’t be saved, and stays on the last step', async () => {
     fakeWakeLock();
     fakeApi({
-      ...signedIn,
+      ...unlocked,
       'GET /api/recipes/traybake': { status: 200, body: recipe({ steps: ['Serve.'] }) },
       'POST /api/recipes/traybake/cooks': { status: 500, body: { detail: 'Something went wrong.' } },
     });

@@ -1,8 +1,8 @@
-import { expect, test } from '@playwright/test';
-import { apiPatch, apiPost, signUpViaApi } from './helpers';
+import { expect, test } from './fixtures';
+import { apiPatch, apiPost, unlockViaApi } from './helpers';
 
 test.beforeEach(async ({ page }) => {
-  await signUpViaApi(page);
+  await unlockViaApi(page);
 });
 
 test('cook mode shows each step with its scaled ingredients and the latest note, and keeps its place', async ({ page }) => {

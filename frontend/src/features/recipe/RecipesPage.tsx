@@ -7,6 +7,7 @@ import { SHOWS, useRecipes, type RecipeSummary, type Show } from './api';
 import { madeText, timeText } from './text';
 import { useAddToList } from '../shopping/AddToList';
 import { plural } from '../shopping/api';
+import { useRecipePaths } from '../session/readOnly';
 import './RecipesPage.css';
 
 const SEARCH_DELAY_MS = 250;
@@ -19,6 +20,7 @@ export function RecipesPage() {
   const [typed, setTyped] = useState(q);
   const recipes = useRecipes(q.trim(), show);
   const { add, dialogs } = useAddToList();
+  const { readOnly } = useRecipePaths();
 
   // Search as the user types, a moment after they stop. The words live in the address, so Back keeps them.
   useEffect(() => {
@@ -56,15 +58,17 @@ export function RecipesPage() {
           <span className="phone-only">Recipes</span>
           <span className="wide-only">What are you cooking?</span>
         </h1>
-        <div className="page-actions">
-          <Link to="/settings" className="icon-button phone-only" aria-label="Settings">
-            <Icon name="settings" size={22} />
-          </Link>
-          <Link to="/recipes/new" className="button button-primary add-recipe" aria-label="Add a recipe">
-            <Icon name="plus" size={22} />
-            <span className="wide-only">Add a recipe</span>
-          </Link>
-        </div>
+        {!readOnly && (
+          <div className="page-actions">
+            <Link to="/settings" className="icon-button phone-only" aria-label="Settings">
+              <Icon name="settings" size={22} />
+            </Link>
+            <Link to="/recipes/new" className="button button-primary add-recipe" aria-label="Add a recipe">
+              <Icon name="plus" size={22} />
+              <span className="wide-only">Add a recipe</span>
+            </Link>
+          </div>
+        )}
       </div>
 
       <div className="recipe-filters">
@@ -102,7 +106,11 @@ export function RecipesPage() {
         </div>
       ) : recipes.data.length === 0 ? (
         searching ? (
-          <p className="muted no-match">Nothing matches. Try another word, or add it as a new recipe.</p>
+          <p className="muted no-match">
+            {readOnly ? 'Nothing matches. Try another word.' : 'Nothing matches. Try another word, or add it as a new recipe.'}
+          </p>
+        ) : readOnly ? (
+          <p className="muted no-match">There are no recipes yet.</p>
         ) : (
           <FirstRecipe />
         )
@@ -119,13 +127,14 @@ export function RecipesPage() {
 }
 
 function RecipeCard({ recipe, onAdd }: { recipe: RecipeSummary; onAdd: () => void }) {
+  const paths = useRecipePaths();
   const need = recipe.onList ? 'On your list' : recipe.toBuy ? `Buy ${plural(recipe.toBuy, 'thing')}` : 'You have it all';
   const meta = [timeText(recipe.prepMinutes, recipe.cookMinutes), madeText(recipe.timesMade, recipe.lastMadeOn)]
     .filter(Boolean)
     .join('. ');
   return (
     <li className="recipe-card">
-      <Link to={`/recipes/${recipe.id}`} className="recipe-card-link">
+      <Link to={paths.recipe(recipe.id)} className="recipe-card-link">
         <img
           src={recipe.coverPhotoId ? photoUrl(recipe.coverPhotoId, 'small') : plate}
           alt=""
@@ -135,10 +144,10 @@ function RecipeCard({ recipe, onAdd }: { recipe: RecipeSummary; onAdd: () => voi
         <span className="recipe-card-text">
           <span className="recipe-card-title">{recipe.title}</span>
           <span className="recipe-card-meta">{meta}</span>
-          <span className="recipe-card-need">{need}</span>
+          {!paths.readOnly && <span className="recipe-card-need">{need}</span>}
         </span>
       </Link>
-      {recipe.onList ? (
+      {paths.readOnly ? null : recipe.onList ? (
         <Link to="/list" className="recipe-card-add recipe-card-add-on" aria-label="View shopping list">
           <Icon name="tick" size={22} />
         </Link>

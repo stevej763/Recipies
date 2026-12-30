@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ApiError } from '../../api/client';
+import { ApiError } from '../api/client';
 
 /** Splits an API error into messages beside fields and one message for the whole form. */
 export function useFormErrors() {

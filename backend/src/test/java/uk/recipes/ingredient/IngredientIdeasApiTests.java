@@ -21,6 +21,8 @@ import org.springframework.test.context.ActiveProfiles;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 import uk.recipes.ApiClient;
+import uk.recipes.TestHome;
+import uk.recipes.auth.HomeHousehold;
 import uk.recipes.TestcontainersConfiguration;
 import uk.recipes.ai.FakeIdeasService;
 import uk.recipes.ai.IdeasService;
@@ -49,13 +51,19 @@ class IngredientIdeasApiTests {
 
 	FakeIdeasService fake;
 
+	@Autowired
+	TestHome testHome;
+
+	@Autowired
+	HomeHousehold homeHousehold;
+
 	ApiClient cook;
 
 	@BeforeEach
 	void signUp() {
 		fake = (FakeIdeasService) ideas;
 		fake.reset();
-		cook = ApiClient.newAccount(port);
+		cook = testHome.resetAndUnlock(port);
 	}
 
 	@AfterEach
@@ -96,10 +104,7 @@ class IngredientIdeasApiTests {
 	}
 
 	private String household() {
-		String email = cook.get("/api/me").json().get("email").asString();
-		return jdbc.queryForObject("""
-				select m.household_id::text from household_member m join app_user u on u.id = m.user_id
-				where lower(u.email) = lower(?)""", String.class, email);
+		return homeHousehold.id().toString();
 	}
 
 	@Test
@@ -226,11 +231,12 @@ class IngredientIdeasApiTests {
 	}
 
 	@Test
-	void anotherHouseholdsRecipeOrIngredientIsNotFound() {
+	void aLockedBrowserCannotAskTheAi() {
 		JsonNode traybake = recipe("Gochujang traybake", "3 tbsp gochujang");
-		ApiClient other = ApiClient.newAccount(port);
-		assertThat(other.post("/api/ingredients/" + ingredient(traybake, 0) + "/ideas?recipeId=" + traybake.get("id").asString(), "")
-			.status()).isEqualTo(404);
+		ApiClient visitor = new ApiClient(port);
+		assertThat(visitor.post("/api/ingredients/" + ingredient(traybake, 0) + "/ideas?recipeId=" + traybake.get("id").asString(), "")
+			.status()).isEqualTo(401);
+		assertThat(visitor.post("/api/ingredients/" + ingredient(traybake, 0) + "/places", "").status()).isEqualTo(401);
 		assertThat(fake.asked).isEmpty();
 	}
 

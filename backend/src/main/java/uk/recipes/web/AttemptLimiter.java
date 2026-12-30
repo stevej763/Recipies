@@ -52,6 +52,11 @@ public class AttemptLimiter {
 		failures.remove(key);
 	}
 
+	/** Forgets every failure, for every key. */
+	public void clear() {
+		failures.clear();
+	}
+
 	private void prune(Deque<Instant> times) {
 		Instant cutoff = clock.instant().minus(window);
 		while (!times.isEmpty() && !times.peekFirst().isAfter(cutoff)) {

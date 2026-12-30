@@ -1,7 +1,7 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
-import { fakeApi, signedIn } from '../../test/fakeApi';
+import { fakeApi, unlocked } from '../../test/fakeApi';
 import { renderApp } from '../../test/render';
 import type { Recipe } from '../recipe/api';
 import type { ImportDraft } from './api';
@@ -50,7 +50,7 @@ const saved: Recipe = {
 
 describe('Importing', () => {
   it('fills in from a link and opens Check the recipe', async () => {
-    const calls = fakeApi({ ...signedIn, 'POST /api/imports/link': { status: 201, body: linkDraft } });
+    const calls = fakeApi({ ...unlocked, 'POST /api/imports/link': { status: 201, body: linkDraft } });
     const { router } = renderApp('/recipes/new');
     await userEvent.type(await screen.findByLabelText('Copy from a web page'), 'https://www.example.com/recipes/chilli');
     await userEvent.click(screen.getByRole('button', { name: 'Fill in for me' }));
@@ -74,7 +74,7 @@ describe('Importing', () => {
 
   it('offers pasting when the page has no recipe data', async () => {
     fakeApi({
-      ...signedIn,
+      ...unlocked,
       'POST /api/imports/link': {
         status: 422,
         body: { detail: 'We couldn’t read a recipe on that page. Copy its text and paste it here.', pasteInstead: true },
@@ -93,7 +93,7 @@ describe('Importing', () => {
 
   it('shows a refused link against the link field', async () => {
     fakeApi({
-      ...signedIn,
+      ...unlocked,
       'POST /api/imports/link': {
         status: 400,
         body: {
@@ -112,7 +112,7 @@ describe('Importing', () => {
   });
 
   it('sorts pasted text and shows it beside the draft', async () => {
-    const calls = fakeApi({ ...signedIn, 'POST /api/imports/text': { status: 201, body: textDraft } });
+    const calls = fakeApi({ ...unlocked, 'POST /api/imports/text': { status: 201, body: textDraft } });
     renderApp('/recipes/new');
     await userEvent.click(await screen.findByRole('button', { name: 'Paste the recipe text' }));
     await userEvent.click(screen.getByRole('button', { name: 'Sort into a recipe' }));
@@ -131,7 +131,7 @@ describe('Importing', () => {
 
   it('lets lines be fixed, removed and added, then saves', async () => {
     const calls = fakeApi({
-      ...signedIn,
+      ...unlocked,
       'GET /api/imports/draft-1': { status: 200, body: linkDraft },
       'POST /api/imports/draft-1/save': { status: 201, body: saved },
       'GET /api/recipes/bean-chilli': { status: 200, body: saved },
@@ -164,7 +164,7 @@ describe('Importing', () => {
 
   it('discards a draft', async () => {
     const calls = fakeApi({
-      ...signedIn,
+      ...unlocked,
       'GET /api/imports/draft-2': { status: 200, body: textDraft },
       'DELETE /api/imports/draft-2': { status: 204 },
     });
@@ -176,7 +176,7 @@ describe('Importing', () => {
   });
 
   it('says when a draft has gone', async () => {
-    fakeApi({ ...signedIn, 'GET /api/imports/old': { status: 404, body: { detail: 'Not found.' } } });
+    fakeApi({ ...unlocked, 'GET /api/imports/old': { status: 404, body: { detail: 'Not found.' } } });
     renderApp('/imports/old');
     expect(await screen.findByRole('heading', { name: 'This draft has gone' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Add a recipe' })).toHaveAttribute('href', '/recipes/new');

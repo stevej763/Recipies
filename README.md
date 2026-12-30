@@ -18,7 +18,7 @@ Both use `garage.toml`, which holds no secrets.
 ## Run it for development
 
 ```sh
-docker compose -f compose.dev.yaml up -d   # Postgres, Garage (photos) and Mailpit
+docker compose -f compose.dev.yaml up -d   # Postgres and Garage (photos)
 cd backend && ./mvnw spring-boot:run       # API on http://localhost:8080
 cd frontend && npm install && npm run dev  # app on http://localhost:5173, /api goes to the backend
 ```
@@ -27,7 +27,6 @@ cd frontend && npm install && npm run dev  # app on http://localhost:5173, /api 
 | --- | --- | --- |
 | Postgres 18 | localhost:5432 | database, user and password are all `recipes` |
 | Garage (S3) | localhost:3900 | bucket `recipes-photos`, development key in `compose.dev.yaml`. The app container uses it; `spring-boot:run` keeps photos in `backend/data/photos` unless `S3_ENDPOINT` is set (below) |
-| Mailpit | http://localhost:8025 | catches password-reset emails |
 
 The backend's settings all have development defaults in `backend/src/main/resources/application.yaml`.
 Override one by setting an environment variable, for example to keep photos in Garage:
@@ -43,7 +42,7 @@ To run the whole app as one container, as the end-to-end tests do:
 ## Run it on the home server
 
 `compose.yaml` runs Garage and the app, with secrets from `.env` and only the app's port
-published. It has no Postgres or Mailpit: the app connects to your own Postgres 18, and Compose won't
+published. It has no Postgres: the app connects to your own Postgres 18, and Compose won't
 start until `DATABASE_URL`, `DATABASE_USER` and `DATABASE_PASSWORD` are set in `.env`. Give it an empty
 database owned by that user; the tables are created when the app starts. For Postgres on the server
 itself, outside Docker, use `host.docker.internal` as the host and allow connections from the Docker
@@ -60,7 +59,7 @@ To update: `git pull && docker compose up -d --build`. Database changes run when
 The app listens on `127.0.0.1:8080` by default (`APP_BIND` and `APP_PORT` in `.env` change this).
 Point the reverse proxy at it and have the proxy:
 
-- serve HTTPS. Sign-in cookies are `Secure`, and installing to a phone's home screen needs HTTPS
+- serve HTTPS. Session cookies are `Secure`, and installing to a phone's home screen needs HTTPS
 - send `X-Forwarded-For`, `X-Forwarded-Proto` and `Host`. The app trusts these only from
   private-network addresses, which covers a proxy on the same server or the same home network
 - allow request bodies of at least 11 MB, for photos
@@ -84,9 +83,16 @@ to remake the PNGs.
 ```sh
 cd backend && ./mvnw verify                  # JUnit, with Postgres from Testcontainers
 cd frontend && npm run typecheck && npm run lint && npm test
-cd e2e && npm install && npx playwright install chromium && npx playwright test
+cd e2e && npm install && npx playwright install chromium
+E2E_POSTGRES_CONTAINER=recipes-postgres-1 npx playwright test
                                              # needs the app container running; phone, tablet and browser widths
 ```
+
+The app serves one household, so the end-to-end tests run one at a time and each starts by **deleting
+everything the household owns**, using `psql` in the Postgres container that `E2E_POSTGRES_CONTAINER` names
+(`e2e/tests/helpers.ts`). There is no default: point it only at a database you don't mind losing. To keep
+your development data, run a second copy of the stack under another project name and port and set
+`BASE_URL` to it, for example `BASE_URL=http://localhost:18080`.
 
 ## API types
 
@@ -112,12 +118,12 @@ after opening it by hand.
 ## The list with poor signal
 
 The built app has a service worker (`vite-plugin-pwa`) that keeps the app's own files, never `/api`
-answers. The phone's copy of the list, the shops and who is signed in are kept in IndexedDB
+answers. The phone's copy of the list, the shops and whether this phone is unlocked are kept in IndexedDB
 (`frontend/src/offline/phone.ts`). Every change to the list (tick, move, keeps, add, remove, Finish shop)
 shows at once, waits in a queue there, and goes to `POST /api/list/changes` straight away, when the app opens,
 comes back to the front or reconnects (`frontend/src/features/shopping/sync.ts`). Each change has an id made on
-the phone, recorded in `list_change`, so a change sent twice applies once. Signing out clears the phone's
-copy, after a warning if changes are still waiting. The service worker isn't used by `npm run dev`; try it
+the phone, recorded in `list_change`, so a change sent twice applies once. Locking keeps the phone's copy;
+changes still waiting are sent once it is unlocked again. The service worker isn't used by `npm run dev`; try it
 with the app container.
 
 ## Photo import
@@ -169,13 +175,41 @@ Recipes don't record which step uses which ingredient, so the line under each st
 ingredient names in its text (`steps.ts`); the Ingredients button shows them all, scaled. The screen is kept
 on with the Screen Wake Lock API, which needs HTTPS (or localhost) and is asked for again each time the app
 comes back to the front; where it's missing or refused, cook mode says the screen may sleep. The current step
-is kept in `localStorage` for 12 hours so it survives switching apps; leaving with ✕, finishing or signing
-out forgets it. Finish logs today's cook at the portions being cooked and opens “How did it go?”.
+is kept in `localStorage` for 12 hours so it survives switching apps; leaving with ✕, or finishing forgets
+it. Finish logs today's cook at the portions being cooked and opens “How did it go?”.
 
-## Accounts
+## The PIN
 
-Anyone can create an account for now, and passwords are changed in Settings. There are no reset
-emails yet. Sessions are kept in Postgres for 30 days.
+There are no accounts. Anyone who can reach the app can read everything: every `GET` under `/api` is open.
+Every change (adding or editing recipes, AI, the list, the cupboard, shops, cooks and photos) needs a
+session unlocked with the household's PIN (`backend/src/main/java/uk/recipes/auth/`). The first visit
+chooses the PIN (4 to 8 numbers, kept as a bcrypt hash in `household.pin_hash`), and Settings changes it,
+which locks every other device. An unlock lasts 30 days in that browser; Lock this device in Settings ends it.
+Wrong PINs are limited to 5 per network address and 20 in all per 15 minutes
+(`RECIPES_LIMITS_PIN_PER_ADDRESS`, `RECIPES_LIMITS_PIN_TOTAL`).
+
+When the app opens without an unlock, it offers the PIN or **Just view recipes**: a read-only view under
+`/view` with the recipes, each recipe and cook mode, and nothing that changes anything.
+
+**Forgotten the PIN?** Clear it in your Postgres, then choose a new one the next time the app opens:
+
+```sh
+psql -U <user> -d <database> -c "update household set pin_hash = null;"
+```
+
+Until a new one is chosen, whoever opens the app first chooses it.
+
+### Judgment calls
+
+- The rule is by method: `GET` is open, anything else needs the PIN. Import drafts, the shopping list and the
+  cupboard can be read without it too, as Steve asked for “pretty much anything read-only”.
+- The overall limit of 20 wrong PINs in 15 minutes stops a 4-digit PIN being guessed from many addresses. It
+  also means someone guessing can make you wait up to 15 minutes; on a home network or VPN that is unlikely.
+- The read-only view leaves out what is about this household rather than the recipe: adding to the list,
+  “I made this”, where to buy things, swaps, the cupboard and adding photos. It keeps the cooking log's dates
+  and notes. Finishing cook mode there just goes back to the recipe.
+- Locking doesn't warn about list changes still waiting, as signing out did, because nothing is lost: they
+  are sent once the phone is unlocked again.
 
 ## Layout
 

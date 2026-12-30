@@ -1,11 +1,11 @@
-import { expect, test } from '@playwright/test';
-import { signUpViaApi } from './helpers';
+import { expect, test } from './fixtures';
+import { unlockViaApi } from './helpers';
 
 // The app won't fetch private addresses, and these tests don't reach the internet, so link import
 // is covered here by its refusal. Reading real pages is covered by the backend's tests.
 
 test.beforeEach(async ({ page }) => {
-  await signUpViaApi(page);
+  await unlockViaApi(page);
 });
 
 const PASTED = [

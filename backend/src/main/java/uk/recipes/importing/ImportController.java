@@ -8,7 +8,6 @@ import org.springframework.http.CacheControl;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -25,7 +24,7 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 
 import jakarta.validation.Valid;
-import uk.recipes.auth.SignedInUser;
+import uk.recipes.auth.HomeHousehold;
 import uk.recipes.importing.ImportApi.ImportView;
 import uk.recipes.importing.ImportApi.LinkRequest;
 import uk.recipes.importing.ImportApi.ReadRequest;
@@ -37,9 +36,11 @@ import uk.recipes.web.ProblemException;
 @RestController
 class ImportController {
 
+	private final HomeHousehold home;
 	private final ImportService imports;
 
-	ImportController(ImportService imports) {
+	ImportController(HomeHousehold home, ImportService imports) {
+		this.home = home;
 		this.imports = imports;
 	}
 
@@ -49,15 +50,15 @@ class ImportController {
 	 */
 	@PostMapping("/api/imports/link")
 	@ResponseStatus(HttpStatus.CREATED)
-	ImportView link(@AuthenticationPrincipal SignedInUser user, @Valid @RequestBody LinkRequest body) {
-		return imports.fromLink(user.householdId(), body.url());
+	ImportView link(@Valid @RequestBody LinkRequest body) {
+		return imports.fromLink(home.id(), body.url());
 	}
 
 	/** Sorts pasted text into name, ingredients and method, as a draft. */
 	@PostMapping("/api/imports/text")
 	@ResponseStatus(HttpStatus.CREATED)
-	ImportView text(@AuthenticationPrincipal SignedInUser user, @Valid @RequestBody TextRequest body) {
-		return imports.fromText(user.householdId(), body.text());
+	ImportView text(@Valid @RequestBody TextRequest body) {
+		return imports.fromText(home.id(), body.text());
 	}
 
 	@Operation(description = "A photo of a recipe page: a JPEG, PNG or WebP of up to 10 MB, as the multipart field "
@@ -65,13 +66,12 @@ class ImportController {
 			+ "the AI service. 409 with aiOff or aiLimit when AI can't read photos now.")
 	@PostMapping(path = "/api/imports/photo", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
 	@ResponseStatus(HttpStatus.CREATED)
-	ImportView photo(@AuthenticationPrincipal SignedInUser user,
-			@RequestPart(name = "file", required = false) MultipartFile file) {
+	ImportView photo(@RequestPart(name = "file", required = false) MultipartFile file) {
 		if (file == null || file.isEmpty()) {
 			throw ProblemException.field("file", "Choose a photo.");
 		}
 		try {
-			return imports.fromPhoto(user.householdId(), file.getBytes());
+			return imports.fromPhoto(home.id(), file.getBytes());
 		}
 		catch (IOException e) {
 			throw new UncheckedIOException(e);
@@ -80,16 +80,16 @@ class ImportController {
 
 	/** Reads a photo draft with AI: the whole photo, or the ingredients box and an optional method box. */
 	@PostMapping("/api/imports/{id}/read")
-	ImportView read(@AuthenticationPrincipal SignedInUser user, @PathVariable UUID id,
+	ImportView read(@PathVariable UUID id,
 			@Valid @RequestBody(required = false) ReadRequest body) {
-		return imports.read(user.householdId(), id, body);
+		return imports.read(home.id(), id, body);
 	}
 
 	@Operation(responses = @ApiResponse(responseCode = "200",
 			content = @Content(mediaType = "image/jpeg", schema = @Schema(type = "string", format = "binary"))))
 	@GetMapping("/api/imports/{id}/photo")
-	ResponseEntity<byte[]> photo(@AuthenticationPrincipal SignedInUser user, @PathVariable UUID id) {
-		byte[] bytes = imports.photo(user.householdId(), id).orElseThrow(ProblemException::notFound);
+	ResponseEntity<byte[]> photo(@PathVariable UUID id) {
+		byte[] bytes = imports.photo(home.id(), id).orElseThrow(ProblemException::notFound);
 		return ResponseEntity.ok()
 			.contentType(MediaType.IMAGE_JPEG)
 			.cacheControl(CacheControl.noStore())
@@ -97,21 +97,21 @@ class ImportController {
 	}
 
 	@GetMapping("/api/imports/{id}")
-	ImportView get(@AuthenticationPrincipal SignedInUser user, @PathVariable UUID id) {
-		return imports.get(user.householdId(), id);
+	ImportView get(@PathVariable UUID id) {
+		return imports.get(home.id(), id);
 	}
 
 	@DeleteMapping("/api/imports/{id}")
 	@ResponseStatus(HttpStatus.NO_CONTENT)
-	void discard(@AuthenticationPrincipal SignedInUser user, @PathVariable UUID id) {
-		imports.discard(user.householdId(), id);
+	void discard(@PathVariable UUID id) {
+		imports.discard(home.id(), id);
 	}
 
 	/** Saves the checked recipe and deletes the draft. */
 	@PostMapping("/api/imports/{id}/save")
 	@ResponseStatus(HttpStatus.CREATED)
-	RecipeView save(@AuthenticationPrincipal SignedInUser user, @PathVariable UUID id,
+	RecipeView save(@PathVariable UUID id,
 			@Valid @RequestBody RecipeRequest body) {
-		return imports.save(user.householdId(), id, body);
+		return imports.save(home.id(), id, body);
 	}
 }

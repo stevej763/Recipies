@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { aiLimit, aiOff, aiOn, fakeApi, listServer, sentChanges, signedIn } from '../../test/fakeApi';
+import { aiLimit, aiOff, aiOn, fakeApi, listServer, sentChanges, unlocked } from '../../test/fakeApi';
 import { renderApp } from '../../test/render';
 import type { IngredientLine, Recipe } from '../recipe/api';
 import type { Item, Shop, ShoppingList } from '../shopping/api';
@@ -88,7 +88,7 @@ const gochujang: Help = {
 
 describe('Ingredient help', () => {
   it('shows the shop, “Find or swap” or “In cupboard” on each ingredient', async () => {
-    fakeApi({ ...signedIn, 'GET /api/recipes/traybake': { status: 200, body: traybake } });
+    fakeApi({ ...unlocked, 'GET /api/recipes/traybake': { status: 200, body: traybake } });
     renderApp('/recipes/traybake');
 
     expect(await screen.findByRole('button', { name: 'Lidl: help me find chicken thighs' })).toHaveTextContent('Lidl');
@@ -99,7 +99,7 @@ describe('Ingredient help', () => {
 
   it('opens the panel with labelled places and swaps, and uses one for this cook', async () => {
     const calls = fakeApi({
-      ...signedIn,
+      ...unlocked,
       'GET /api/recipes/traybake': { status: 200, body: traybake },
       'GET /api/ingredients/gochujang/help?recipeId=traybake': { status: 200, body: gochujang },
       'GET /api/shops': { status: 200, body: shops },
@@ -134,7 +134,7 @@ describe('Ingredient help', () => {
 
   it('pins a shop', async () => {
     const calls = fakeApi({
-      ...signedIn,
+      ...unlocked,
       'GET /api/recipes/traybake': { status: 200, body: traybake },
       'GET /api/ingredients/gochujang/help?recipeId=traybake': { status: 200, body: gochujang },
       'GET /api/shops': { status: 200, body: shops },
@@ -159,7 +159,7 @@ describe('Ingredient help', () => {
         swap: { substitutionId: 'mix', name: 'Chilli flakes, soy sauce and honey' },
       }),
     ]);
-    fakeApi({ ...signedIn, 'GET /api/recipes/traybake': { status: 200, body: swapped } });
+    fakeApi({ ...unlocked, 'GET /api/recipes/traybake': { status: 200, body: swapped } });
     renderApp('/recipes/traybake');
 
     expect(await screen.findByText('Chilli flakes, soy sauce and honey')).toBeInTheDocument();
@@ -170,7 +170,7 @@ describe('Ingredient help', () => {
   it('joins a typed ingredient to the built-in one', async () => {
     const mine: Help = { ...gochujang, ingredientId: 'paste', name: 'korean paste', builtIn: false, inGuide: false, description: undefined, stocked: [], swaps: [], bought: [], suggestion: undefined };
     const calls = fakeApi({
-      ...signedIn,
+      ...unlocked,
       'GET /api/recipes/traybake': {
         status: 200,
         body: recipe([line('2 tbsp korean paste', { name: 'korean paste', ingredientId: 'paste' })]),
@@ -212,7 +212,7 @@ describe('Shop learning on the list', () => {
   it('records the tick at the shop being shopped at', async () => {
     const current: ShoppingList = { items: [item('spinach', { shopId: 'aldi', shopName: 'Aldi' })], batches: [] };
     const calls = fakeApi({
-      ...signedIn,
+      ...unlocked,
       'GET /api/list': { status: 200, body: current },
       'GET /api/shops': { status: 200, body: shops },
       ...listServer(current, shops).handlers,
@@ -232,7 +232,7 @@ describe('Shop learning on the list', () => {
       batches: [],
     };
     const calls = fakeApi({
-      ...signedIn,
+      ...unlocked,
       'GET /api/shops': { status: 200, body: shops },
       'GET /api/cupboard': { status: 200, body: [] },
       ...listServer(current, shops).handlers,
@@ -260,7 +260,7 @@ describe('Shop learning on the list', () => {
       return screen.findByRole('dialog', { name: 'Gochujang' });
     };
     const base = {
-      ...signedIn,
+      ...unlocked,
       'GET /api/recipes/traybake': { status: 200, body: traybake },
       'GET /api/ingredients/gochujang/help?recipeId=traybake': { status: 200, body: gochujang },
       'GET /api/shops': { status: 200, body: shops },

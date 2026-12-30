@@ -1,8 +1,8 @@
-import { expect, test } from '@playwright/test';
-import { apiPost, signUpViaApi } from './helpers';
+import { expect, test } from './fixtures';
+import { apiPost, unlockViaApi } from './helpers';
 
 test.beforeEach(async ({ page }) => {
-  await signUpViaApi(page);
+  await unlockViaApi(page);
 });
 
 test('Find or swap shows the guide and uses a swap from the cupboard for this cook', async ({ page }) => {

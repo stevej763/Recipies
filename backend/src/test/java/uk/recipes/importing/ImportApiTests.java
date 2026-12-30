@@ -36,6 +36,7 @@ import com.sun.net.httpserver.HttpServer;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 import uk.recipes.ApiClient;
+import uk.recipes.TestHome;
 import uk.recipes.TestcontainersConfiguration;
 import uk.recipes.photo.TestPhotos;
 
@@ -140,11 +141,14 @@ class ImportApiTests {
 	@Value("${recipes.photos.folder}")
 	String photoFolder;
 
+	@Autowired
+	TestHome testHome;
+
 	ApiClient cook;
 
 	@BeforeEach
 	void signUp() {
-		cook = ApiClient.newAccount(port);
+		cook = testHome.resetAndUnlock(port);
 	}
 
 	private static String json(Object value) {
@@ -175,8 +179,8 @@ class ImportApiTests {
 
 		String id = draft.get("id").asString();
 		assertThat(cook.get("/api/imports/" + id).json()).isEqualTo(draft);
-		assertThat(jdbc.queryForObject("select count(*) from recipe r join household_member m on m.household_id = r.household_id "
-				+ "join import_draft d on d.household_id = m.household_id where d.id = ?::uuid", Integer.class, id))
+		assertThat(jdbc.queryForObject("select count(*) from recipe r join import_draft d on d.household_id = r.household_id "
+				+ "where d.id = ?::uuid", Integer.class, id))
 			.as("nothing joins the collection before Save").isZero();
 
 		Map<String, Object> checked = Map.of("title", "Smoky bean chilli", "servings", 4,
@@ -263,7 +267,7 @@ class ImportApiTests {
 	@Test
 	void refusesPrivateAddressesUnsafeRedirectsAndOversizedPages() {
 		for (String url : List.of("http://10.0.0.1/recipe", "http://169.254.169.254/latest/meta-data/",
-				"http://[::1]:" + port + "/api/me", at("/to-metadata"))) {
+				"http://[::1]:" + port + "/api/session", at("/to-metadata"))) {
 			ApiClient.Response response = importLink(url);
 			assertThat(response.status()).as(url).isEqualTo(400);
 			assertThat(response.json().at("/errors/url").asString()).as(url).contains("private or local address");
@@ -300,12 +304,12 @@ class ImportApiTests {
 	}
 
 	@Test
-	void draftsBelongToOneHouseholdAndCanBeDiscarded() {
+	void draftsCanBeDiscardedButNotWithoutThePin() {
 		String id = cook.post("/api/imports/text", json(Map.of("text", "Toast\n2 slices bread"))).json().get("id").asString();
-		ApiClient other = ApiClient.newAccount(port);
-		assertThat(other.get("/api/imports/" + id).status()).isEqualTo(404);
-		assertThat(other.delete("/api/imports/" + id).status()).isEqualTo(404);
-		assertThat(other.post("/api/imports/" + id + "/save", json(Map.of("title", "Mine"))).status()).isEqualTo(404);
+		ApiClient visitor = new ApiClient(port);
+		assertThat(visitor.delete("/api/imports/" + id).status()).isEqualTo(401);
+		assertThat(visitor.post("/api/imports/" + id + "/save", json(Map.of("title", "Mine"))).status()).isEqualTo(401);
+		assertThat(visitor.post("/api/imports/link", json(Map.of("url", "https://example.com/"))).status()).isEqualTo(401);
 
 		assertThat(cook.delete("/api/imports/" + id).status()).isEqualTo(204);
 		assertThat(cook.get("/api/imports/" + id).status()).isEqualTo(404);
@@ -329,7 +333,5 @@ class ImportApiTests {
 		ApiClient.Response limited = importLink(at("/no-recipe.html"));
 		assertThat(limited.status()).isEqualTo(429);
 		assertThat(limited.raw().headers().firstValue("Retry-After")).isPresent();
-		assertThat(ApiClient.newAccount(port).post("/api/imports/link", json(Map.of("url", at("/no-recipe.html")))).status())
-			.as("another household has its own allowance").isEqualTo(422);
 	}
 }

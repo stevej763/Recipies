@@ -233,18 +233,18 @@
         "required" : [ "height", "width", "x", "y" ],
         "type" : "object"
       },
-      "ChangePasswordRequest" : {
+      "ChangePinRequest" : {
         "properties" : {
-          "currentPassword" : {
+          "currentPin" : {
             "minLength" : 1,
             "type" : "string"
           },
-          "newPassword" : {
+          "newPin" : {
             "minLength" : 1,
             "type" : "string"
           }
         },
-        "required" : [ "currentPassword", "newPassword" ],
+        "required" : [ "currentPin", "newPin" ],
         "type" : "object"
       },
       "ChangesRequest" : {
@@ -960,17 +960,6 @@
         "required" : [ "batches", "items" ],
         "type" : "object"
       },
-      "Me" : {
-        "properties" : {
-          "displayName" : {
-            "type" : "string"
-          },
-          "email" : {
-            "type" : "string"
-          }
-        },
-        "type" : "object"
-      },
       "MergeRequest" : {
         "properties" : {
           "keepId" : {
@@ -1371,6 +1360,17 @@
         "required" : [ "cooks", "coverPicked", "id", "ingredients", "onList", "steps", "tags", "timesMade", "title", "toBuy", "version" ],
         "type" : "object"
       },
+      "SessionView" : {
+        "properties" : {
+          "pinChosen" : {
+            "type" : "boolean"
+          },
+          "unlocked" : {
+            "type" : "boolean"
+          }
+        },
+        "type" : "object"
+      },
       "ShopMove" : {
         "properties" : {
           "position" : {
@@ -1404,41 +1404,6 @@
           }
         },
         "required" : [ "id", "name" ],
-        "type" : "object"
-      },
-      "SignInRequest" : {
-        "properties" : {
-          "email" : {
-            "minLength" : 1,
-            "type" : "string"
-          },
-          "password" : {
-            "minLength" : 1,
-            "type" : "string"
-          }
-        },
-        "required" : [ "email", "password" ],
-        "type" : "object"
-      },
-      "SignUpRequest" : {
-        "properties" : {
-          "displayName" : {
-            "maxLength" : 80,
-            "minLength" : 0,
-            "type" : "string"
-          },
-          "email" : {
-            "format" : "email",
-            "maxLength" : 254,
-            "minLength" : 0,
-            "type" : "string"
-          },
-          "password" : {
-            "minLength" : 1,
-            "type" : "string"
-          }
-        },
-        "required" : [ "email", "password" ],
         "type" : "object"
       },
       "SourceView" : {
@@ -1611,62 +1576,6 @@
         },
         "summary" : "Whether AI ideas and photo reading can be used now",
         "tags" : [ "ai-controller" ]
-      }
-    },
-    "/api/auth/login" : {
-      "post" : {
-        "operationId" : "signIn",
-        "requestBody" : {
-          "content" : {
-            "application/json" : {
-              "schema" : {
-                "$ref" : "#/components/schemas/SignInRequest"
-              }
-            }
-          },
-          "required" : true
-        },
-        "responses" : {
-          "200" : {
-            "content" : {
-              "*/*" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/Me"
-                }
-              }
-            },
-            "description" : "OK"
-          }
-        },
-        "tags" : [ "auth-controller" ]
-      }
-    },
-    "/api/auth/signup" : {
-      "post" : {
-        "operationId" : "signUp",
-        "requestBody" : {
-          "content" : {
-            "application/json" : {
-              "schema" : {
-                "$ref" : "#/components/schemas/SignUpRequest"
-              }
-            }
-          },
-          "required" : true
-        },
-        "responses" : {
-          "201" : {
-            "content" : {
-              "*/*" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/Me"
-                }
-              }
-            },
-            "description" : "Created"
-          }
-        },
-        "tags" : [ "auth-controller" ]
       }
     },
     "/api/cooks/{id}" : {
@@ -2686,45 +2595,6 @@
         "tags" : [ "shopping-controller" ]
       }
     },
-    "/api/me" : {
-      "get" : {
-        "operationId" : "me",
-        "responses" : {
-          "200" : {
-            "content" : {
-              "*/*" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/Me"
-                }
-              }
-            },
-            "description" : "OK"
-          }
-        },
-        "tags" : [ "auth-controller" ]
-      }
-    },
-    "/api/me/password" : {
-      "put" : {
-        "operationId" : "changePassword",
-        "requestBody" : {
-          "content" : {
-            "application/json" : {
-              "schema" : {
-                "$ref" : "#/components/schemas/ChangePasswordRequest"
-              }
-            }
-          },
-          "required" : true
-        },
-        "responses" : {
-          "204" : {
-            "description" : "No Content"
-          }
-        },
-        "tags" : [ "auth-controller" ]
-      }
-    },
     "/api/photos/{id}" : {
       "delete" : {
         "operationId" : "delete_2",
@@ -3090,6 +2960,99 @@
         },
         "summary" : "Use this instead",
         "tags" : [ "ingredient-help-controller" ]
+      }
+    },
+    "/api/session" : {
+      "get" : {
+        "operationId" : "session",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SessionView"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "session-controller" ]
+      }
+    },
+    "/api/session/pin" : {
+      "post" : {
+        "operationId" : "choose",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/PinRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SessionView"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "session-controller" ]
+      },
+      "put" : {
+        "operationId" : "change",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ChangePinRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [ "session-controller" ]
+      }
+    },
+    "/api/session/unlock" : {
+      "post" : {
+        "operationId" : "unlock",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/PinRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SessionView"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "session-controller" ]
       }
     },
     "/api/shops" : {

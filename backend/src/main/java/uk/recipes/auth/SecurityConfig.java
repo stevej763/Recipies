@@ -7,11 +7,9 @@ import uk.recipes.web.AttemptLimiter;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
-import org.springframework.security.authentication.AuthenticationManager;
-import org.springframework.security.authentication.ProviderManager;
-import org.springframework.security.authentication.dao.DaoAuthenticationProvider;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.crypto.factory.PasswordEncoderFactories;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -26,15 +24,18 @@ import jakarta.servlet.http.HttpServletResponse;
 @Configuration(proxyBeanMethods = false)
 class SecurityConfig {
 
+	static final String LOCKED = "Enter the PIN to make changes.";
+
 	@Bean
 	SecurityFilterChain securityFilterChain(HttpSecurity http, CsrfTokenRepository csrfTokens,
 			SecurityContextRepository contexts) throws Exception {
 		http
 			.authorizeHttpRequests(auth -> auth
-				.requestMatchers("/api/auth/signup", "/api/auth/login", "/api/health/**", "/api/openapi.json")
-					.permitAll()
+				// Reading is open to anyone; every change needs a session unlocked with the PIN.
+				.requestMatchers(HttpMethod.POST, "/api/session/pin", "/api/session/unlock").permitAll()
+				.requestMatchers(HttpMethod.GET, "/api/**").permitAll()
 				.requestMatchers("/api/**").authenticated()
-				// Everything else is the React app's own files and routes; it asks /api/me who is signed in.
+				// Everything else is the React app's own files and routes; it asks /api/session whether it is unlocked.
 				.anyRequest().permitAll())
 			.csrf(csrf -> csrf
 				.csrfTokenRepository(csrfTokens)
@@ -44,11 +45,11 @@ class SecurityConfig {
 			.httpBasic(basic -> basic.disable())
 			.requestCache(cache -> cache.disable())
 			.logout(logout -> logout
-				.logoutUrl("/api/auth/logout")
+				.logoutUrl("/api/session/lock")
 				.logoutSuccessHandler((request, response, auth) -> response.setStatus(HttpStatus.NO_CONTENT.value())))
 			.exceptionHandling(errors -> errors
 				.authenticationEntryPoint((request, response, e) ->
-					problem(response, HttpStatus.UNAUTHORIZED, "Sign in to carry on."))
+					problem(response, HttpStatus.UNAUTHORIZED, LOCKED))
 				.accessDeniedHandler((request, response, e) ->
 					problem(response, HttpStatus.FORBIDDEN, "This request was refused. Reload the page and try again.")));
 		return http.build();
@@ -73,26 +74,19 @@ class SecurityConfig {
 	}
 
 	@Bean
-	AuthenticationManager authenticationManager(AppUserDetailsService users, PasswordEncoder passwordEncoder) {
-		DaoAuthenticationProvider provider = new DaoAuthenticationProvider(users);
-		provider.setPasswordEncoder(passwordEncoder);
-		return new ProviderManager(provider);
-	}
-
-	@Bean
 	Clock clock() {
 		return Clock.systemUTC();
 	}
 
-	/** Failed sign-ins for one email address. */
+	/** Wrong PINs from one network address. */
 	@Bean
-	AttemptLimiter signInByEmail(Clock clock, @Value("${recipes.limits.sign-in-per-email:5}") int max) {
+	AttemptLimiter pinByAddress(Clock clock, @Value("${recipes.limits.pin-per-address:5}") int max) {
 		return new AttemptLimiter(max, Duration.ofMinutes(15), clock);
 	}
 
-	/** Failed sign-ins, sign-ups and password changes from one network address. */
+	/** Wrong PINs from every address together, so a 4-digit PIN can't be swept from many. */
 	@Bean
-	AttemptLimiter attemptsByAddress(Clock clock, @Value("${recipes.limits.per-address:30}") int max) {
+	AttemptLimiter pinTotal(Clock clock, @Value("${recipes.limits.pin-total:20}") int max) {
 		return new AttemptLimiter(max, Duration.ofMinutes(15), clock);
 	}
 

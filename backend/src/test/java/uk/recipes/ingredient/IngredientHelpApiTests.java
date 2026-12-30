@@ -9,6 +9,7 @@ import java.util.Map;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.context.annotation.Import;
@@ -17,6 +18,7 @@ import org.springframework.test.context.ActiveProfiles;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 import uk.recipes.ApiClient;
+import uk.recipes.TestHome;
 import uk.recipes.TestcontainersConfiguration;
 
 /** Milestone 7: the built-in guide, labelled places and ranked swaps, with no AI key set. */
@@ -30,11 +32,14 @@ class IngredientHelpApiTests {
 	@LocalServerPort
 	int port;
 
+	@Autowired
+	TestHome testHome;
+
 	ApiClient cook;
 
 	@BeforeEach
 	void signUp() {
-		cook = ApiClient.newAccount(port);
+		cook = testHome.resetAndUnlock(port);
 	}
 
 	private static String json(Object value) {
@@ -244,20 +249,23 @@ class IngredientHelpApiTests {
 	}
 
 	@Test
-	void anotherHouseholdCannotSeeOrUseYourThings() {
+	void aLockedBrowserCanReadHelpButNotChangeAnything() {
 		JsonNode salad = recipe("Salad", "4 scallions", "3 tbsp gochujang");
 		String scallions = salad.get("ingredients").get(0).get("ingredientId").asString();
 		String gochujang = salad.get("ingredients").get(1).get("ingredientId").asString();
 		String swapId = help(gochujang, null).get("swaps").get(0).get("id").asString();
-		ApiClient other = ApiClient.newAccount(port);
+		ApiClient visitor = new ApiClient(port);
 
-		assertThat(other.get("/api/ingredients/" + scallions + "/help").status()).isEqualTo(404);
-		assertThat(other.post("/api/ingredients/" + scallions + "/merge", json(Map.of("keepId", gochujang))).status())
-			.isEqualTo(404);
-		assertThat(other.put("/api/recipes/" + salad.get("id").asString() + "/swaps/" + gochujang,
-				json(Map.of("substitutionId", swapId))).status()).isEqualTo(404);
-		assertThat(other.get("/api/ingredients?q=scall").json()).isEmpty();
-		// Built-in guide entries are for everyone.
-		assertThat(other.get("/api/ingredients/" + gochujang + "/help").status()).isEqualTo(200);
+		assertThat(visitor.get("/api/ingredients/" + scallions + "/help").status()).isEqualTo(200);
+		assertThat(visitor.get("/api/ingredients?q=scall").json()).isNotEmpty();
+		assertThat(visitor.post("/api/ingredients/" + scallions + "/merge", json(Map.of("keepId", gochujang))).status())
+			.isEqualTo(401);
+		assertThat(visitor.put("/api/recipes/" + salad.get("id").asString() + "/swaps/" + gochujang,
+				json(Map.of("substitutionId", swapId))).status()).isEqualTo(401);
+		assertThat(visitor.delete("/api/recipes/" + salad.get("id").asString() + "/swaps/" + gochujang).status())
+			.isEqualTo(401);
+		assertThat(visitor.put("/api/substitutions/" + swapId + "/verdict", json(Map.of("worked", true))).status())
+			.isEqualTo(401);
 	}
+
 }

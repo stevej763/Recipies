@@ -1,10 +1,11 @@
-import { expect, test, type Page } from '@playwright/test';
-import { apiPost, apiUpload, signUpViaApi } from './helpers';
+import type { Page } from '@playwright/test';
+import { expect, test } from './fixtures';
+import { apiPost, apiUpload, unlockViaApi } from './helpers';
 
 const CAMERA = 'SecretPhone';
 
 test.beforeEach(async ({ page }) => {
-  await signUpViaApi(page);
+  await unlockViaApi(page);
 });
 
 /** A JPEG drawn by the browser, red on the left and blue on the right. */

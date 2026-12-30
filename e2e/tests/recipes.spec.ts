@@ -1,8 +1,9 @@
-import { expect, test, type Page } from '@playwright/test';
-import { signUpViaApi } from './helpers';
+import type { Page } from '@playwright/test';
+import { expect, test } from './fixtures';
+import { unlockViaApi } from './helpers';
 
 test.beforeEach(async ({ page }) => {
-  await signUpViaApi(page);
+  await unlockViaApi(page);
 });
 
 const PASTED = [

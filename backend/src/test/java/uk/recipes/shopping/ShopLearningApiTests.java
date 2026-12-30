@@ -22,6 +22,7 @@ import org.springframework.test.context.ActiveProfiles;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 import uk.recipes.ApiClient;
+import uk.recipes.TestHome;
 import uk.recipes.TestcontainersConfiguration;
 
 /** Milestone 7: purchases teach the app where things are bought, and a pin overrides that. */
@@ -38,12 +39,15 @@ class ShopLearningApiTests {
 	@Autowired
 	JdbcClient jdbc;
 
+	@Autowired
+	TestHome testHome;
+
 	ApiClient cook;
 	Map<String, String> shops = new LinkedHashMap<>();
 
 	@BeforeEach
 	void signUp() {
-		cook = ApiClient.newAccount(port);
+		cook = testHome.resetAndUnlock(port);
 		for (JsonNode shop : ok(cook.get("/api/shops"))) {
 			shops.put(shop.get("name").asString(), shop.get("id").asString());
 		}
@@ -240,13 +244,14 @@ class ShopLearningApiTests {
 	}
 
 	@Test
-	void anotherHouseholdCannotPinOrReadYourIngredient() {
+	void aLockedBrowserCanReadAnIngredientButNotPinIt() {
 		JsonNode traybake = recipe("Traybake", "8 chicken thighs");
 		String thighs = ingredientOf(traybake, 0);
-		ApiClient other = ApiClient.newAccount(port);
+		ApiClient visitor = new ApiClient(port);
 
-		assertThat(other.get("/api/ingredients/" + thighs + "/help").status()).isEqualTo(404);
-		assertThat(other.put("/api/ingredients/" + thighs + "/shop-pin", json(Map.of("shopId", shops.get("Aldi")))).status())
-			.isEqualTo(404);
+		assertThat(visitor.get("/api/ingredients/" + thighs + "/help").status()).isEqualTo(200);
+		assertThat(visitor.put("/api/ingredients/" + thighs + "/shop-pin", json(Map.of("shopId", shops.get("Aldi")))).status())
+			.isEqualTo(401);
+		assertThat(visitor.delete("/api/ingredients/" + thighs + "/shop-pin").status()).isEqualTo(401);
 	}
 }
