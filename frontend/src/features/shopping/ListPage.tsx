@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react';
+import { Dialog } from '../../components/dialog';
 import { useQueryClient } from '@tanstack/react-query';
 import { Link } from 'react-router';
 import { Icon } from '../../app/icons';
@@ -25,6 +26,18 @@ import {
 import './ListPage.css';
 
 const NOT_BOUGHT = 'Not bought before';
+const AT_KEY = 'recipes.shoppingAt';
+
+/** The shop being shopped at. Kept for this visit to the app, so it survives moving between screens. */
+function useShoppingAt(shops: Shop[]) {
+  const [at, setAt] = useState<string | null>(() => sessionStorage.getItem(AT_KEY));
+  const choose = (id: string | null) => {
+    if (id) sessionStorage.setItem(AT_KEY, id);
+    else sessionStorage.removeItem(AT_KEY);
+    setAt(id);
+  };
+  return [shops.find((s) => s.id === at) ?? null, choose] as const;
+}
 
 export function ListPage() {
   const list = useList();
@@ -32,15 +45,26 @@ export function ListPage() {
   const queryClient = useQueryClient();
   const toast = useToast();
   const [finishing, setFinishing] = useState(false);
+  const [asking, setAsking] = useState(false);
+  const [at, setAt] = useShoppingAt(shops.data ?? []);
 
   const left = thingsLeft(list.data);
   const items = list.data?.items ?? [];
   const anyTicked = items.some((i) => i.checked);
+  // Ticked with no purchase recorded, because there was no shop: asked about once, at Finish shop.
+  const unknown = items.filter((i) => i.checked && !i.recorded && i.ingredientId);
 
-  async function finish() {
+  function startFinish() {
+    if (unknown.length && !at) setAsking(true);
+    else void finish(at?.id);
+  }
+
+  async function finish(shopId?: string) {
+    setAsking(false);
     setFinishing(true);
     try {
-      const result = await finishShop(queryClient);
+      const answers = shopId ? unknown.map((i) => ({ itemId: i.id, shopId })) : [];
+      const result = await finishShop(queryClient, answers);
       const kept = result.toCupboard.length ? ` ${capitalise(andList(result.toCupboard))} added to your cupboard.` : '';
       toast(`${plural(result.cleared, 'thing')} cleared.${kept}`);
     } catch (error) {
@@ -60,11 +84,13 @@ export function ListPage() {
           )}
         </div>
         {anyTicked && (
-          <button type="button" className="button button-primary" disabled={finishing} onClick={() => void finish()}>
+          <button type="button" className="button button-primary" disabled={finishing} onClick={startFinish}>
             Finish shop
           </button>
         )}
       </div>
+
+      {items.length > 0 && shops.data && <ShoppingAt shops={shops.data} at={at} onChoose={setAt} />}
 
       <AddSomethingElse />
 
@@ -83,12 +109,50 @@ export function ListPage() {
         <>
           <div className="list-groups">
             {groups(items, shops.data ?? []).map((group) => (
-              <ShopGroup key={group.name} name={group.name} items={group.items} shops={shops.data ?? []} />
+              <ShopGroup key={group.name} name={group.name} items={group.items} shops={shops.data ?? []} at={at} />
             ))}
           </div>
           {list.data.batches.length > 0 && <RecipesOnList batches={list.data.batches} />}
         </>
       )}
+
+      {asking && (
+        <Dialog title={unknown.length === 1 ? 'Where did you get this?' : 'Where did you get these?'} onClose={() => setAsking(false)}>
+          <p>{capitalise(andList(unknown.map((i) => i.name)))}. They’ll be under that shop next time.</p>
+          <div className="dialog-actions">
+            {(shops.data ?? []).map((shop) => (
+              <button key={shop.id} type="button" className="button button-secondary" onClick={() => void finish(shop.id)}>
+                {shop.name}
+              </button>
+            ))}
+          </div>
+          <div>
+            <button type="button" className="link-button where-skip" onClick={() => void finish()}>
+              Skip
+            </button>
+          </div>
+        </Dialog>
+      )}
+    </div>
+  );
+}
+
+/** Ticking records a purchase here. Tap again to stop. */
+function ShoppingAt({ shops, at, onChoose }: { shops: Shop[]; at: Shop | null; onChoose: (id: string | null) => void }) {
+  return (
+    <div role="group" aria-label="Shopping at" className="shopping-at">
+      <span className="shopping-at-label">Shopping at</span>
+      {shops.map((shop) => (
+        <button
+          key={shop.id}
+          type="button"
+          className="shopping-at-shop"
+          aria-pressed={at?.id === shop.id}
+          onClick={() => onChoose(at?.id === shop.id ? null : shop.id)}
+        >
+          {shop.name}
+        </button>
+      ))}
     </div>
   );
 }
@@ -145,30 +209,41 @@ function AddSomethingElse() {
   );
 }
 
-function ShopGroup({ name, items, shops }: { name: string; items: Item[]; shops: Shop[] }) {
+function ShopGroup({ name, items, shops, at }: { name: string; items: Item[]; shops: Shop[]; at: Shop | null }) {
   const unknown = name === '';
   return (
     <section className="shop-group" aria-label={unknown ? NOT_BOUGHT : name}>
       <h2 className="shop-group-title">
         <span className={unknown ? 'shop-group-label' : undefined}>{unknown ? NOT_BOUGHT : name}</span>
       </h2>
-      {unknown && <p className="muted shop-group-hint">When you’ve bought these, the app will remember where.</p>}
+      {unknown && (
+        <p className="muted shop-group-hint">
+          {at
+            ? `Tick these off and they’ll be under ${at.name} next time.`
+            : 'When you’ve bought these, the app will remember where.'}
+        </p>
+      )}
       <ul className="list-rows">
         {items.map((item) => (
-          <ListRow key={item.id} item={item} shops={shops} />
+          <ListRow key={item.id} item={item} shops={shops} at={at} />
         ))}
       </ul>
     </section>
   );
 }
 
-function ListRow({ item, shops }: { item: Item; shops: Shop[] }) {
+function ListRow({ item, shops, at }: { item: Item; shops: Shop[]; at: Shop | null }) {
   const queryClient = useQueryClient();
   const toast = useToast();
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const amount = itemAmount(item);
-  const sub = item.forRecipes.length ? `For ${item.forRecipes.join(', ')}` : 'Added by you';
+  const sub =
+    !item.shopId && item.tryAt.length
+      ? `Try ${item.tryAt.join(' or ')}`
+      : item.forRecipes.length
+        ? `For ${item.forRecipes.join(', ')}`
+        : 'Added by you';
   const name = capitalise(item.name);
 
   async function change(run: () => Promise<ShoppingList>, after?: () => void) {
@@ -191,7 +266,8 @@ function ListRow({ item, shops }: { item: Item; shops: Shop[] }) {
     queryClient.setQueryData<ShoppingList>(['list'], (list) =>
       list && { ...list, items: list.items.map((i) => (i.id === item.id ? { ...i, checked: !i.checked } : i)) },
     );
-    void change(() => updateItem(queryClient, item, { checked: !item.checked }));
+    const checked = !item.checked;
+    void change(() => updateItem(queryClient, item, { checked, boughtAt: checked ? at?.id : undefined }));
   }
 
   function move(shop: Shop) {

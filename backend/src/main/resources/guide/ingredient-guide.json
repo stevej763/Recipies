@@ -1,0 +1,3620 @@
+{
+  "about": "The built-in guide to ingredients that are awkward to find in UK shops. Written for this app on 30 December 2026, not copied from any shop or recipe site. Every entry is a draft until a person has checked it and set reviewed to that date (YYYY-MM-DD). Shops are chains that commonly carry it, never live stock. In uses, factor is how much to buy for each unit of the original, in the original's unit; leave it out when the units differ. allergen is set only when a swap may add one of the 14 major allergens that the original lacks.",
+  "entries": [
+    {
+      "name": "gochujang",
+      "aliases": [
+        "korean chilli paste",
+        "gochujang paste",
+        "korean red pepper paste"
+      ],
+      "description": "A thick Korean paste of chilli, fermented soya beans and rice. Hot, sweet and deeply savoury.",
+      "aisle": "World foods",
+      "keeps": true,
+      "shops": [
+        "Tesco",
+        "Sainsbury’s",
+        "Waitrose",
+        "Asda",
+        "Morrisons"
+      ],
+      "swaps": [
+        {
+          "name": "Chilli flakes, soy sauce and honey",
+          "how": "For each tablespoon, mix 1 tsp chilli flakes, 2 tsp soy sauce and 1 tsp honey.",
+          "effect": "Thinner and without the fermented depth, but hot, salty and sweet in the same way.",
+          "uses": [
+            "chilli flakes",
+            "soy sauce",
+            "honey"
+          ]
+        },
+        {
+          "name": "Sriracha and white miso",
+          "how": "For each tablespoon, mix 2 tsp sriracha with 1 tsp white miso.",
+          "effect": "Sharper and less sweet. Add a little sugar if the dish needs it.",
+          "uses": [
+            "sriracha",
+            "white miso"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "gochugaru",
+      "aliases": [
+        "korean chilli flakes",
+        "korean chili flakes",
+        "korean red pepper flakes"
+      ],
+      "description": "Coarse Korean chilli flakes. Fruity, smoky and milder than most chilli flakes.",
+      "aisle": "World foods",
+      "keeps": true,
+      "shops": [
+        "Waitrose",
+        "Sainsbury’s",
+        "Tesco"
+      ],
+      "swaps": [
+        {
+          "name": "Chilli flakes and smoked paprika",
+          "how": "For each tablespoon, mix 1 tsp chilli flakes with 2 tsp smoked paprika.",
+          "effect": "Close in colour and warmth, a little smokier.",
+          "uses": [
+            "chilli flakes",
+            "smoked paprika"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "doenjang",
+      "aliases": [
+        "korean soybean paste",
+        "korean bean paste"
+      ],
+      "description": "Korean fermented soya bean paste. Earthy, salty and stronger than miso.",
+      "aisle": "World foods",
+      "keeps": true,
+      "shops": [
+        "Waitrose",
+        "Tesco"
+      ],
+      "swaps": [
+        {
+          "name": "Brown miso",
+          "how": "Use the same amount.",
+          "effect": "Milder and a little sweeter.",
+          "uses": [
+            {
+              "name": "brown miso",
+              "factor": 1
+            }
+          ]
+        },
+        {
+          "name": "White miso and soy sauce",
+          "how": "For each tablespoon, use 2 tsp white miso and 1 tsp soy sauce.",
+          "effect": "Lighter, but just as salty.",
+          "uses": [
+            "white miso",
+            "soy sauce"
+          ],
+          "allergen": "Soy sauce usually contains wheat. Check the label."
+        }
+      ]
+    },
+    {
+      "name": "doubanjiang",
+      "aliases": [
+        "chilli bean paste",
+        "chili bean sauce",
+        "toban djan",
+        "broad bean chilli paste",
+        "pixian chilli bean paste"
+      ],
+      "description": "Sichuan paste of fermented broad beans and chilli. Salty, savoury and hot.",
+      "aisle": "World foods",
+      "keeps": true,
+      "shops": [
+        "Waitrose",
+        "Tesco",
+        "Sainsbury’s"
+      ],
+      "swaps": [
+        {
+          "name": "Gochujang and soy sauce",
+          "how": "For each tablespoon, use 2 tsp gochujang and 1 tsp soy sauce.",
+          "effect": "Sweeter and smoother, with less of the bean flavour.",
+          "uses": [
+            "gochujang",
+            "soy sauce"
+          ]
+        },
+        {
+          "name": "Soy sauce and chilli flakes",
+          "how": "For each tablespoon, use 2 tsp soy sauce and 1 tsp chilli flakes.",
+          "effect": "Thinner and without the beany depth. Taste before adding other salt.",
+          "uses": [
+            "soy sauce",
+            "chilli flakes"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Sichuan peppercorns",
+      "aliases": [
+        "szechuan peppercorns",
+        "szechuan pepper",
+        "sichuan pepper"
+      ],
+      "description": "Dried husks with a lemony scent that make the mouth tingle and go slightly numb.",
+      "aisle": "Herbs and spices",
+      "keeps": true,
+      "shops": [
+        "Sainsbury’s",
+        "Waitrose",
+        "Tesco"
+      ],
+      "swaps": [
+        {
+          "name": "Black peppercorns and lemon zest",
+          "how": "Use half as much black pepper, freshly crushed, with a little lemon zest.",
+          "effect": "Warm and citrusy, but without the tingle.",
+          "uses": [
+            {
+              "name": "black peppercorns",
+              "factor": 0.5
+            },
+            "lemons"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Shaoxing wine",
+      "aliases": [
+        "shaoxing rice wine",
+        "chinese cooking wine",
+        "shao hsing wine",
+        "huangjiu"
+      ],
+      "description": "Amber Chinese rice wine for cooking. Nutty, sweet and a little salty.",
+      "aisle": "World foods",
+      "keeps": true,
+      "shops": [
+        "Tesco",
+        "Sainsbury’s",
+        "Waitrose",
+        "Morrisons"
+      ],
+      "swaps": [
+        {
+          "name": "Dry sherry",
+          "how": "Use the same amount.",
+          "effect": "Very close. Slightly less savoury.",
+          "uses": [
+            {
+              "name": "dry sherry",
+              "factor": 1
+            }
+          ],
+          "allergen": "Sherry contains sulphites. Check the label."
+        },
+        {
+          "name": "Mirin",
+          "how": "Use the same amount, and leave out any sugar in the recipe.",
+          "effect": "Sweeter and lighter.",
+          "uses": [
+            {
+              "name": "mirin",
+              "factor": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Chinkiang black vinegar",
+      "aliases": [
+        "chinese black vinegar",
+        "black vinegar",
+        "zhenjiang vinegar",
+        "chinkiang vinegar"
+      ],
+      "description": "Dark, malty Chinese rice vinegar. Mellow, sharp and slightly sweet.",
+      "aisle": "World foods",
+      "keeps": true,
+      "shops": [
+        "Waitrose",
+        "Sainsbury’s"
+      ],
+      "swaps": [
+        {
+          "name": "Balsamic and rice vinegar",
+          "how": "For each tablespoon, use 2 tsp rice vinegar and 1 tsp balsamic vinegar.",
+          "effect": "Sweeter and fruitier, without the malty depth.",
+          "uses": [
+            "rice vinegar",
+            "balsamic vinegar"
+          ],
+          "allergen": "Balsamic vinegar contains sulphites. Check the label."
+        },
+        {
+          "name": "Malt vinegar",
+          "how": "Use three quarters as much.",
+          "effect": "Sharper. Add a pinch of sugar.",
+          "uses": [
+            {
+              "name": "malt vinegar",
+              "factor": 0.75
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "fermented black beans",
+      "aliases": [
+        "salted black beans",
+        "douchi",
+        "chinese black beans"
+      ],
+      "description": "Soya beans salted and fermented until soft and black. Intensely savoury.",
+      "aisle": "World foods",
+      "keeps": true,
+      "shops": [
+        "Waitrose"
+      ],
+      "swaps": [
+        {
+          "name": "Black bean sauce",
+          "how": "Use twice as much, and cut back other salt.",
+          "effect": "Sweeter and saucier.",
+          "uses": [
+            {
+              "name": "black bean sauce",
+              "factor": 2
+            }
+          ]
+        },
+        {
+          "name": "Brown miso",
+          "how": "Use the same amount.",
+          "effect": "Savoury and salty, but without the bite of whole beans.",
+          "uses": [
+            {
+              "name": "brown miso",
+              "factor": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "white miso",
+      "aliases": [
+        "shiro miso",
+        "sweet white miso",
+        "miso paste"
+      ],
+      "description": "Japanese fermented soya bean paste. Mild, slightly sweet and salty.",
+      "aisle": "World foods or chilled",
+      "keeps": true,
+      "shops": [
+        "Tesco",
+        "Sainsbury’s",
+        "Waitrose",
+        "Asda",
+        "M&S"
+      ],
+      "swaps": [
+        {
+          "name": "Soy sauce",
+          "how": "Use half as much, and leave out any other salt.",
+          "effect": "Savoury, but thinner and without the creamy body.",
+          "uses": [
+            {
+              "name": "soy sauce",
+              "factor": 0.5
+            }
+          ],
+          "allergen": "Soy sauce usually contains wheat. Check the label."
+        },
+        {
+          "name": "Tahini and soy sauce",
+          "how": "For each tablespoon, use 2 tsp tahini and 1 tsp soy sauce.",
+          "effect": "Nuttier, with a similar thickness.",
+          "uses": [
+            "tahini",
+            "soy sauce"
+          ],
+          "allergen": "Tahini is sesame, and soy sauce usually contains wheat. Check the labels."
+        }
+      ]
+    },
+    {
+      "name": "brown miso",
+      "aliases": [
+        "red miso",
+        "aka miso",
+        "dark miso",
+        "barley miso"
+      ],
+      "description": "A longer-aged Japanese miso. Saltier and stronger than white miso.",
+      "aisle": "World foods",
+      "keeps": true,
+      "shops": [
+        "Waitrose",
+        "Sainsbury’s",
+        "Tesco"
+      ],
+      "swaps": [
+        {
+          "name": "White miso and soy sauce",
+          "how": "For each tablespoon, use 2 tsp white miso and 1 tsp soy sauce.",
+          "effect": "Lighter in colour, close in taste.",
+          "uses": [
+            "white miso",
+            "soy sauce"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "mirin",
+      "aliases": [
+        "japanese rice wine",
+        "aji mirin",
+        "mirin seasoning"
+      ],
+      "description": "Sweet Japanese rice wine for cooking. Gives glazes their shine.",
+      "aisle": "World foods",
+      "keeps": true,
+      "shops": [
+        "Tesco",
+        "Sainsbury’s",
+        "Waitrose",
+        "Asda",
+        "Morrisons"
+      ],
+      "swaps": [
+        {
+          "name": "Rice vinegar and sugar",
+          "how": "For each tablespoon, use 1 tbsp rice vinegar with 1 tsp sugar.",
+          "effect": "Sharper. Glazes shine a little less.",
+          "uses": [
+            {
+              "name": "rice vinegar",
+              "factor": 1
+            },
+            "sugar"
+          ]
+        },
+        {
+          "name": "Dry sherry and sugar",
+          "how": "For each tablespoon, use 1 tbsp dry sherry with 1 tsp sugar.",
+          "effect": "Close, with a hint of nuttiness.",
+          "uses": [
+            {
+              "name": "dry sherry",
+              "factor": 1
+            },
+            "sugar"
+          ],
+          "allergen": "Sherry contains sulphites. Check the label."
+        }
+      ]
+    },
+    {
+      "name": "sake",
+      "aliases": [
+        "cooking sake",
+        "ryorishu",
+        "japanese cooking sake"
+      ],
+      "description": "Japanese rice wine. Softens fish and meat and adds a gentle sweetness.",
+      "aisle": "Wine and spirits, or world foods",
+      "keeps": true,
+      "shops": [
+        "Waitrose",
+        "Sainsbury’s",
+        "Tesco"
+      ],
+      "swaps": [
+        {
+          "name": "Dry sherry",
+          "how": "Use the same amount.",
+          "effect": "A little nuttier.",
+          "uses": [
+            {
+              "name": "dry sherry",
+              "factor": 1
+            }
+          ],
+          "allergen": "Sherry contains sulphites. Check the label."
+        },
+        {
+          "name": "Dry white wine",
+          "how": "Use the same amount.",
+          "effect": "Fruitier and more acidic.",
+          "uses": [
+            {
+              "name": "dry white wine",
+              "factor": 1
+            }
+          ],
+          "allergen": "Wine contains sulphites. Check the label."
+        }
+      ]
+    },
+    {
+      "name": "dashi powder",
+      "aliases": [
+        "dashi granules",
+        "hondashi",
+        "instant dashi",
+        "dashi"
+      ],
+      "description": "Instant Japanese stock, usually made from dried bonito. Smoky and savoury.",
+      "aisle": "World foods",
+      "keeps": true,
+      "shops": [
+        "Waitrose",
+        "Sainsbury’s"
+      ],
+      "swaps": [
+        {
+          "name": "Vegetable stock and soy sauce",
+          "how": "For each 500 ml of dashi, use 1 vegetable stock cube and 1 tsp soy sauce.",
+          "effect": "Savoury, but without the smoky sea flavour.",
+          "uses": [
+            "vegetable stock cubes",
+            "soy sauce"
+          ],
+          "allergen": "Stock cubes may contain celery, and soy sauce usually contains soya and wheat. Check the labels."
+        },
+        {
+          "name": "Fish sauce in water",
+          "how": "For each 500 ml, use 1 tsp fish sauce in hot water.",
+          "effect": "Close to the sea flavour, but less smoky.",
+          "uses": [
+            "fish sauce"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "kombu",
+      "aliases": [
+        "kelp",
+        "dried kelp",
+        "konbu",
+        "dashima"
+      ],
+      "description": "Dried kelp, simmered for stock. Gently savoury.",
+      "aisle": "World foods",
+      "keeps": true,
+      "shops": [
+        "Waitrose",
+        "Sainsbury’s"
+      ],
+      "swaps": [
+        {
+          "name": "Nori sheets",
+          "how": "For each 10 cm piece, use 1 sheet of nori, torn.",
+          "effect": "Stronger sea taste. Lift it out after 10 minutes.",
+          "uses": [
+            "nori sheets"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "bonito flakes",
+      "aliases": [
+        "katsuobushi",
+        "dried bonito flakes"
+      ],
+      "description": "Paper-thin shavings of dried, smoked tuna. For stock and sprinkling.",
+      "aisle": "World foods",
+      "keeps": true,
+      "shops": [
+        "Waitrose"
+      ],
+      "swaps": [
+        {
+          "name": "Dashi powder",
+          "how": "For stock, use 1 tsp dashi powder for each 500 ml of water.",
+          "effect": "Much the same in stock. Not for sprinkling.",
+          "uses": [
+            "dashi powder"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "furikake",
+      "aliases": [
+        "furikake seasoning",
+        "rice seasoning"
+      ],
+      "description": "Japanese seasoning for rice, usually of sesame, seaweed, salt and sugar.",
+      "aisle": "World foods",
+      "keeps": true,
+      "shops": [
+        "Waitrose",
+        "Sainsbury’s",
+        "Tesco"
+      ],
+      "swaps": [
+        {
+          "name": "Toasted sesame seeds and nori",
+          "how": "For each tablespoon, mix 2 tsp toasted sesame seeds with 1 tsp crumbled nori and a pinch of salt and sugar.",
+          "effect": "Very close.",
+          "uses": [
+            "sesame seeds",
+            "nori sheets"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "shichimi togarashi",
+      "aliases": [
+        "japanese seven spice",
+        "shichimi",
+        "togarashi",
+        "nanami togarashi"
+      ],
+      "description": "Japanese seven-spice chilli mix with orange peel and sesame.",
+      "aisle": "World foods, or herbs and spices",
+      "keeps": true,
+      "shops": [
+        "Waitrose",
+        "Sainsbury’s"
+      ],
+      "swaps": [
+        {
+          "name": "Chilli flakes, sesame and orange zest",
+          "how": "For each teaspoon, mix ½ tsp chilli flakes, ½ tsp sesame seeds and a little orange zest.",
+          "effect": "Simpler, but bright and hot in the same way.",
+          "uses": [
+            "chilli flakes",
+            "sesame seeds",
+            "oranges"
+          ],
+          "allergen": "Contains sesame, like the original. Check the label."
+        }
+      ]
+    },
+    {
+      "name": "yuzu juice",
+      "aliases": [
+        "yuzu",
+        "yuzu juice bottled"
+      ],
+      "description": "Juice of a Japanese citrus fruit. Tart and fragrant, between lemon and grapefruit.",
+      "aisle": "World foods",
+      "keeps": true,
+      "shops": [
+        "Waitrose",
+        "M&S"
+      ],
+      "swaps": [
+        {
+          "name": "Lime and grapefruit juice",
+          "how": "Use half lime juice and half grapefruit juice, the same amount in all.",
+          "effect": "Less floral, just as sharp.",
+          "uses": [
+            {
+              "name": "limes"
+            },
+            {
+              "name": "grapefruit"
+            }
+          ]
+        },
+        {
+          "name": "Lemon juice",
+          "how": "Use the same amount, with a little lemon zest.",
+          "effect": "Sharper and plainer.",
+          "uses": [
+            {
+              "name": "lemons"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Kewpie mayonnaise",
+      "aliases": [
+        "japanese mayonnaise",
+        "kewpie mayo",
+        "kewpie"
+      ],
+      "description": "Japanese mayonnaise made with egg yolks and rice vinegar. Richer and tangier than British mayonnaise.",
+      "aisle": "World foods or sauces",
+      "keeps": true,
+      "shops": [
+        "Tesco",
+        "Sainsbury’s",
+        "Waitrose",
+        "Asda"
+      ],
+      "swaps": [
+        {
+          "name": "Mayonnaise and rice vinegar",
+          "how": "For each tablespoon of mayonnaise, stir in ½ tsp rice vinegar and a pinch of sugar.",
+          "effect": "Close. A little less rich.",
+          "uses": [
+            {
+              "name": "mayonnaise",
+              "factor": 1
+            },
+            "rice vinegar"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Korean rice cakes",
+      "aliases": [
+        "tteok",
+        "tteokbokki rice cakes",
+        "garaetteok",
+        "rice cake sticks"
+      ],
+      "description": "Chewy cylinders of rice dough, for stir-fries and spicy sauces.",
+      "aisle": "World foods, chilled or frozen",
+      "keeps": false,
+      "shops": [
+        "Tesco",
+        "Waitrose"
+      ],
+      "swaps": [
+        {
+          "name": "Gnocchi",
+          "how": "Use the same weight. Fry them first so they hold together.",
+          "effect": "Softer and less chewy.",
+          "uses": [
+            {
+              "name": "gnocchi",
+              "factor": 1
+            }
+          ],
+          "allergen": "Gnocchi usually contains wheat and may contain egg. Check the label."
+        }
+      ]
+    },
+    {
+      "name": "kecap manis",
+      "aliases": [
+        "ketjap manis",
+        "sweet soy sauce",
+        "indonesian sweet soy sauce"
+      ],
+      "description": "Thick, sweet Indonesian soy sauce.",
+      "aisle": "World foods",
+      "keeps": true,
+      "shops": [
+        "Tesco",
+        "Sainsbury’s",
+        "Waitrose"
+      ],
+      "swaps": [
+        {
+          "name": "Soy sauce and brown sugar",
+          "how": "For each tablespoon, warm 1 tbsp soy sauce with 1 tbsp dark brown sugar until it dissolves.",
+          "effect": "Very close once it thickens.",
+          "uses": [
+            {
+              "name": "soy sauce",
+              "factor": 1
+            },
+            "dark brown sugar"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "shrimp paste",
+      "aliases": [
+        "belacan",
+        "blachan",
+        "terasi",
+        "kapi",
+        "trassi"
+      ],
+      "description": "Fermented ground shrimp, sold as a block or jar. Pungent until cooked, then deeply savoury.",
+      "aisle": "World foods",
+      "keeps": true,
+      "shops": [
+        "Waitrose",
+        "Sainsbury’s"
+      ],
+      "swaps": [
+        {
+          "name": "Fish sauce",
+          "how": "For each teaspoon of paste, use 2 tsp fish sauce.",
+          "effect": "Less funky and runnier.",
+          "uses": [
+            "fish sauce"
+          ]
+        },
+        {
+          "name": "Anchovies",
+          "how": "For each teaspoon, mash 2 anchovy fillets.",
+          "effect": "Savoury and salty, a little milder.",
+          "uses": [
+            "anchovies"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "tamarind paste",
+      "aliases": [
+        "tamarind",
+        "tamarind concentrate",
+        "tamarind pulp",
+        "imli"
+      ],
+      "description": "Sour, fruity paste from a pod. Used in curries, chutneys and pad thai.",
+      "aisle": "World foods",
+      "keeps": true,
+      "shops": [
+        "Tesco",
+        "Sainsbury’s",
+        "Waitrose",
+        "Asda",
+        "Morrisons"
+      ],
+      "swaps": [
+        {
+          "name": "Lime juice and brown sugar",
+          "how": "For each tablespoon, mix 1 tbsp lime juice with 1 tsp light brown sugar.",
+          "effect": "Brighter and less fruity.",
+          "uses": [
+            "limes",
+            "light brown sugar"
+          ]
+        },
+        {
+          "name": "Worcestershire sauce and lemon",
+          "how": "For each tablespoon, use 2 tsp lemon juice and 1 tsp Worcestershire sauce.",
+          "effect": "Close in sourness, more savoury.",
+          "uses": [
+            "lemons",
+            "Worcestershire sauce"
+          ],
+          "allergen": "Worcestershire sauce contains fish and may contain wheat. Check the label."
+        }
+      ]
+    },
+    {
+      "name": "galangal",
+      "aliases": [
+        "galanga",
+        "laos root",
+        "blue ginger",
+        "thai ginger"
+      ],
+      "description": "A root like ginger, with a sharper, piney, citrus taste.",
+      "aisle": "Fresh, or world foods as paste",
+      "keeps": false,
+      "shops": [
+        "Waitrose",
+        "Sainsbury’s",
+        "Tesco"
+      ],
+      "swaps": [
+        {
+          "name": "Fresh ginger and lime zest",
+          "how": "Use the same amount of ginger, plus a little lime zest.",
+          "effect": "Warmer and less piney.",
+          "uses": [
+            {
+              "name": "fresh ginger",
+              "factor": 1
+            },
+            "limes"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "lemongrass",
+      "aliases": [
+        "lemon grass",
+        "lemongrass stalks",
+        "lemongrass paste"
+      ],
+      "description": "Long grass stalks with a fresh, lemony scent. Bruise or chop finely.",
+      "aisle": "Fresh herbs, or world foods as paste",
+      "keeps": false,
+      "shops": [
+        "Tesco",
+        "Sainsbury’s",
+        "Waitrose",
+        "Asda",
+        "Morrisons"
+      ],
+      "swaps": [
+        {
+          "name": "Lemon zest",
+          "how": "For each stalk, use the zest of half a lemon.",
+          "effect": "Lemony, but missing the grassy note.",
+          "uses": [
+            "lemons"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "makrut lime leaves",
+      "aliases": [
+        "kaffir lime leaves",
+        "lime leaves",
+        "thai lime leaves"
+      ],
+      "description": "Glossy leaves with a strong, floral lime scent. Sold fresh, frozen or dried.",
+      "aisle": "Fresh herbs, or herbs and spices dried",
+      "keeps": true,
+      "shops": [
+        "Tesco",
+        "Sainsbury’s",
+        "Waitrose"
+      ],
+      "swaps": [
+        {
+          "name": "Lime zest",
+          "how": "For every 4 leaves, use the zest of 1 lime.",
+          "effect": "Lime-scented, less perfumed.",
+          "uses": [
+            "limes"
+          ]
+        },
+        {
+          "name": "Bay leaves and lime zest",
+          "how": "For every 4 leaves, use 1 bay leaf and the zest of half a lime.",
+          "effect": "Closer in body, still less floral.",
+          "uses": [
+            "bay leaves",
+            "limes"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Thai basil",
+      "aliases": [
+        "thai sweet basil",
+        "horapha"
+      ],
+      "description": "Basil with purple stems and an aniseed taste. Holds up to heat.",
+      "aisle": "Fresh herbs",
+      "keeps": false,
+      "shops": [
+        "Waitrose",
+        "Sainsbury’s"
+      ],
+      "swaps": [
+        {
+          "name": "Basil and mint",
+          "how": "Use two parts basil to one part mint.",
+          "effect": "Less aniseed. Add a pinch of fennel seeds if you have them.",
+          "uses": [
+            "basil",
+            "mint"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "palm sugar",
+      "aliases": [
+        "jaggery palm sugar",
+        "gula melaka",
+        "nam tan pip"
+      ],
+      "description": "Sugar from palm sap. Caramel-like and less sweet than white sugar.",
+      "aisle": "World foods or baking",
+      "keeps": true,
+      "shops": [
+        "Tesco",
+        "Sainsbury’s",
+        "Waitrose"
+      ],
+      "swaps": [
+        {
+          "name": "Light brown sugar",
+          "how": "Use the same amount.",
+          "effect": "Very close.",
+          "uses": [
+            {
+              "name": "light brown sugar",
+              "factor": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "dried shiitake mushrooms",
+      "aliases": [
+        "dried shiitake",
+        "dried chinese mushrooms",
+        "shiitake dried"
+      ],
+      "description": "Dried mushrooms that soak into a meaty texture and a rich stock.",
+      "aisle": "World foods",
+      "keeps": true,
+      "shops": [
+        "Tesco",
+        "Sainsbury’s",
+        "Waitrose"
+      ],
+      "swaps": [
+        {
+          "name": "Dried porcini",
+          "how": "Use the same weight, soaked the same way.",
+          "effect": "Earthier and more European.",
+          "uses": [
+            {
+              "name": "dried porcini",
+              "factor": 1
+            }
+          ]
+        },
+        {
+          "name": "Fresh chestnut mushrooms",
+          "how": "Use about 8 times the weight, fried until browned.",
+          "effect": "Milder, without the soaking liquid.",
+          "uses": [
+            {
+              "name": "chestnut mushrooms",
+              "factor": 8
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "rice paper wrappers",
+      "aliases": [
+        "rice paper",
+        "spring roll wrappers rice",
+        "banh trang",
+        "rice paper sheets"
+      ],
+      "description": "Thin dried rounds of rice. Dip in water to soften for fresh rolls.",
+      "aisle": "World foods",
+      "keeps": true,
+      "shops": [
+        "Tesco",
+        "Sainsbury’s",
+        "Waitrose",
+        "Asda"
+      ],
+      "swaps": [
+        {
+          "name": "Little Gem lettuce leaves",
+          "how": "Wrap the filling in whole leaves instead.",
+          "effect": "Crisp lettuce cups instead of chewy rolls.",
+          "uses": [
+            "Little Gem lettuces"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "glutinous rice flour",
+      "aliases": [
+        "sweet rice flour",
+        "mochiko",
+        "sticky rice flour"
+      ],
+      "description": "Flour from sticky rice. Makes chewy dough for mochi and dumplings.",
+      "aisle": "World foods",
+      "keeps": true,
+      "shops": [
+        "Waitrose"
+      ],
+      "swaps": [
+        {
+          "name": "Cornflour and plain rice flour",
+          "how": "Use half cornflour and half rice flour.",
+          "effect": "Less chewy. Fine for thickening, poor for mochi.",
+          "uses": [
+            "cornflour",
+            "rice flour"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "tapioca starch",
+      "aliases": [
+        "tapioca flour",
+        "cassava starch"
+      ],
+      "description": "Fine starch that thickens glossily and gives a chewy, stretchy bake.",
+      "aisle": "World foods or free from",
+      "keeps": true,
+      "shops": [
+        "Sainsbury’s",
+        "Waitrose",
+        "Tesco"
+      ],
+      "swaps": [
+        {
+          "name": "Cornflour",
+          "how": "Use the same amount for thickening.",
+          "effect": "Less glossy, and not chewy in baking.",
+          "uses": [
+            {
+              "name": "cornflour",
+              "factor": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "pandan extract",
+      "aliases": [
+        "pandan",
+        "pandan leaves",
+        "screwpine",
+        "pandan paste"
+      ],
+      "description": "Green flavouring from a leaf. Grassy, nutty and vanilla-like.",
+      "aisle": "World foods",
+      "keeps": true,
+      "shops": [
+        "Waitrose"
+      ],
+      "swaps": [
+        {
+          "name": "Vanilla extract",
+          "how": "Use the same amount.",
+          "effect": "Sweet and fragrant, but not green and grassy.",
+          "uses": [
+            {
+              "name": "vanilla extract",
+              "factor": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "curry leaves",
+      "aliases": [
+        "kadi patta",
+        "curry leaf",
+        "fresh curry leaves",
+        "dried curry leaves"
+      ],
+      "description": "Small leaves fried in oil at the start of South Indian dishes. Nutty and citrusy.",
+      "aisle": "Fresh herbs, or herbs and spices dried",
+      "keeps": true,
+      "shops": [
+        "Tesco",
+        "Sainsbury’s",
+        "Asda",
+        "Morrisons"
+      ],
+      "swaps": [
+        {
+          "name": "Bay leaves and lime zest",
+          "how": "For every 10 leaves, use 1 bay leaf and a little lime zest.",
+          "effect": "A different taste. Leave them out rather than overdo this.",
+          "uses": [
+            "bay leaves",
+            "limes"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "asafoetida",
+      "aliases": [
+        "hing",
+        "asafetida",
+        "asafoetida powder"
+      ],
+      "description": "A pungent resin powder that tastes of onion and garlic once fried.",
+      "aisle": "Herbs and spices, or world foods",
+      "keeps": true,
+      "shops": [
+        "Tesco",
+        "Sainsbury’s",
+        "Asda"
+      ],
+      "swaps": [
+        {
+          "name": "Garlic and onion powder",
+          "how": "For each ¼ tsp, use ½ tsp garlic powder and ½ tsp onion powder.",
+          "effect": "Close, a little less pungent.",
+          "uses": [
+            "garlic powder",
+            "onion powder"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "dried fenugreek leaves",
+      "aliases": [
+        "kasuri methi",
+        "methi leaves",
+        "dried methi",
+        "fenugreek leaves"
+      ],
+      "description": "Dried leaves with a bitter, maple-like scent. Rubbed into curries at the end.",
+      "aisle": "World foods, or herbs and spices",
+      "keeps": true,
+      "shops": [
+        "Tesco",
+        "Sainsbury’s",
+        "Asda",
+        "Morrisons"
+      ],
+      "swaps": [
+        {
+          "name": "Celery leaves and a little maple syrup",
+          "how": "For each tablespoon, use 1 tbsp chopped celery leaves and a few drops of maple syrup.",
+          "effect": "Green and slightly bitter, not quite the same.",
+          "uses": [
+            "celery",
+            "maple syrup"
+          ],
+          "allergen": "Celery is a major allergen. Check before serving."
+        }
+      ]
+    },
+    {
+      "name": "amchur",
+      "aliases": [
+        "amchoor",
+        "dried mango powder",
+        "mango powder"
+      ],
+      "description": "Powder of dried unripe mango. Sour and fruity.",
+      "aisle": "World foods",
+      "keeps": true,
+      "shops": [
+        "Tesco",
+        "Asda",
+        "Morrisons"
+      ],
+      "swaps": [
+        {
+          "name": "Lemon juice",
+          "how": "For each teaspoon, use 2 tsp lemon juice.",
+          "effect": "Sour, but wet rather than dry.",
+          "uses": [
+            "lemons"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "chaat masala",
+      "aliases": [
+        "chat masala"
+      ],
+      "description": "Tangy Indian spice mix with dried mango and black salt. Sprinkled to finish.",
+      "aisle": "World foods",
+      "keeps": true,
+      "shops": [
+        "Tesco",
+        "Asda",
+        "Sainsbury’s"
+      ],
+      "swaps": [
+        {
+          "name": "Ground cumin, lemon and salt",
+          "how": "For each teaspoon, mix ½ tsp ground cumin, a pinch of salt and a squeeze of lemon.",
+          "effect": "Simpler and less sulphurous.",
+          "uses": [
+            "ground cumin",
+            "lemons",
+            "salt"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "nigella seeds",
+      "aliases": [
+        "kalonji",
+        "black onion seeds",
+        "charnushka"
+      ],
+      "description": "Small black seeds with an oniony, peppery taste. Used on naan and in pickles.",
+      "aisle": "Herbs and spices",
+      "keeps": true,
+      "shops": [
+        "Tesco",
+        "Sainsbury’s",
+        "Waitrose",
+        "Asda"
+      ],
+      "swaps": [
+        {
+          "name": "Black sesame seeds and pepper",
+          "how": "Use the same amount of sesame, with a pinch of black pepper.",
+          "effect": "Looks the same, tastes milder.",
+          "uses": [
+            {
+              "name": "black sesame seeds",
+              "factor": 1
+            },
+            "black pepper"
+          ],
+          "allergen": "Sesame is a major allergen. Check before serving."
+        },
+        {
+          "name": "Cumin seeds",
+          "how": "Use half as much.",
+          "effect": "Earthier, not oniony.",
+          "uses": [
+            {
+              "name": "cumin seeds",
+              "factor": 0.5
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "black mustard seeds",
+      "aliases": [
+        "brown mustard seeds",
+        "rai"
+      ],
+      "description": "Small dark seeds popped in hot oil to start many Indian dishes.",
+      "aisle": "Herbs and spices, or world foods",
+      "keeps": true,
+      "shops": [
+        "Tesco",
+        "Sainsbury’s",
+        "Asda"
+      ],
+      "swaps": [
+        {
+          "name": "Yellow mustard seeds",
+          "how": "Use the same amount.",
+          "effect": "Milder.",
+          "uses": [
+            {
+              "name": "yellow mustard seeds",
+              "factor": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "panch phoron",
+      "aliases": [
+        "panch phoran",
+        "bengali five spice"
+      ],
+      "description": "Bengali mix of five whole seeds: cumin, fennel, fenugreek, mustard and nigella.",
+      "aisle": "World foods",
+      "keeps": true,
+      "shops": [
+        "Asda",
+        "Tesco"
+      ],
+      "swaps": [
+        {
+          "name": "Cumin, fennel and mustard seeds",
+          "how": "Mix equal parts of what you have, to the same amount.",
+          "effect": "Close, if missing a seed or two.",
+          "uses": [
+            "cumin seeds",
+            "fennel seeds",
+            "yellow mustard seeds"
+          ],
+          "allergen": "Mustard is a major allergen, and is in the original too. Check the label."
+        }
+      ]
+    },
+    {
+      "name": "Kashmiri chilli powder",
+      "aliases": [
+        "kashmiri chilli",
+        "kashmiri mirch",
+        "kashmiri red chilli powder"
+      ],
+      "description": "Mild Indian chilli powder that gives a deep red colour.",
+      "aisle": "World foods",
+      "keeps": true,
+      "shops": [
+        "Tesco",
+        "Asda",
+        "Morrisons",
+        "Sainsbury’s"
+      ],
+      "swaps": [
+        {
+          "name": "Paprika and chilli powder",
+          "how": "For each teaspoon, use ¾ tsp paprika and ¼ tsp chilli powder.",
+          "effect": "Very close.",
+          "uses": [
+            "paprika",
+            "chilli powder"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "gram flour",
+      "aliases": [
+        "besan",
+        "chickpea flour",
+        "garbanzo flour"
+      ],
+      "description": "Flour of ground chickpeas, for bhajis, pakoras and pancakes.",
+      "aisle": "World foods or baking",
+      "keeps": true,
+      "shops": [
+        "Tesco",
+        "Sainsbury’s",
+        "Asda",
+        "Morrisons",
+        "Waitrose"
+      ],
+      "swaps": [
+        {
+          "name": "Plain flour",
+          "how": "Use the same amount, with a pinch of baking powder for batters.",
+          "effect": "Less nutty and less crisp. No longer gluten free.",
+          "uses": [
+            {
+              "name": "plain flour",
+              "factor": 1
+            }
+          ],
+          "allergen": "Plain flour contains wheat (gluten)."
+        }
+      ]
+    },
+    {
+      "name": "urad dal",
+      "aliases": [
+        "urid dal",
+        "black gram",
+        "split urad",
+        "white lentils"
+      ],
+      "description": "Split black gram beans. Creamy when cooked, and used in dosa batter.",
+      "aisle": "World foods",
+      "keeps": true,
+      "shops": [
+        "Tesco",
+        "Asda",
+        "Morrisons"
+      ],
+      "swaps": [
+        {
+          "name": "Red lentils",
+          "how": "Use the same weight.",
+          "effect": "Cooks faster and is less creamy.",
+          "uses": [
+            {
+              "name": "red lentils",
+              "factor": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "jaggery",
+      "aliases": [
+        "gur",
+        "unrefined cane sugar",
+        "panela"
+      ],
+      "description": "Unrefined cane sugar, sold in blocks. Rich and molasses-like.",
+      "aisle": "World foods",
+      "keeps": true,
+      "shops": [
+        "Tesco",
+        "Asda",
+        "Morrisons"
+      ],
+      "swaps": [
+        {
+          "name": "Dark brown sugar",
+          "how": "Use the same amount.",
+          "effect": "Very close.",
+          "uses": [
+            {
+              "name": "dark brown sugar",
+              "factor": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "ghee",
+      "aliases": [
+        "clarified butter",
+        "desi ghee"
+      ],
+      "description": "Butter cooked until the milk solids brown and are strained out. Nutty and good for frying.",
+      "aisle": "World foods or dairy",
+      "keeps": true,
+      "shops": [
+        "Tesco",
+        "Sainsbury’s",
+        "Asda",
+        "Morrisons",
+        "Waitrose"
+      ],
+      "swaps": [
+        {
+          "name": "Butter and oil",
+          "how": "Use half butter and half vegetable oil, the same amount in all.",
+          "effect": "Less nutty. The oil stops the butter burning.",
+          "uses": [
+            "butter",
+            "vegetable oil"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "black salt",
+      "aliases": [
+        "kala namak",
+        "himalayan black salt"
+      ],
+      "description": "Pinkish-grey salt with a strong, eggy smell from sulphur.",
+      "aisle": "World foods",
+      "keeps": true,
+      "shops": [
+        "Asda",
+        "Tesco"
+      ],
+      "swaps": [
+        {
+          "name": "Sea salt",
+          "how": "Use the same amount.",
+          "effect": "Loses the eggy note.",
+          "uses": [
+            {
+              "name": "sea salt",
+              "factor": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "sumac",
+      "aliases": [
+        "sumach",
+        "ground sumac"
+      ],
+      "description": "Ground dried berry, deep red, with a sharp, lemony taste.",
+      "aisle": "Herbs and spices",
+      "keeps": true,
+      "shops": [
+        "Tesco",
+        "Sainsbury’s",
+        "Waitrose",
+        "Morrisons"
+      ],
+      "swaps": [
+        {
+          "name": "Lemon zest and salt",
+          "how": "For each teaspoon, use the zest of half a lemon and a pinch of salt.",
+          "effect": "Brighter and less earthy.",
+          "uses": [
+            "lemons",
+            "salt"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "za’atar",
+      "aliases": [
+        "zaatar",
+        "za'atar",
+        "zatar",
+        "zahtar"
+      ],
+      "description": "Middle Eastern mix of thyme, sumac and sesame.",
+      "aisle": "Herbs and spices",
+      "keeps": true,
+      "shops": [
+        "Tesco",
+        "Sainsbury’s",
+        "Waitrose",
+        "M&S"
+      ],
+      "swaps": [
+        {
+          "name": "Dried thyme, sesame and lemon zest",
+          "how": "For each tablespoon, mix 2 tsp dried thyme, 1 tsp sesame seeds and a little lemon zest.",
+          "effect": "Close.",
+          "uses": [
+            "dried thyme",
+            "sesame seeds",
+            "lemons"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "pomegranate molasses",
+      "aliases": [
+        "pomegranate syrup",
+        "dibs rumman",
+        "pomegranate concentrate"
+      ],
+      "description": "Thick syrup of reduced pomegranate juice. Tart and sweet.",
+      "aisle": "World foods",
+      "keeps": true,
+      "shops": [
+        "Tesco",
+        "Sainsbury’s",
+        "Waitrose",
+        "Morrisons"
+      ],
+      "swaps": [
+        {
+          "name": "Balsamic vinegar and honey",
+          "how": "For each tablespoon, use 2 tsp balsamic vinegar and 1 tsp honey.",
+          "effect": "Less fruity, similar balance.",
+          "uses": [
+            "balsamic vinegar",
+            "honey"
+          ],
+          "allergen": "Balsamic vinegar contains sulphites. Check the label."
+        },
+        {
+          "name": "Lemon juice and honey",
+          "how": "For each tablespoon, use 2 tsp lemon juice and 1 tsp honey.",
+          "effect": "Brighter and thinner.",
+          "uses": [
+            "lemons",
+            "honey"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "rose harissa",
+      "aliases": [
+        "harissa",
+        "harissa paste"
+      ],
+      "description": "North African chilli paste with garlic, spices and rose petals.",
+      "aisle": "World foods",
+      "keeps": true,
+      "shops": [
+        "Tesco",
+        "Sainsbury’s",
+        "Waitrose",
+        "Asda",
+        "Morrisons",
+        "M&S"
+      ],
+      "swaps": [
+        {
+          "name": "Tomato purée, chilli and cumin",
+          "how": "For each tablespoon, mix 2 tsp tomato purée, ½ tsp chilli flakes, a pinch of ground cumin and a little olive oil.",
+          "effect": "Hot and smoky, without the floral note.",
+          "uses": [
+            "tomato purée",
+            "chilli flakes",
+            "ground cumin",
+            "olive oil"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "preserved lemons",
+      "aliases": [
+        "preserved lemon",
+        "salted lemons",
+        "moroccan preserved lemons"
+      ],
+      "description": "Lemons cured in salt until the rind is soft. Use the rind, chopped.",
+      "aisle": "World foods",
+      "keeps": true,
+      "shops": [
+        "Tesco",
+        "Sainsbury’s",
+        "Waitrose"
+      ],
+      "swaps": [
+        {
+          "name": "Lemon zest and salt",
+          "how": "For each preserved lemon, use the zest of 1 lemon, a squeeze of juice and a good pinch of salt.",
+          "effect": "Fresher and sharper, less mellow.",
+          "uses": [
+            "lemons",
+            "salt"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Aleppo pepper",
+      "aliases": [
+        "pul biber",
+        "aleppo chilli flakes",
+        "turkish chilli flakes",
+        "halaby pepper"
+      ],
+      "description": "Oily, fruity chilli flakes, gently hot.",
+      "aisle": "Herbs and spices",
+      "keeps": true,
+      "shops": [
+        "Waitrose",
+        "Sainsbury’s"
+      ],
+      "swaps": [
+        {
+          "name": "Paprika and chilli flakes",
+          "how": "For each teaspoon, use ¾ tsp sweet paprika and ¼ tsp chilli flakes.",
+          "effect": "Close, a little less fruity.",
+          "uses": [
+            "paprika",
+            "chilli flakes"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "urfa chilli",
+      "aliases": [
+        "urfa biber",
+        "isot pepper",
+        "urfa pepper"
+      ],
+      "description": "Dark, smoky Turkish chilli flakes, like raisins and chocolate.",
+      "aisle": "Herbs and spices",
+      "keeps": true,
+      "shops": [
+        "Waitrose"
+      ],
+      "swaps": [
+        {
+          "name": "Smoked paprika and chilli flakes",
+          "how": "For each teaspoon, use ½ tsp smoked paprika and ½ tsp chilli flakes.",
+          "effect": "Smoky and hot, less sweet.",
+          "uses": [
+            "smoked paprika",
+            "chilli flakes"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "freekeh",
+      "aliases": [
+        "frikeh",
+        "farik",
+        "green wheat"
+      ],
+      "description": "Young wheat, roasted and cracked. Smoky and chewy.",
+      "aisle": "Rice and grains",
+      "keeps": true,
+      "shops": [
+        "Waitrose",
+        "Sainsbury’s",
+        "Tesco"
+      ],
+      "swaps": [
+        {
+          "name": "Bulgur wheat",
+          "how": "Use the same weight. It cooks faster.",
+          "effect": "Softer and not smoky.",
+          "uses": [
+            {
+              "name": "bulgur wheat",
+              "factor": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "orange blossom water",
+      "aliases": [
+        "orange flower water"
+      ],
+      "description": "Fragrant water distilled from orange flowers. A few drops go a long way.",
+      "aisle": "Baking or world foods",
+      "keeps": true,
+      "shops": [
+        "Tesco",
+        "Sainsbury’s",
+        "Waitrose"
+      ],
+      "swaps": [
+        {
+          "name": "Orange zest",
+          "how": "For each teaspoon, use the zest of half an orange.",
+          "effect": "Citrusy rather than floral.",
+          "uses": [
+            "oranges"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "rose water",
+      "aliases": [
+        "rosewater"
+      ],
+      "description": "Water scented with rose petals. Floral and strong.",
+      "aisle": "Baking or world foods",
+      "keeps": true,
+      "shops": [
+        "Tesco",
+        "Sainsbury’s",
+        "Waitrose",
+        "Asda"
+      ],
+      "swaps": [
+        {
+          "name": "Vanilla extract",
+          "how": "Use half as much.",
+          "effect": "Sweet and warm, not floral.",
+          "uses": [
+            {
+              "name": "vanilla extract",
+              "factor": 0.5
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "baharat",
+      "aliases": [
+        "arabic seven spice",
+        "lebanese seven spice",
+        "seven spice"
+      ],
+      "description": "Warm Middle Eastern spice mix with black pepper, allspice and cinnamon.",
+      "aisle": "Herbs and spices",
+      "keeps": true,
+      "shops": [
+        "Waitrose",
+        "Sainsbury’s",
+        "Tesco"
+      ],
+      "swaps": [
+        {
+          "name": "Pepper, cinnamon, cumin and coriander",
+          "how": "For each teaspoon, mix ¼ tsp each of black pepper, ground cinnamon, ground cumin and ground coriander.",
+          "effect": "Close.",
+          "uses": [
+            "black pepper",
+            "ground cinnamon",
+            "ground cumin",
+            "ground coriander"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "ras el hanout",
+      "aliases": [
+        "ras el hanut",
+        "moroccan spice mix"
+      ],
+      "description": "Fragrant North African spice blend, often with rose and cardamom.",
+      "aisle": "Herbs and spices",
+      "keeps": true,
+      "shops": [
+        "Tesco",
+        "Sainsbury’s",
+        "Waitrose",
+        "Asda"
+      ],
+      "swaps": [
+        {
+          "name": "Cumin, coriander, cinnamon and turmeric",
+          "how": "For each teaspoon, mix ¼ tsp each of ground cumin, ground coriander, ground cinnamon and ground turmeric.",
+          "effect": "Warm and earthy, less fragrant.",
+          "uses": [
+            "ground cumin",
+            "ground coriander",
+            "ground cinnamon",
+            "ground turmeric"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "dukkah",
+      "aliases": [
+        "duqqa",
+        "dukka"
+      ],
+      "description": "Egyptian mix of toasted nuts, seeds and spices for dipping and sprinkling.",
+      "aisle": "Herbs and spices",
+      "keeps": true,
+      "shops": [
+        "Waitrose",
+        "Sainsbury’s",
+        "M&S"
+      ],
+      "swaps": [
+        {
+          "name": "Toasted sesame and cumin seeds",
+          "how": "Mix equal parts toasted sesame seeds and cumin seeds, with a pinch of salt.",
+          "effect": "No nut crunch, but the same toasty spice.",
+          "uses": [
+            "sesame seeds",
+            "cumin seeds",
+            "salt"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "labneh",
+      "aliases": [
+        "labne",
+        "labna",
+        "strained yoghurt cheese"
+      ],
+      "description": "Yoghurt strained until thick enough to spread. Tangy and creamy.",
+      "aisle": "Chilled, dairy",
+      "keeps": false,
+      "shops": [
+        "Waitrose",
+        "Sainsbury’s",
+        "M&S",
+        "Tesco"
+      ],
+      "swaps": [
+        {
+          "name": "Greek yoghurt",
+          "how": "Use the same amount, strained in a sieve for an hour if you can.",
+          "effect": "Looser and a little milder.",
+          "uses": [
+            {
+              "name": "Greek yoghurt",
+              "factor": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "dried limes",
+      "aliases": [
+        "loomi",
+        "black limes",
+        "omani limes",
+        "noomi basra"
+      ],
+      "description": "Whole limes dried until hard. Sour, musky and a little bitter.",
+      "aisle": "World foods",
+      "keeps": true,
+      "shops": [
+        "Waitrose"
+      ],
+      "swaps": [
+        {
+          "name": "Lime zest and juice",
+          "how": "For each dried lime, use the zest and juice of 1 lime, added near the end.",
+          "effect": "Fresher, without the musky depth.",
+          "uses": [
+            "limes"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "barberries",
+      "aliases": [
+        "zereshk",
+        "dried barberries"
+      ],
+      "description": "Tiny dried red berries, very sour. Used in Persian rice.",
+      "aisle": "World foods or dried fruit",
+      "keeps": true,
+      "shops": [
+        "Waitrose",
+        "Sainsbury’s"
+      ],
+      "swaps": [
+        {
+          "name": "Dried cranberries and lemon",
+          "how": "Use the same weight of cranberries, chopped, with a squeeze of lemon.",
+          "effect": "Sweeter and larger.",
+          "uses": [
+            {
+              "name": "dried cranberries",
+              "factor": 1
+            },
+            "lemons"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "date syrup",
+      "aliases": [
+        "date molasses",
+        "silan",
+        "dibs"
+      ],
+      "description": "Dark syrup from dates. Rich, caramel-like and fruity.",
+      "aisle": "Home baking or spreads",
+      "keeps": true,
+      "shops": [
+        "Tesco",
+        "Sainsbury’s",
+        "Waitrose",
+        "Asda"
+      ],
+      "swaps": [
+        {
+          "name": "Maple syrup",
+          "how": "Use the same amount.",
+          "effect": "Lighter and less fruity.",
+          "uses": [
+            {
+              "name": "maple syrup",
+              "factor": 1
+            }
+          ]
+        },
+        {
+          "name": "Honey and black treacle",
+          "how": "Use three parts honey to one part treacle, the same amount in all.",
+          "effect": "Close in colour and depth.",
+          "uses": [
+            "honey",
+            "black treacle"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "berbere",
+      "aliases": [
+        "berbere spice",
+        "ethiopian spice mix"
+      ],
+      "description": "Hot Ethiopian spice mix with chilli, fenugreek and warm spices.",
+      "aisle": "Herbs and spices",
+      "keeps": true,
+      "shops": [
+        "Waitrose",
+        "Sainsbury’s"
+      ],
+      "swaps": [
+        {
+          "name": "Paprika, chilli, cumin and cinnamon",
+          "how": "For each tablespoon, mix 2 tsp paprika, ½ tsp chilli powder, ½ tsp ground cumin and a pinch of ground cinnamon.",
+          "effect": "Close, without the fenugreek.",
+          "uses": [
+            "paprika",
+            "chilli powder",
+            "ground cumin",
+            "ground cinnamon"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "masa harina",
+      "aliases": [
+        "masa",
+        "masa flour",
+        "nixtamalised corn flour",
+        "maseca"
+      ],
+      "description": "Flour of corn treated with lime, for tortillas and tamales.",
+      "aisle": "World foods",
+      "keeps": true,
+      "shops": [
+        "Waitrose",
+        "Sainsbury’s",
+        "Ocado"
+      ],
+      "swaps": [
+        {
+          "name": "Fine polenta and plain flour",
+          "how": "Use two parts fine polenta to one part plain flour.",
+          "effect": "Tortillas will be crumblier and taste less of corn.",
+          "uses": [
+            "polenta",
+            "plain flour"
+          ],
+          "allergen": "Plain flour contains wheat (gluten)."
+        }
+      ]
+    },
+    {
+      "name": "chipotle chillies in adobo",
+      "aliases": [
+        "chipotles in adobo",
+        "chipotle in adobo",
+        "adobo chipotle",
+        "chipotle paste"
+      ],
+      "description": "Smoked jalapeños in a tangy tomato sauce. Smoky and hot.",
+      "aisle": "World foods",
+      "keeps": true,
+      "shops": [
+        "Tesco",
+        "Sainsbury’s",
+        "Waitrose",
+        "Asda"
+      ],
+      "swaps": [
+        {
+          "name": "Smoked paprika, chilli and tomato purée",
+          "how": "For each chilli, mix 1 tsp smoked paprika, ½ tsp chilli flakes and 1 tsp tomato purée.",
+          "effect": "Smoky and hot, a little less tangy.",
+          "uses": [
+            "smoked paprika",
+            "chilli flakes",
+            "tomato purée"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "ancho chillies",
+      "aliases": [
+        "ancho chilli",
+        "dried ancho",
+        "ancho chile",
+        "poblano dried"
+      ],
+      "description": "Large dried chillies, mild and sweet, like dried fruit.",
+      "aisle": "World foods",
+      "keeps": true,
+      "shops": [
+        "Waitrose",
+        "Sainsbury’s"
+      ],
+      "swaps": [
+        {
+          "name": "Sweet paprika and chilli",
+          "how": "For each chilli, use 2 tsp sweet paprika and a pinch of chilli powder.",
+          "effect": "Less fruity and smoky.",
+          "uses": [
+            "paprika",
+            "chilli powder"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "guajillo chillies",
+      "aliases": [
+        "guajillo chilli",
+        "dried guajillo",
+        "guajillo chile"
+      ],
+      "description": "Dried red Mexican chillies, tangy with mild heat.",
+      "aisle": "World foods",
+      "keeps": true,
+      "shops": [
+        "Waitrose"
+      ],
+      "swaps": [
+        {
+          "name": "Ancho chillies",
+          "how": "Use the same number.",
+          "effect": "Sweeter and darker.",
+          "uses": [
+            {
+              "name": "ancho chillies",
+              "factor": 1
+            }
+          ]
+        },
+        {
+          "name": "Paprika and chilli flakes",
+          "how": "For each chilli, use 2 tsp paprika and ¼ tsp chilli flakes.",
+          "effect": "Simpler and less tangy.",
+          "uses": [
+            "paprika",
+            "chilli flakes"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "tomatillos",
+      "aliases": [
+        "tomatillo",
+        "mexican husk tomatoes",
+        "tinned tomatillos"
+      ],
+      "description": "Small green fruit in papery husks. Tart and used in green salsas.",
+      "aisle": "World foods, tinned",
+      "keeps": false,
+      "shops": [
+        "Waitrose",
+        "Ocado"
+      ],
+      "swaps": [
+        {
+          "name": "Green tomatoes and lime",
+          "how": "Use the same weight, with a squeeze of lime.",
+          "effect": "Close, a little less tart.",
+          "uses": [
+            {
+              "name": "green tomatoes",
+              "factor": 1
+            },
+            "limes"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "queso fresco",
+      "aliases": [
+        "mexican fresh cheese",
+        "queso blanco"
+      ],
+      "description": "Mild, crumbly fresh Mexican cheese.",
+      "aisle": "Chilled, cheese",
+      "keeps": false,
+      "shops": [
+        "Waitrose"
+      ],
+      "swaps": [
+        {
+          "name": "Feta",
+          "how": "Use the same weight, soaked in water for 10 minutes to take out salt.",
+          "effect": "Saltier and tangier.",
+          "uses": [
+            {
+              "name": "feta",
+              "factor": 1
+            }
+          ]
+        },
+        {
+          "name": "Ricotta",
+          "how": "Use the same weight, drained.",
+          "effect": "Softer and milder.",
+          "uses": [
+            {
+              "name": "ricotta",
+              "factor": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "achiote paste",
+      "aliases": [
+        "annatto paste",
+        "recado rojo",
+        "achiote"
+      ],
+      "description": "Red paste of annatto seeds and spices from Yucatán. Earthy and peppery.",
+      "aisle": "World foods",
+      "keeps": true,
+      "shops": [
+        "Waitrose",
+        "Ocado"
+      ],
+      "swaps": [
+        {
+          "name": "Paprika, oregano, cumin and vinegar",
+          "how": "For each tablespoon, mix 2 tsp paprika, a pinch each of dried oregano and ground cumin, and 1 tsp white wine vinegar.",
+          "effect": "Similar colour, less earthy.",
+          "uses": [
+            "paprika",
+            "dried oregano",
+            "ground cumin",
+            "white wine vinegar"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Mexican oregano",
+      "aliases": [
+        "mexican oregano dried",
+        "oregano mexicano"
+      ],
+      "description": "A different plant from European oregano. Citrusy and grassy.",
+      "aisle": "Herbs and spices",
+      "keeps": true,
+      "shops": [
+        "Waitrose",
+        "Ocado"
+      ],
+      "swaps": [
+        {
+          "name": "Dried oregano and marjoram",
+          "how": "Use half oregano and half marjoram, the same amount in all.",
+          "effect": "Close. A little less citrusy.",
+          "uses": [
+            "dried oregano",
+            "dried marjoram"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "aji amarillo paste",
+      "aliases": [
+        "aji amarillo",
+        "yellow chilli paste",
+        "peruvian yellow chilli"
+      ],
+      "description": "Bright yellow Peruvian chilli paste. Fruity and medium-hot.",
+      "aisle": "World foods",
+      "keeps": true,
+      "shops": [
+        "Waitrose",
+        "Ocado"
+      ],
+      "swaps": [
+        {
+          "name": "Yellow pepper and chilli",
+          "how": "For each tablespoon, blend a quarter of a roasted yellow pepper with a pinch of chilli flakes and a little lemon juice.",
+          "effect": "Fruity and hot, less distinctive.",
+          "uses": [
+            "yellow peppers",
+            "chilli flakes",
+            "lemons"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "scotch bonnet chillies",
+      "aliases": [
+        "scotch bonnet",
+        "scotch bonnets"
+      ],
+      "description": "Small lantern-shaped chillies. Very hot and fruity.",
+      "aisle": "Fresh, chillies",
+      "keeps": false,
+      "shops": [
+        "Tesco",
+        "Sainsbury’s",
+        "Asda",
+        "Morrisons"
+      ],
+      "swaps": [
+        {
+          "name": "Bird’s eye chillies",
+          "how": "Use 2 for each scotch bonnet.",
+          "effect": "Just as hot, less fruity.",
+          "uses": [
+            {
+              "name": "bird’s eye chillies",
+              "factor": 2
+            }
+          ]
+        },
+        {
+          "name": "Scotch bonnet hot sauce",
+          "how": "For each chilli, use 1 tsp hot sauce.",
+          "effect": "Close, with some vinegar.",
+          "uses": [
+            "scotch bonnet hot sauce"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "ackee",
+      "aliases": [
+        "tinned ackee",
+        "ackee in brine",
+        "akee"
+      ],
+      "description": "Caribbean fruit, sold tinned. Soft and buttery, like scrambled egg.",
+      "aisle": "World foods, tinned",
+      "keeps": true,
+      "shops": [
+        "Tesco",
+        "Asda",
+        "Sainsbury’s",
+        "Morrisons"
+      ],
+      "swaps": [
+        {
+          "name": "Scrambled eggs",
+          "how": "Use 3 eggs for each 280 g tin, scrambled softly and folded in at the end.",
+          "effect": "Similar look and softness.",
+          "uses": [
+            "eggs"
+          ],
+          "allergen": "Eggs are a major allergen."
+        }
+      ]
+    },
+    {
+      "name": "plantain",
+      "aliases": [
+        "plantains",
+        "green plantain",
+        "ripe plantain"
+      ],
+      "description": "Large starchy bananas for cooking. Green ones are savoury, black ones sweet.",
+      "aisle": "Fresh, world foods",
+      "keeps": false,
+      "shops": [
+        "Tesco",
+        "Asda",
+        "Sainsbury’s",
+        "Morrisons"
+      ],
+      "swaps": [
+        {
+          "name": "Sweet potatoes",
+          "how": "Use the same weight, cut into chunks.",
+          "effect": "Sweeter and softer.",
+          "uses": [
+            {
+              "name": "sweet potatoes",
+              "factor": 1
+            }
+          ]
+        },
+        {
+          "name": "Firm bananas",
+          "how": "Use the same number, slightly underripe, fried quickly.",
+          "effect": "Much sweeter and softer. Only for sweet plantain dishes.",
+          "uses": [
+            {
+              "name": "bananas",
+              "factor": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "’nduja",
+      "aliases": [
+        "nduja",
+        "n'duja",
+        "'nduja"
+      ],
+      "description": "Soft, spreadable spicy pork salami from Calabria. Melts into sauces.",
+      "aisle": "Deli, cooked meats",
+      "keeps": false,
+      "shops": [
+        "Waitrose",
+        "Sainsbury’s",
+        "Tesco",
+        "M&S"
+      ],
+      "swaps": [
+        {
+          "name": "Cooking chorizo",
+          "how": "Use the same weight, chopped very finely.",
+          "effect": "Smokier and firmer. It won’t melt completely.",
+          "uses": [
+            {
+              "name": "cooking chorizo",
+              "factor": 1
+            }
+          ]
+        },
+        {
+          "name": "Smoked paprika, chilli and oil",
+          "how": "For each 50 g, use 1 tsp smoked paprika, ½ tsp chilli flakes and 1 tbsp olive oil.",
+          "effect": "Smoky heat without the meat.",
+          "uses": [
+            "smoked paprika",
+            "chilli flakes",
+            "olive oil"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "guanciale",
+      "aliases": [
+        "cured pork cheek",
+        "pork jowl"
+      ],
+      "description": "Cured pork cheek. Fattier and more delicate than bacon. Used in carbonara.",
+      "aisle": "Deli, cooked meats",
+      "keeps": false,
+      "shops": [
+        "Waitrose",
+        "Ocado"
+      ],
+      "swaps": [
+        {
+          "name": "Pancetta",
+          "how": "Use the same weight, cubed.",
+          "effect": "Leaner and a little saltier.",
+          "uses": [
+            {
+              "name": "pancetta",
+              "factor": 1
+            }
+          ]
+        },
+        {
+          "name": "Smoked streaky bacon",
+          "how": "Use the same weight.",
+          "effect": "Smoky, so the sauce tastes different.",
+          "uses": [
+            {
+              "name": "smoked streaky bacon",
+              "factor": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Pecorino Romano",
+      "aliases": [
+        "pecorino",
+        "pecorino cheese",
+        "romano cheese"
+      ],
+      "description": "Hard, salty sheep’s milk cheese from Italy.",
+      "aisle": "Cheese",
+      "keeps": false,
+      "shops": [
+        "Tesco",
+        "Sainsbury’s",
+        "Waitrose",
+        "M&S"
+      ],
+      "swaps": [
+        {
+          "name": "Parmesan",
+          "how": "Use the same weight, with a pinch more salt.",
+          "effect": "Nuttier and less sharp.",
+          "uses": [
+            {
+              "name": "Parmesan",
+              "factor": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "fresh yeast",
+      "aliases": [
+        "compressed yeast",
+        "cake yeast",
+        "baker's yeast fresh"
+      ],
+      "description": "Soft blocks of live yeast. Sometimes given free by in-store bakeries if you ask.",
+      "aisle": "In-store bakery, ask at the counter",
+      "keeps": false,
+      "shops": [
+        "Sainsbury’s",
+        "Tesco",
+        "Morrisons"
+      ],
+      "swaps": [
+        {
+          "name": "Fast-action dried yeast",
+          "how": "Use a third of the weight, mixed straight into the flour.",
+          "effect": "Works the same.",
+          "uses": [
+            {
+              "name": "dried yeast",
+              "factor": 0.33
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "juniper berries",
+      "aliases": [
+        "juniper",
+        "dried juniper berries"
+      ],
+      "description": "Dark berries with a piney taste, the main flavour in gin.",
+      "aisle": "Herbs and spices",
+      "keeps": true,
+      "shops": [
+        "Waitrose",
+        "Sainsbury’s",
+        "Tesco"
+      ],
+      "swaps": [
+        {
+          "name": "Bay leaf and rosemary",
+          "how": "For every 6 berries, use 1 bay leaf and a small sprig of rosemary.",
+          "effect": "Herby rather than piney.",
+          "uses": [
+            "bay leaves",
+            "rosemary"
+          ]
+        },
+        {
+          "name": "A splash of gin",
+          "how": "For every 6 berries, add 1 tbsp gin early on.",
+          "effect": "Close in taste.",
+          "uses": [
+            "gin"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "buttermilk",
+      "aliases": [
+        "cultured buttermilk"
+      ],
+      "description": "Thin, tangy cultured milk. Makes baking light and tender.",
+      "aisle": "Chilled, cream",
+      "keeps": false,
+      "shops": [
+        "Tesco",
+        "Sainsbury’s",
+        "Waitrose",
+        "Asda",
+        "Morrisons"
+      ],
+      "swaps": [
+        {
+          "name": "Milk and lemon juice",
+          "how": "For each 250 ml, stir 1 tbsp lemon juice into 250 ml milk and leave for 10 minutes.",
+          "effect": "Works the same in baking.",
+          "uses": [
+            {
+              "name": "milk",
+              "factor": 1
+            },
+            "lemons"
+          ]
+        },
+        {
+          "name": "Yoghurt and milk",
+          "how": "Use two parts natural yoghurt to one part milk, the same amount in all.",
+          "effect": "Thicker and a little richer.",
+          "uses": [
+            "natural yoghurt",
+            "milk"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "paella rice",
+      "aliases": [
+        "bomba rice",
+        "calasparra rice",
+        "valencia rice"
+      ],
+      "description": "Short, round Spanish rice that soaks up stock without going creamy.",
+      "aisle": "Rice and grains",
+      "keeps": true,
+      "shops": [
+        "Tesco",
+        "Sainsbury’s",
+        "Waitrose",
+        "Morrisons"
+      ],
+      "swaps": [
+        {
+          "name": "Risotto rice",
+          "how": "Use the same weight, and don’t stir it.",
+          "effect": "Creamier, but fine.",
+          "uses": [
+            {
+              "name": "risotto rice",
+              "factor": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "saffron",
+      "aliases": [
+        "saffron threads",
+        "saffron strands",
+        "kesar"
+      ],
+      "description": "Dried flower threads that give a golden colour and honeyed taste. Expensive and used sparingly.",
+      "aisle": "Herbs and spices",
+      "keeps": true,
+      "shops": [
+        "Tesco",
+        "Sainsbury’s",
+        "Waitrose",
+        "Asda",
+        "Morrisons"
+      ],
+      "swaps": [
+        {
+          "name": "Ground turmeric and paprika",
+          "how": "For a pinch of saffron, use ¼ tsp turmeric and a pinch of sweet paprika.",
+          "effect": "Gives the colour, not the taste.",
+          "uses": [
+            "ground turmeric",
+            "paprika"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "sherry vinegar",
+      "aliases": [
+        "vinagre de jerez",
+        "jerez vinegar"
+      ],
+      "description": "Aged Spanish vinegar. Nutty, rounded and sharp.",
+      "aisle": "Oils and vinegars",
+      "keeps": true,
+      "shops": [
+        "Tesco",
+        "Sainsbury’s",
+        "Waitrose",
+        "M&S"
+      ],
+      "swaps": [
+        {
+          "name": "Red wine vinegar",
+          "how": "Use the same amount.",
+          "effect": "Sharper and fruitier.",
+          "uses": [
+            {
+              "name": "red wine vinegar",
+              "factor": 1
+            }
+          ]
+        },
+        {
+          "name": "Cider vinegar and a little balsamic",
+          "how": "Use three parts cider vinegar to one part balsamic.",
+          "effect": "Close in roundness.",
+          "uses": [
+            "cider vinegar",
+            "balsamic vinegar"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "fresh horseradish",
+      "aliases": [
+        "horseradish root",
+        "horseradish"
+      ],
+      "description": "A knobbly root that is fiercely hot when freshly grated.",
+      "aisle": "Fresh, seasonal",
+      "keeps": false,
+      "shops": [
+        "Waitrose",
+        "Sainsbury’s"
+      ],
+      "swaps": [
+        {
+          "name": "Hot horseradish sauce",
+          "how": "For each tablespoon of grated root, use 2 tbsp sauce.",
+          "effect": "Creamier and milder.",
+          "uses": [
+            "horseradish sauce"
+          ],
+          "allergen": "Horseradish sauce often contains milk, egg, mustard and sulphites. Check the label."
+        },
+        {
+          "name": "English mustard",
+          "how": "For each tablespoon, use 1 tsp English mustard.",
+          "effect": "A similar kick, different taste.",
+          "uses": [
+            "English mustard"
+          ],
+          "allergen": "Mustard is a major allergen."
+        }
+      ]
+    },
+    {
+      "name": "caraway seeds",
+      "aliases": [
+        "caraway",
+        "kummel"
+      ],
+      "description": "Curved seeds with an aniseed taste, used in rye bread and sauerkraut.",
+      "aisle": "Herbs and spices",
+      "keeps": true,
+      "shops": [
+        "Tesco",
+        "Sainsbury’s",
+        "Waitrose"
+      ],
+      "swaps": [
+        {
+          "name": "Fennel seeds",
+          "how": "Use the same amount.",
+          "effect": "Sweeter aniseed.",
+          "uses": [
+            {
+              "name": "fennel seeds",
+              "factor": 1
+            }
+          ]
+        },
+        {
+          "name": "Cumin seeds",
+          "how": "Use half as much.",
+          "effect": "Earthier.",
+          "uses": [
+            {
+              "name": "cumin seeds",
+              "factor": 0.5
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "dried porcini",
+      "aliases": [
+        "porcini",
+        "dried ceps",
+        "porcini mushrooms",
+        "dried porcini mushrooms"
+      ],
+      "description": "Dried wild mushrooms. Soak them, and keep the liquid for its rich taste.",
+      "aisle": "Dried mushrooms, near the pasta",
+      "keeps": true,
+      "shops": [
+        "Tesco",
+        "Sainsbury’s",
+        "Waitrose",
+        "Morrisons",
+        "M&S"
+      ],
+      "swaps": [
+        {
+          "name": "Dried shiitake mushrooms",
+          "how": "Use the same weight.",
+          "effect": "Meatier and less woodsy.",
+          "uses": [
+            {
+              "name": "dried shiitake mushrooms",
+              "factor": 1
+            }
+          ]
+        },
+        {
+          "name": "Chestnut mushrooms and mushroom stock",
+          "how": "For each 10 g, use 100 g chestnut mushrooms browned well, and a mushroom stock cube.",
+          "effect": "Milder, but savoury.",
+          "uses": [
+            "chestnut mushrooms",
+            "mushroom stock cubes"
+          ],
+          "allergen": "Stock cubes may contain celery. Check the label."
+        }
+      ]
+    },
+    {
+      "name": "Marsala wine",
+      "aliases": [
+        "marsala",
+        "dry marsala",
+        "sweet marsala"
+      ],
+      "description": "Fortified Sicilian wine, nutty and caramel-like.",
+      "aisle": "Wine and spirits",
+      "keeps": true,
+      "shops": [
+        "Waitrose",
+        "Sainsbury’s",
+        "Tesco"
+      ],
+      "swaps": [
+        {
+          "name": "Medium sherry",
+          "how": "Use the same amount.",
+          "effect": "Close.",
+          "uses": [
+            {
+              "name": "medium sherry",
+              "factor": 1
+            }
+          ]
+        },
+        {
+          "name": "Madeira",
+          "how": "Use the same amount.",
+          "effect": "Very close.",
+          "uses": [
+            {
+              "name": "Madeira",
+              "factor": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "farro",
+      "aliases": [
+        "emmer wheat",
+        "pearled farro"
+      ],
+      "description": "Chewy, nutty Italian grain. Holds its shape in salads and soups.",
+      "aisle": "Rice and grains",
+      "keeps": true,
+      "shops": [
+        "Waitrose",
+        "Sainsbury’s"
+      ],
+      "swaps": [
+        {
+          "name": "Pearl barley",
+          "how": "Use the same weight. It takes a little longer.",
+          "effect": "Softer and less nutty.",
+          "uses": [
+            {
+              "name": "pearl barley",
+              "factor": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "vanilla bean paste",
+      "aliases": [
+        "vanilla paste",
+        "vanilla pods",
+        "vanilla pod",
+        "vanilla bean",
+        "vanilla beans"
+      ],
+      "description": "Thick vanilla with the seeds in, or whole pods. Stronger than extract.",
+      "aisle": "Home baking",
+      "keeps": true,
+      "shops": [
+        "Tesco",
+        "Sainsbury’s",
+        "Waitrose",
+        "Asda",
+        "M&S"
+      ],
+      "swaps": [
+        {
+          "name": "Vanilla extract",
+          "how": "Use the same amount of extract as paste, or 1 tsp for each pod.",
+          "effect": "No black specks, a little milder.",
+          "uses": [
+            {
+              "name": "vanilla extract",
+              "factor": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "cream of tartar",
+      "aliases": [
+        "potassium bitartrate"
+      ],
+      "description": "Acid powder that steadies egg whites and helps raise cakes.",
+      "aisle": "Home baking",
+      "keeps": true,
+      "shops": [
+        "Tesco",
+        "Sainsbury’s",
+        "Waitrose",
+        "Asda"
+      ],
+      "swaps": [
+        {
+          "name": "Lemon juice",
+          "how": "For each ½ tsp, use 1 tsp lemon juice.",
+          "effect": "Works for meringue.",
+          "uses": [
+            "lemons"
+          ]
+        },
+        {
+          "name": "White wine vinegar",
+          "how": "For each ½ tsp, use 1 tsp white wine vinegar.",
+          "effect": "Works for meringue.",
+          "uses": [
+            "white wine vinegar"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "liquid glucose",
+      "aliases": [
+        "glucose syrup",
+        "liquid glucose syrup"
+      ],
+      "description": "Thick clear sugar syrup that stops sugar crystallising.",
+      "aisle": "Home baking",
+      "keeps": true,
+      "shops": [
+        "Tesco",
+        "Sainsbury’s",
+        "Waitrose"
+      ],
+      "swaps": [
+        {
+          "name": "Golden syrup",
+          "how": "Use the same amount.",
+          "effect": "Adds colour and a caramel taste.",
+          "uses": [
+            {
+              "name": "golden syrup",
+              "factor": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "corn syrup",
+      "aliases": [
+        "light corn syrup",
+        "karo syrup",
+        "dark corn syrup"
+      ],
+      "description": "An American syrup, rarely sold in UK supermarkets.",
+      "aisle": "World foods, American",
+      "keeps": true,
+      "shops": [
+        "Tesco",
+        "Ocado"
+      ],
+      "swaps": [
+        {
+          "name": "Golden syrup",
+          "how": "Use the same amount.",
+          "effect": "A little more caramel. Fine in most bakes.",
+          "uses": [
+            {
+              "name": "golden syrup",
+              "factor": 1
+            }
+          ]
+        },
+        {
+          "name": "Liquid glucose",
+          "how": "Use the same amount.",
+          "effect": "The closest for sweets and candy.",
+          "uses": [
+            {
+              "name": "liquid glucose",
+              "factor": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "rye flour",
+      "aliases": [
+        "dark rye flour",
+        "light rye flour",
+        "wholegrain rye flour"
+      ],
+      "description": "Flour from rye. Dense, earthy and low in gluten.",
+      "aisle": "Home baking, flour",
+      "keeps": true,
+      "shops": [
+        "Waitrose",
+        "Sainsbury’s",
+        "Tesco"
+      ],
+      "swaps": [
+        {
+          "name": "Wholemeal flour",
+          "how": "Use the same weight.",
+          "effect": "Lighter and less sour.",
+          "uses": [
+            {
+              "name": "wholemeal flour",
+              "factor": 1
+            }
+          ]
+        },
+        {
+          "name": "Spelt flour",
+          "how": "Use the same weight.",
+          "effect": "Nutty, a lighter loaf.",
+          "uses": [
+            {
+              "name": "spelt flour",
+              "factor": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "buckwheat flour",
+      "aliases": [
+        "buckwheat",
+        "sarrasin"
+      ],
+      "description": "Gluten-free flour from a seed, grey and nutty. Used in galettes and blinis.",
+      "aisle": "Free from or home baking",
+      "keeps": true,
+      "shops": [
+        "Waitrose",
+        "Sainsbury’s",
+        "Tesco"
+      ],
+      "swaps": [
+        {
+          "name": "Wholemeal flour",
+          "how": "Use the same weight.",
+          "effect": "Less earthy, and contains gluten.",
+          "uses": [
+            {
+              "name": "wholemeal flour",
+              "factor": 1
+            }
+          ],
+          "allergen": "Wholemeal flour contains wheat (gluten)."
+        }
+      ]
+    },
+    {
+      "name": "xanthan gum",
+      "aliases": [
+        "xanthan"
+      ],
+      "description": "Powder that holds gluten-free bakes together.",
+      "aisle": "Free from",
+      "keeps": true,
+      "shops": [
+        "Tesco",
+        "Sainsbury’s",
+        "Waitrose",
+        "Asda"
+      ],
+      "swaps": [
+        {
+          "name": "Psyllium husk",
+          "how": "Use twice as much.",
+          "effect": "Works well in bread, a little heavier.",
+          "uses": [
+            {
+              "name": "psyllium husk",
+              "factor": 2
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "leaf gelatine",
+      "aliases": [
+        "gelatine leaves",
+        "sheet gelatine",
+        "gelatin sheets",
+        "platinum grade gelatine"
+      ],
+      "description": "Thin sheets of gelatine, soaked before use. Sets jellies and mousses.",
+      "aisle": "Home baking",
+      "keeps": true,
+      "shops": [
+        "Tesco",
+        "Sainsbury’s",
+        "Waitrose",
+        "Asda"
+      ],
+      "swaps": [
+        {
+          "name": "Powdered gelatine",
+          "how": "For every 4 leaves, use about 2 tsp powder, sprinkled on cold water first.",
+          "effect": "Works the same. Check the packet for strength.",
+          "uses": [
+            "powdered gelatine"
+          ]
+        },
+        {
+          "name": "Agar agar",
+          "how": "For every 4 leaves, use ½ tsp agar powder, boiled for a minute.",
+          "effect": "A firmer, less wobbly set. Suits vegetarians.",
+          "uses": [
+            "agar agar"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "agar agar",
+      "aliases": [
+        "agar",
+        "agar flakes",
+        "agar powder",
+        "kanten"
+      ],
+      "description": "Seaweed setting agent. Sets firmer than gelatine and at room temperature.",
+      "aisle": "Home baking or free from",
+      "keeps": true,
+      "shops": [
+        "Sainsbury’s",
+        "Waitrose",
+        "Tesco"
+      ],
+      "swaps": [
+        {
+          "name": "Leaf gelatine",
+          "how": "For each ½ tsp agar powder, use about 4 leaves.",
+          "effect": "Softer set. Not vegetarian.",
+          "uses": [
+            "leaf gelatine"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "cake flour",
+      "aliases": [
+        "american cake flour"
+      ],
+      "description": "American low-protein flour for very soft cakes. Not common in the UK.",
+      "aisle": "Home baking",
+      "keeps": true,
+      "shops": [],
+      "swaps": [
+        {
+          "name": "Plain flour and cornflour",
+          "how": "For each 125 g, use 110 g plain flour and 15 g cornflour, sifted together.",
+          "effect": "Very close.",
+          "uses": [
+            "plain flour",
+            "cornflour"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "kosher salt",
+      "aliases": [
+        "coarse kosher salt",
+        "diamond crystal salt"
+      ],
+      "description": "Coarse American salt. Less salty by the spoon than table salt.",
+      "aisle": "Salt and pepper",
+      "keeps": true,
+      "shops": [
+        "Waitrose",
+        "Ocado"
+      ],
+      "swaps": [
+        {
+          "name": "Sea salt flakes",
+          "how": "Use the same amount for flakes, or half as much fine salt.",
+          "effect": "Works the same.",
+          "uses": [
+            {
+              "name": "sea salt flakes",
+              "factor": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "graham crackers",
+      "aliases": [
+        "graham cracker crumbs",
+        "grahams"
+      ],
+      "description": "American wholemeal biscuits, for cheesecake bases.",
+      "aisle": "World foods, American",
+      "keeps": true,
+      "shops": [
+        "Tesco",
+        "Ocado"
+      ],
+      "swaps": [
+        {
+          "name": "Digestive biscuits",
+          "how": "Use the same weight.",
+          "effect": "Very close.",
+          "uses": [
+            {
+              "name": "digestive biscuits",
+              "factor": 1
+            }
+          ],
+          "allergen": "Digestives contain wheat and may contain milk. Check the label."
+        }
+      ]
+    },
+    {
+      "name": "nutritional yeast",
+      "aliases": [
+        "nooch",
+        "yeast flakes",
+        "savoury yeast flakes"
+      ],
+      "description": "Golden flakes of dried yeast. Cheesy and savoury, used in vegan cooking.",
+      "aisle": "Free from or health foods",
+      "keeps": true,
+      "shops": [
+        "Tesco",
+        "Sainsbury’s",
+        "Waitrose",
+        "Asda"
+      ],
+      "swaps": [
+        {
+          "name": "Parmesan",
+          "how": "Use the same amount, grated.",
+          "effect": "Close in taste. Not vegan.",
+          "uses": [
+            {
+              "name": "Parmesan",
+              "factor": 1
+            }
+          ],
+          "allergen": "Parmesan contains milk."
+        },
+        {
+          "name": "White miso",
+          "how": "For each tablespoon, use 1 tsp white miso.",
+          "effect": "Savoury, without the cheesy note.",
+          "uses": [
+            "white miso"
+          ],
+          "allergen": "Miso contains soya. Check the label."
+        }
+      ]
+    },
+    {
+      "name": "liquid smoke",
+      "aliases": [
+        "smoke flavouring",
+        "hickory liquid smoke"
+      ],
+      "description": "Concentrated smoke flavouring. A few drops are enough.",
+      "aisle": "Sauces or world foods",
+      "keeps": true,
+      "shops": [
+        "Tesco",
+        "Ocado"
+      ],
+      "swaps": [
+        {
+          "name": "Smoked paprika",
+          "how": "For each ½ tsp, use 1 tsp smoked paprika.",
+          "effect": "Smoky, but adds colour and a little heat.",
+          "uses": [
+            "smoked paprika"
+          ]
+        },
+        {
+          "name": "Chipotle chillies in adobo",
+          "how": "For each ½ tsp, use 1 tsp of the adobo sauce.",
+          "effect": "Smoky and hot.",
+          "uses": [
+            "chipotle chillies in adobo"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "MSG",
+      "aliases": [
+        "monosodium glutamate",
+        "msg seasoning",
+        "aji-no-moto"
+      ],
+      "description": "Seasoning that makes food taste more savoury.",
+      "aisle": "World foods",
+      "keeps": true,
+      "shops": [
+        "Tesco",
+        "Sainsbury’s",
+        "Asda"
+      ],
+      "swaps": [
+        {
+          "name": "Soy sauce",
+          "how": "For each ½ tsp, use 1 tsp soy sauce, and less salt.",
+          "effect": "Savoury, adds a little colour.",
+          "uses": [
+            "soy sauce"
+          ],
+          "allergen": "Soy sauce contains soya and usually wheat. Check the label."
+        },
+        {
+          "name": "Parmesan rind",
+          "how": "Simmer a rind in soups and stews.",
+          "effect": "Rounder and cheesy.",
+          "uses": [
+            "Parmesan"
+          ],
+          "allergen": "Parmesan contains milk."
+        }
+      ]
+    },
+    {
+      "name": "tempeh",
+      "aliases": [
+        "tempe"
+      ],
+      "description": "Firm cake of fermented soya beans. Nutty and chewy.",
+      "aisle": "Chilled, meat-free",
+      "keeps": false,
+      "shops": [
+        "Tesco",
+        "Sainsbury’s",
+        "Waitrose"
+      ],
+      "swaps": [
+        {
+          "name": "Extra firm tofu",
+          "how": "Use the same weight, pressed and fried hard.",
+          "effect": "Softer and milder.",
+          "uses": [
+            {
+              "name": "extra firm tofu",
+              "factor": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "laksa paste",
+      "aliases": [
+        "laksa spice paste",
+        "malaysian laksa paste"
+      ],
+      "description": "Malaysian spice paste for laksa soup, with chilli, lemongrass and shrimp.",
+      "aisle": "World foods",
+      "keeps": true,
+      "shops": [
+        "Tesco",
+        "Sainsbury’s",
+        "Waitrose"
+      ],
+      "swaps": [
+        {
+          "name": "Thai red curry paste and shrimp paste",
+          "how": "Use the same amount of curry paste, with a little shrimp paste or fish sauce.",
+          "effect": "Close, a little less rich.",
+          "uses": [
+            {
+              "name": "Thai red curry paste",
+              "factor": 1
+            },
+            "fish sauce"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "black sesame seeds",
+      "aliases": [
+        "black sesame"
+      ],
+      "description": "Sesame seeds with their black hulls. Slightly bitter and very nutty.",
+      "aisle": "World foods or home baking",
+      "keeps": true,
+      "shops": [
+        "Tesco",
+        "Sainsbury’s",
+        "Waitrose"
+      ],
+      "swaps": [
+        {
+          "name": "Toasted white sesame seeds",
+          "how": "Use the same amount, well toasted.",
+          "effect": "Same taste, different look.",
+          "uses": [
+            {
+              "name": "sesame seeds",
+              "factor": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Thai red curry paste",
+      "aliases": [
+        "red curry paste",
+        "thai curry paste"
+      ],
+      "description": "Thai paste of red chilli, lemongrass, galangal and shrimp paste.",
+      "aisle": "World foods",
+      "keeps": true,
+      "shops": [
+        "Tesco",
+        "Sainsbury’s",
+        "Waitrose",
+        "Asda",
+        "Morrisons",
+        "Aldi",
+        "Lidl"
+      ],
+      "swaps": [
+        {
+          "name": "Harissa, ginger and lime",
+          "how": "For each tablespoon, mix 2 tsp harissa, 1 tsp grated ginger and a little lime zest.",
+          "effect": "Hot and bright, not Thai.",
+          "uses": [
+            "rose harissa",
+            "fresh ginger",
+            "limes"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "sriracha",
+      "aliases": [
+        "sriracha sauce",
+        "sriracha chilli sauce"
+      ],
+      "description": "Garlicky Thai-style chilli sauce.",
+      "aisle": "Sauces or world foods",
+      "keeps": true,
+      "shops": [
+        "Tesco",
+        "Sainsbury’s",
+        "Waitrose",
+        "Asda",
+        "Morrisons",
+        "Aldi",
+        "Lidl"
+      ],
+      "swaps": [
+        {
+          "name": "Chilli sauce and garlic",
+          "how": "Use the same amount of any hot chilli sauce, with a little crushed garlic.",
+          "effect": "Close.",
+          "uses": [
+            {
+              "name": "chilli sauce",
+              "factor": 1
+            },
+            "garlic"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "fish sauce",
+      "aliases": [
+        "nam pla",
+        "nuoc mam",
+        "thai fish sauce"
+      ],
+      "description": "Salty, pungent sauce of fermented anchovies. Essential in Thai and Vietnamese cooking.",
+      "aisle": "World foods",
+      "keeps": true,
+      "shops": [
+        "Tesco",
+        "Sainsbury’s",
+        "Waitrose",
+        "Asda",
+        "Morrisons"
+      ],
+      "swaps": [
+        {
+          "name": "Soy sauce and lime",
+          "how": "Use the same amount of soy sauce, with a squeeze of lime.",
+          "effect": "Less funky, and not fishy.",
+          "uses": [
+            {
+              "name": "soy sauce",
+              "factor": 1
+            },
+            "limes"
+          ],
+          "allergen": "Soy sauce contains soya and usually wheat. Check the label."
+        }
+      ]
+    },
+    {
+      "name": "tahini",
+      "aliases": [
+        "tahina",
+        "sesame paste",
+        "tahini paste"
+      ],
+      "description": "Paste of ground sesame seeds. Nutty and slightly bitter.",
+      "aisle": "World foods or spreads",
+      "keeps": true,
+      "shops": [
+        "Tesco",
+        "Sainsbury’s",
+        "Waitrose",
+        "Asda",
+        "Morrisons",
+        "Lidl"
+      ],
+      "swaps": [
+        {
+          "name": "Smooth peanut butter and sesame oil",
+          "how": "For each tablespoon, use 1 tbsp peanut butter and a few drops of sesame oil.",
+          "effect": "Sweeter and thicker.",
+          "uses": [
+            {
+              "name": "peanut butter",
+              "factor": 1
+            },
+            "sesame oil"
+          ],
+          "allergen": "Peanut butter contains peanuts."
+        },
+        {
+          "name": "Cashew butter",
+          "how": "Use the same amount.",
+          "effect": "Milder and creamier.",
+          "uses": [
+            {
+              "name": "cashew butter",
+              "factor": 1
+            }
+          ],
+          "allergen": "Cashews are tree nuts."
+        }
+      ]
+    },
+    {
+      "name": "bird’s eye chillies",
+      "aliases": [
+        "birds eye chillies",
+        "bird's eye chillies",
+        "thai chillies",
+        "thai chilies"
+      ],
+      "description": "Small, thin, very hot chillies.",
+      "aisle": "Fresh, chillies",
+      "keeps": false,
+      "shops": [
+        "Tesco",
+        "Sainsbury’s",
+        "Waitrose",
+        "Asda",
+        "Morrisons"
+      ],
+      "swaps": [
+        {
+          "name": "Chilli flakes",
+          "how": "For each chilli, use ¼ tsp chilli flakes.",
+          "effect": "Hot, without the fresh taste.",
+          "uses": [
+            "chilli flakes"
+          ]
+        }
+      ]
+    }
+  ]
+}

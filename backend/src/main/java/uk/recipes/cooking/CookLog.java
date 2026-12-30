@@ -11,6 +11,7 @@ import org.springframework.stereotype.Component;
 
 import uk.recipes.cooking.CookApi.CookView;
 import uk.recipes.cooking.CookApi.NextTimeNote;
+import uk.recipes.cooking.CookApi.UsedSwap;
 import uk.recipes.photo.PhotoView;
 
 /**
@@ -65,8 +66,23 @@ public class CookLog {
 				list.add(new PhotoView(row.photoId(), row.width(), row.height()));
 			}
 		}
+		Map<UUID, List<UsedSwap>> swaps = new LinkedHashMap<>();
+		jdbc.sql("""
+				select cs.cook_event_id, s.id, s.name, g.name as instead_of, v.worked from cook_swap cs
+				join cook_event c on c.id = cs.cook_event_id
+				join substitution s on s.id = cs.substitution_id
+				join ingredient g on g.id = cs.ingredient_id
+				left join substitution_verdict v on v.substitution_id = s.id and v.household_id = c.household_id
+				where c.recipe_id = :recipe order by g.name
+				""").param("recipe", recipeId)
+			.query(rs -> {
+				swaps.computeIfAbsent(rs.getObject("cook_event_id", UUID.class), k -> new ArrayList<>())
+					.add(new UsedSwap(rs.getObject("id", UUID.class), rs.getString("name"), rs.getString("instead_of"),
+							(Boolean) rs.getObject("worked")));
+			});
 		return cooks.values().stream()
-			.map(c -> new CookView(c.id(), c.cookedOn(), c.servings(), c.makeAgain(), c.note(), List.copyOf(photos.get(c.id()))))
+			.map(c -> new CookView(c.id(), c.cookedOn(), c.servings(), c.makeAgain(), c.note(), List.copyOf(photos.get(c.id())),
+					List.copyOf(swaps.getOrDefault(c.id(), List.of()))))
 			.toList();
 	}
 

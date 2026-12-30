@@ -14,18 +14,6 @@
   margin: 4px 0 0;
 }
 
-/* "Add something else", "Add to cupboard" and "Add another shop": a box and its button. */
-.inline-form {
-  display: flex;
-  gap: 8px;
-}
-
-.inline-form .input {
-  flex: 1;
-  width: auto;
-  min-width: 0;
-}
-
 /* Phone: one column. Wider: groups flow into two. */
 .list-groups {
   columns: 1;
@@ -174,5 +162,49 @@
 @media (min-width: 700px) {
   .list-groups {
     columns: 2;
+  }
+}
+
+/* "Shopping at": one row that scrolls sideways on a phone, and wraps above that. */
+.shopping-at {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.shopping-at-label {
+  flex: none;
+  font-weight: 600;
+}
+
+.shopping-at-shop {
+  flex: none;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1.5px solid var(--input-line);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.shopping-at-shop[aria-pressed='true'] {
+  border-color: var(--damson);
+  background: var(--damson);
+  color: #ffffff;
+}
+
+.where-skip {
+  padding-left: 0;
+}
+
+@media (min-width: 700px) {
+  .shopping-at {
+    flex-wrap: wrap;
   }
 }

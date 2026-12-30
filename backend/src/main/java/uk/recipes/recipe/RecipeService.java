@@ -25,6 +25,9 @@ import uk.recipes.ingredient.IngredientCatalogue;
 import uk.recipes.ingredient.IngredientLineParser;
 import uk.recipes.ingredient.ParsedLine;
 import uk.recipes.recipe.RecipeApi.IngredientLine;
+import uk.recipes.recipe.RecipeApi.LineSwap;
+import uk.recipes.shopping.ShopLearning;
+import uk.recipes.shopping.ShopScores;
 import uk.recipes.recipe.RecipeApi.RecipeRequest;
 import uk.recipes.recipe.RecipeApi.RecipeView;
 import uk.recipes.web.ProblemException;
@@ -44,10 +47,12 @@ public class RecipeService {
 	private final IngredientCatalogue catalogue;
 	private final CookLog cookLog;
 	private final JdbcClient jdbc;
+	private final ShopLearning learning;
 	private final Clock clock;
 
 	RecipeService(RecipeRepository recipes, TagRepository tags, IngredientLineParser parser,
-			IngredientCatalogue catalogue, CookLog cookLog, JdbcClient jdbc, Clock clock) {
+			IngredientCatalogue catalogue, CookLog cookLog, JdbcClient jdbc, ShopLearning learning, Clock clock) {
+		this.learning = learning;
 		this.recipes = recipes;
 		this.tags = tags;
 		this.parser = parser;
@@ -200,12 +205,38 @@ public class RecipeService {
 	private RecipeView view(Recipe recipe) {
 		Set<UUID> cupboard = new LinkedHashSet<>(jdbc.sql("select ingredient_id from cupboard_item where household_id = :household")
 			.param("household", recipe.getHouseholdId()).query(UUID.class).list());
+		UUID household = recipe.getHouseholdId();
+		Map<UUID, ShopScores.Suggestion> shops = learning.suggestAll(household,
+				recipe.getIngredients().stream().map(RecipeIngredient::getIngredientId).toList());
+		Set<UUID> guided = new java.util.HashSet<>(jdbc.sql("""
+				select d.ingredient_id from ingredient_guide d join recipe_ingredient ri on ri.ingredient_id = d.ingredient_id
+				where ri.recipe_id = :recipe
+				""").param("recipe", recipe.getId()).query(UUID.class).list());
+		record Active(UUID ingredientId, UUID substitutionId, String name, boolean allInCupboard) {
+		}
+		Map<UUID, Active> swaps = new java.util.HashMap<>();
+		jdbc.sql("""
+				select a.ingredient_id, s.id, s.name,
+				  not exists (select 1 from substitution_part p where p.substitution_id = s.id
+				    and not exists (select 1 from cupboard_item c where c.household_id = :household and c.ingredient_id = p.ingredient_id))
+				    as all_in
+				from active_swap a join substitution s on s.id = a.substitution_id where a.recipe_id = :recipe
+				""").param("recipe", recipe.getId()).param("household", household)
+			.query((rs, n) -> new Active(rs.getObject(1, UUID.class), rs.getObject(2, UUID.class), rs.getString(3), rs.getBoolean(4)))
+			.list().forEach(a -> swaps.put(a.ingredientId(), a));
 		List<IngredientLine> lines = recipe.getIngredients().stream()
-			.map(i -> new IngredientLine(i.getId(), i.getSection(), i.getRawText(), i.getName(),
+			.map(i -> {
+				UUID ingredient = i.isNeedsCheck() ? null : i.getIngredientId();
+				Active swap = ingredient == null ? null : swaps.get(ingredient);
+				ShopScores.Suggestion shop = ingredient == null ? null : shops.get(ingredient);
+				boolean inCupboard = swap != null ? swap.allInCupboard() : ingredient != null && cupboard.contains(ingredient);
+				return new IngredientLine(i.getId(), i.getSection(), i.getRawText(), i.getName(),
 					i.getQuantity() == null ? null : i.getQuantity().doubleValue(),
 					i.getQuantityMax() == null ? null : i.getQuantityMax().doubleValue(), i.getUnit(),
-					i.getPreparation(), i.isOptional(), i.isNeedsCheck(),
-					i.getIngredientId() != null && cupboard.contains(i.getIngredientId())))
+					i.getPreparation(), i.isOptional(), i.isNeedsCheck(), inCupboard, ingredient,
+					shop == null ? null : shop.shopName(), ingredient != null && guided.contains(ingredient),
+					swap == null ? null : new LineSwap(swap.substitutionId(), swap.name()));
+			})
 			.toList();
 		int toBuy = (int) lines.stream().filter(l -> !l.optional() && (l.needsCheck() || !l.inCupboard())).count();
 		boolean onList = jdbc.sql("""

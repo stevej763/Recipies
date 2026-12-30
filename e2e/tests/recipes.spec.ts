@@ -31,8 +31,9 @@ async function addTraybake(page: Page) {
   await expect(page.getByRole('heading', { level: 1, name: 'Gochujang chicken traybake' })).toBeVisible();
 }
 
+/** Each line's own text, without the shop or “Find it” at the end of the row. */
 const ingredientRows = (page: Page) =>
-  page.getByRole('region', { name: 'Ingredients' }).getByRole('listitem');
+  page.getByRole('region', { name: 'Ingredients' }).getByRole('listitem').locator('.ingredient-text');
 
 test('a recipe made from pasted lines keeps the one it can’t read, and scales', async ({ page }) => {
   await addTraybake(page);

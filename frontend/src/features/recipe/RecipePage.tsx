@@ -6,6 +6,7 @@ import { ApiError } from '../../api/client';
 import plate from '../../assets/plain-plate.svg';
 import { useToast } from '../../components/toast';
 import { logCook, makeAgainLabel, photoUrl, type Cook } from '../cooking/api';
+import { HelpPanel } from '../ingredient/HelpPanel';
 import { useAddToList } from '../shopping/AddToList';
 import { plural } from '../shopping/api';
 import { formatAmount } from './amounts';
@@ -141,7 +142,7 @@ function RecipeView({ recipe }: { recipe: Recipe }) {
                 {group.section && <h3 className="ingredient-section">{group.section}</h3>}
                 <ul className="ingredient-list">
                   {group.lines.map((line) => (
-                    <Ingredient key={line.id} line={line} factor={factor} />
+                    <Ingredient key={line.id} line={line} factor={factor} recipe={recipe} />
                   ))}
                 </ul>
               </div>
@@ -271,7 +272,12 @@ function CookEntry({ recipeId, cook }: { recipeId: string; cook: Cook }) {
   );
 }
 
-function Ingredient({ line, factor }: { line: IngredientLine; factor: number }) {
+/**
+ * After the name: “In cupboard”; “Find or swap” in label-pink when the guide covers it; otherwise the usual
+ * shop, or “Find it”, as a link to the same help panel. A swap for this cook shows in place of the ingredient.
+ */
+function Ingredient({ line, factor, recipe }: { line: IngredientLine; factor: number; recipe: Recipe }) {
+  const [helping, setHelping] = useState(false);
   if (line.needsCheck || !line.name) {
     // Couldn't be read, so it shows as typed and can't be scaled.
     return (
@@ -285,6 +291,31 @@ function Ingredient({ line, factor }: { line: IngredientLine; factor: number }) 
     );
   }
   const amount = formatAmount(line, factor);
+  const panel = helping && line.ingredientId && (
+    <HelpPanel
+      ingredientId={line.ingredientId}
+      name={line.name}
+      recipe={{ id: recipe.id, title: recipe.title }}
+      onClose={() => setHelping(false)}
+    />
+  );
+  const open = () => setHelping(true);
+
+  if (line.swap) {
+    return (
+      <li className="ingredient">
+        <span className="ingredient-text">
+          {line.swap.name}
+          <span className="ingredient-sub">Instead of {line.name}, this time</span>
+        </span>
+        <button type="button" className="find-button" onClick={open} aria-label={`Change the swap for ${line.name}`}>
+          Change
+        </button>
+        {panel}
+      </li>
+    );
+  }
+  const hard = line.inGuide && !line.inCupboard;
   return (
     <li className="ingredient">
       <span className="ingredient-text">
@@ -296,8 +327,22 @@ function Ingredient({ line, factor }: { line: IngredientLine; factor: number }) 
         {line.name}
         {line.preparation && `, ${line.preparation}`}
         {line.optional && <span className="ingredient-sub">Optional</span>}
+        {hard && line.shopName && <span className="ingredient-sub">You bought it at {line.shopName}</span>}
       </span>
-      {line.inCupboard && <span className="ingredient-status">In cupboard</span>}
+      {line.inCupboard ? (
+        <span className="ingredient-status">In cupboard</span>
+      ) : hard ? (
+        <button type="button" className="find-button" onClick={open}>
+          Find or swap
+        </button>
+      ) : (
+        line.ingredientId && (
+          <button type="button" className="link-button ingredient-shop" onClick={open} aria-label={`Help me find ${line.name}`}>
+            {line.shopName ?? 'Find it'}
+          </button>
+        )
+      )}
+      {panel}
     </li>
   );
 }

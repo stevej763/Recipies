@@ -9,6 +9,7 @@ const line = (text: string, section?: string): IngredientLine => ({
   optional: false,
   needsCheck: false,
   inCupboard: false,
+  inGuide: false,
 });
 
 describe('recipe text', () => {

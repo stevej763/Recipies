@@ -244,14 +244,14 @@ class ShoppingApiTests {
 
 	@Test
 	void itemsTypedByHandJoinTheirIngredientsRow() {
-		String curry = recipe("Chickpea curry", 4, "1 lemon");
+		String curry = recipe("Chickpea curry", 4, "1 pomelo");
 		add(curry);
-		JsonNode list = cook.post("/api/list/items", json(Map.of("text", "2 lemons"))).json();
+		JsonNode list = cook.post("/api/list/items", json(Map.of("text", "2 pomelos"))).json();
 		assertThat(list.get("items")).hasSize(1);
-		assertThat(amounts(item(list, "lemon"))).containsExactly("3");
+		assertThat(amounts(item(list, "pomelo"))).containsExactly("3");
 
 		JsonNode more = cook.post("/api/list/items", json(Map.of("text", "Kitchen roll"))).json();
-		assertThat(names(more)).containsExactly("lemon", "Kitchen roll");
+		assertThat(names(more)).containsExactly("pomelo", "Kitchen roll");
 		assertThat(item(more, "kitchen roll").get("amounts")).isEmpty();
 		assertThat(item(more, "kitchen roll").get("forRecipes")).isEmpty();
 
@@ -338,14 +338,14 @@ class ShoppingApiTests {
 
 	@Test
 	void anItemCanBeToldToKeep() {
-		JsonNode list = cook.post("/api/list/items", json(Map.of("text", "gochujang"))).json();
-		JsonNode gochujang = item(list, "gochujang");
-		assertThat(gochujang.get("keeps").asBoolean()).isFalse();
-		list = patch(gochujang, Map.of("keeps", true, "checked", true)).json();
-		assertThat(item(list, "gochujang").get("keeps").asBoolean()).isTrue();
+		JsonNode list = cook.post("/api/list/items", json(Map.of("text", "sourdough loaf"))).json();
+		JsonNode loaf = item(list, "sourdough loaf");
+		assertThat(loaf.get("keeps").asBoolean()).isFalse();
+		list = patch(loaf, Map.of("keeps", true, "checked", true)).json();
+		assertThat(item(list, "sourdough loaf").get("keeps").asBoolean()).isTrue();
 
 		JsonNode result = cook.post("/api/list/finish", null).json();
-		assertThat(result.get("toCupboard").get(0).asString()).isEqualTo("gochujang");
+		assertThat(result.get("toCupboard").get(0).asString()).isEqualTo("sourdough loaf");
 		assertThat(result.get("list").get("items")).isEmpty();
 	}
 

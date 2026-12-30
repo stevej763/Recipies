@@ -6,7 +6,7 @@ import { renderApp } from '../../test/render';
 import type { Recipe } from '../recipe/api';
 import type { Cook } from './api';
 
-const cook = (id: string, cookedOn: string, extra: Partial<Cook> = {}): Cook => ({ id, cookedOn, photos: [], ...extra });
+const cook = (id: string, cookedOn: string, extra: Partial<Cook> = {}): Cook => ({ id, cookedOn, photos: [], swaps: [], ...extra });
 
 const recipe = (extra: Partial<Recipe> = {}): Recipe => ({
   id: 'traybake',

@@ -52,6 +52,12 @@ class CookService {
 			.param("cookedOn", cookedOn).param("servings", input == null ? null : input.servings())
 			.param("now", java.sql.Timestamp.from(clock.instant()))
 			.update();
+		// "Use this instead" was for this cook. It ends now, and the cook remembers it for "Did it work?".
+		jdbc.sql("""
+				insert into cook_swap (cook_event_id, ingredient_id, substitution_id)
+				select :cook, ingredient_id, substitution_id from active_swap where recipe_id = :recipe
+				""").param("cook", id).param("recipe", recipeId).update();
+		jdbc.sql("delete from active_swap where recipe_id = :recipe").param("recipe", recipeId).update();
 		return find(householdId, id);
 	}
 

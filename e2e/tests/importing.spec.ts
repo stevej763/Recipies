@@ -47,7 +47,7 @@ test('pasted text is sorted into a draft, checked and saved', async ({ page }) =
 
   await expect(page.getByRole('heading', { level: 1, name: 'Leek and potato soup' })).toBeVisible();
   await expect(page.getByRole('status').filter({ hasText: 'Recipe saved.' })).toBeVisible();
-  await expect(page.getByRole('region', { name: 'Ingredients' }).getByRole('listitem')).toHaveText([
+  await expect(page.getByRole('region', { name: 'Ingredients' }).getByRole('listitem').locator('.ingredient-text')).toHaveText([
     '2 leeks, sliced',
     '500g potatoes, diced',
     '1 litre stock',

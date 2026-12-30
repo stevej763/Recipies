@@ -19,8 +19,10 @@ const item = (name: string, extra: Partial<Item> = {}): Item => ({
   amounts: [],
   forRecipes: [],
   checked: false,
+  recorded: false,
   keeps: false,
   version: 0,
+  tryAt: [],
   ...extra,
 });
 
@@ -48,8 +50,8 @@ const recipe = (extra: Partial<Recipe> = {}): Recipe => ({
   version: 1,
   tags: [],
   ingredients: [
-    { id: 'l1', text: '8 chicken thighs', name: 'chicken thighs', quantity: 8, optional: false, needsCheck: false, inCupboard: false },
-    { id: 'l2', text: '2 tbsp soy sauce', name: 'soy sauce', quantity: 2, unit: 'tbsp', optional: false, needsCheck: false, inCupboard: true },
+    { id: 'l1', text: '8 chicken thighs', name: 'chicken thighs', quantity: 8, optional: false, needsCheck: false, inCupboard: false, inGuide: false },
+    { id: 'l2', text: '2 tbsp soy sauce', name: 'soy sauce', quantity: 2, unit: 'tbsp', optional: false, needsCheck: false, inCupboard: true, inGuide: false },
   ],
   steps: [],
   timesMade: 0,
@@ -99,7 +101,7 @@ describe('Shopping list', () => {
       'GET /api/list': () => ({ status: 200, body: current }),
       'GET /api/shops': { status: 200, body: shops },
       'PATCH /api/list/items/chickpeas': () => {
-        current = list(current.items.map((i) => (i.id === 'chickpeas' ? { ...i, checked: true, version: 1 } : i)), current.batches);
+        current = list(current.items.map((i) => (i.id === 'chickpeas' ? { ...i, checked: true, recorded: true, version: 1 } : i)), current.batches);
         return { status: 200, body: current };
       },
       'POST /api/list/finish': () => {
@@ -138,7 +140,8 @@ describe('Shopping list', () => {
     expect(screen.getByText('Where will you get it?')).toBeInTheDocument();
     await userEvent.click(screen.getByRole('checkbox', { name: 'Put in the cupboard after Finish shop' }));
     expect(calls.at(-1)?.body).toEqual({ version: 0, keeps: true });
-    await userEvent.click(screen.getByRole('button', { name: 'Lidl' }));
+    const panel = document.querySelector<HTMLElement>('.list-row-panel')!;
+    await userEvent.click(within(panel).getByRole('button', { name: 'Lidl' }));
     expect(calls.at(-1)?.body).toEqual({ version: 0, shopId: 'lidl' });
     expect(await screen.findByText('Moved to Lidl. Tick it off there and it’ll stay under Lidl.')).toBeInTheDocument();
 

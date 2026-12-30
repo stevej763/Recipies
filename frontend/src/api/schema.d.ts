@@ -170,6 +170,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/ingredients": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Find ingredients by name or other name
+         * @description Up to 10, best match first.
+         */
+        get: operations["search"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/ingredients/parse": {
         parameters: {
             query?: never;
@@ -181,6 +201,67 @@ export interface paths {
         put?: never;
         post: operations["parse"];
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/ingredients/{id}/help": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The ingredient help panel
+         * @description With recipeId, says which swap that recipe's next cook uses.
+         */
+        get: operations["help"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/ingredients/{id}/merge": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Same as another ingredient
+         * @description This one goes, and its recipes, list items, purchases and cupboard move to keepId. Only your own ingredients can go.
+         */
+        post: operations["merge"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/ingredients/{id}/shop-pin": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Always put an ingredient under this shop
+         * @description Moves it on the list now too.
+         */
+        put: operations["pin"];
+        post?: never;
+        /** Go back to the shop learned from purchases */
+        delete: operations["unpin"];
         options?: never;
         head?: never;
         patch?: never;
@@ -448,6 +529,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/recipes/{id}/swaps/{ingredientId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Use this instead
+         * @description For the next cook of this recipe, and on the list now. The recipe itself is unchanged. Ends when that cook is logged.
+         */
+        put: operations["useSwap"];
+        post?: never;
+        /** Go back to the recipe's own ingredient */
+        delete: operations["endSwap"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/shops": {
         parameters: {
             query?: never;
@@ -483,6 +585,26 @@ export interface paths {
         options?: never;
         head?: never;
         patch: operations["moveShop"];
+        trace?: never;
+    };
+    "/api/substitutions/{id}/verdict": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Mark a swap as worked, or not
+         * @description Swaps that didn't work are hidden.
+         */
+        put: operations["verdict"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
 }
@@ -538,6 +660,16 @@ export interface components {
             servings?: number;
             title: string;
         };
+        /** @description You bought it here */
+        BoughtView: {
+            /** Format: date */
+            lastOn: string;
+            /** Format: uuid */
+            shopId: string;
+            shopName: string;
+            /** Format: int32 */
+            times: number;
+        };
         ChangePasswordRequest: {
             currentPassword: string;
             newPassword: string;
@@ -573,6 +705,8 @@ export interface components {
             photos: components["schemas"]["PhotoView"][];
             /** Format: int32 */
             servings?: number;
+            /** @description Swaps used this time, to say afterwards whether they worked */
+            swaps: components["schemas"]["UsedSwap"][];
         };
         CoverRequest: {
             /** Format: uuid */
@@ -608,12 +742,42 @@ export interface components {
             steps: string[];
             title?: string;
         };
+        FinishRequest: {
+            /** @description “Where did you get these?”: a shop for ticked items that had none */
+            shops?: components["schemas"]["ItemShop"][];
+        };
         FinishResult: {
             /** Format: int32 */
             cleared: number;
             list: components["schemas"]["ListView"];
             /** @description Names put in the cupboard */
             toCupboard: string[];
+        };
+        HelpView: {
+            /** @description The likely aisle, from the guide */
+            aisle?: string;
+            /** @description Most recent first */
+            bought: components["schemas"]["BoughtView"][];
+            /** @description Built in, so it can't be merged into another */
+            builtIn: boolean;
+            /** @description What it is, from the guide */
+            description?: string;
+            inCupboard: boolean;
+            /** @description The built-in guide covers it */
+            inGuide: boolean;
+            /** Format: uuid */
+            ingredientId: string;
+            links: components["schemas"]["LinkView"][];
+            name: string;
+            /**
+             * Format: date
+             * @description When a person last checked the guide entry. Empty for a draft
+             */
+            reviewedOn?: string;
+            stocked: components["schemas"]["StockedView"][];
+            suggestion?: components["schemas"]["SuggestionView"];
+            /** @description Ranked: worked, in the cupboard, built in, AI */
+            swaps: components["schemas"]["SwapView"][];
         };
         ImportView: {
             /** Format: date-time */
@@ -631,7 +795,15 @@ export interface components {
         IngredientLine: {
             /** Format: uuid */
             id: string;
+            /** @description With a swap: everything the swap uses is in the cupboard */
             inCupboard: boolean;
+            /** @description The built-in guide covers it, so it shows “Find or swap” */
+            inGuide: boolean;
+            /**
+             * Format: uuid
+             * @description The ingredient it was read as, for ingredient help. Empty if it couldn't be read
+             */
+            ingredientId?: string;
             /** @description The ingredient as written in this line, e.g. "chicken thighs" */
             name?: string;
             /** @description The line couldn't be read; show it as typed and don't scale it */
@@ -644,17 +816,38 @@ export interface components {
             quantityMax?: number;
             /** @description The heading this line sits under, e.g. "For the sauce" */
             section?: string;
+            /** @description The shop the list would put it under: pinned, or learned from purchases */
+            shopName?: string;
+            /** @description The swap chosen for the next cook, if any */
+            swap?: components["schemas"]["LineSwap"];
             /** @description The line exactly as typed */
             text: string;
             unit?: string;
         };
+        IngredientMatch: {
+            builtIn: boolean;
+            /** Format: uuid */
+            id: string;
+            name: string;
+        };
+        ItemShop: {
+            /** Format: uuid */
+            itemId: string;
+            /** Format: uuid */
+            shopId: string;
+        };
         ItemUpdate: {
+            /**
+             * Format: uuid
+             * @description With checked: the shop being shopped at, where the purchase is recorded. Leave out to use the item's own shop
+             */
+            boughtAt?: string;
             checked?: boolean;
             /** @description Whether Finish shop puts this ingredient in the cupboard, from now on */
             keeps?: boolean;
             /**
              * Format: uuid
-             * @description Moves it under this shop. Doesn't pin it
+             * @description Moves it under this shop. Doesn't pin it. On a ticked item, it also moves the purchase
              */
             shopId?: string;
             /** Format: int64 */
@@ -673,11 +866,21 @@ export interface components {
             /** @description Finish shop puts it in the cupboard */
             keeps: boolean;
             name: string;
+            /** @description Ticked, and the shop it was bought at is known. Finish shop asks about ticks without one */
+            recorded: boolean;
             /** Format: uuid */
             shopId?: string;
             shopName?: string;
+            /** @description With no shop yet: up to two chains the guide says commonly stock it, yours first */
+            tryAt: string[];
             /** Format: int64 */
             version: number;
+        };
+        /** @description “Use this instead” for the next cook. The saved recipe is unchanged */
+        LineSwap: {
+            name: string;
+            /** Format: uuid */
+            substitutionId: string;
         };
         LineView: {
             name?: string;
@@ -697,6 +900,11 @@ export interface components {
         LinkRequest: {
             url: string;
         };
+        /** @description The shop's own search page for it, which shows live stock */
+        LinkView: {
+            shopName: string;
+            url: string;
+        };
         ListView: {
             /** @description Each time a recipe was added, oldest first */
             batches: components["schemas"]["BatchView"][];
@@ -706,6 +914,10 @@ export interface components {
         Me: {
             displayName?: string;
             email?: string;
+        };
+        MergeRequest: {
+            /** Format: uuid */
+            keepId: string;
         };
         NextTimeNote: {
             /** Format: date */
@@ -726,10 +938,16 @@ export interface components {
             /** Format: int32 */
             width: number;
         };
+        PinRequest: {
+            /** Format: uuid */
+            shopId: string;
+        };
         PreviewLine: {
             /** @description Ticked: on the list for this batch, or added by one tap */
             chosen: boolean;
             inCupboard: boolean;
+            /** @description The swap chosen for this cook, such as “Chilli flakes, soy sauce and honey”. The list gets what it uses instead */
+            instead?: string;
             /** Format: uuid */
             lineId: string;
             name?: string;
@@ -876,8 +1094,59 @@ export interface components {
             email: string;
             password: string;
         };
+        /** @description Commonly stocked here, from the built-in guide. Never live stock */
+        StockedView: {
+            shopName: string;
+            where?: string;
+        };
+        /** @description The shop the list puts it under, and why, such as “Lidl, 3 of your last 4 times” */
+        SuggestionView: {
+            pinned: boolean;
+            reason: string;
+            /** Format: uuid */
+            shopId: string;
+            shopName: string;
+        };
+        SwapRequest: {
+            /** Format: uuid */
+            substitutionId: string;
+        };
+        SwapView: {
+            /** @description Chosen for the next cook of the recipe asked about */
+            active: boolean;
+            /** @description A common allergen it may add. Never a promise that it is safe */
+            allergen?: string;
+            /** @description What changes, such as “less smoky” */
+            effect?: string;
+            /** @description The ratio, such as “Use half as much” */
+            how: string;
+            /** Format: uuid */
+            id: string;
+            /** @description Everything it uses is in the cupboard */
+            inCupboard: boolean;
+            name: string;
+            /** @description What it uses that isn't in the cupboard */
+            needs: string[];
+            /** @enum {string} */
+            origin: "built_in" | "ai" | "user";
+            /** @description Marked as worked. Swaps marked as not working aren't sent */
+            worked: boolean;
+        };
         TextRequest: {
             text: string;
+        };
+        UsedSwap: {
+            /** @description The recipe's own ingredient it replaced */
+            insteadOf: string;
+            name: string;
+            /** Format: uuid */
+            substitutionId: string;
+            /** @description True if marked as worked, false if not, empty if not said */
+            worked?: boolean;
+        };
+        VerdictRequest: {
+            /** @description True: it worked. False: it didn't, and it is hidden. Empty: forget */
+            worked?: boolean;
         };
     };
     responses: never;
@@ -1221,6 +1490,28 @@ export interface operations {
             };
         };
     };
+    search: {
+        parameters: {
+            query?: {
+                q?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["IngredientMatch"][];
+                };
+            };
+        };
+    };
     parse: {
         parameters: {
             query?: never;
@@ -1242,6 +1533,100 @@ export interface operations {
                 content: {
                     "*/*": components["schemas"]["ParseResponse"];
                 };
+            };
+        };
+    };
+    help: {
+        parameters: {
+            query?: {
+                recipeId?: string;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["HelpView"];
+                };
+            };
+        };
+    };
+    merge: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MergeRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["IngredientMatch"];
+                };
+            };
+        };
+    };
+    pin: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PinRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    unpin: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
@@ -1320,7 +1705,11 @@ export interface operations {
             path?: never;
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["FinishRequest"];
+            };
+        };
         responses: {
             /** @description OK */
             200: {
@@ -1729,6 +2118,52 @@ export interface operations {
             };
         };
     };
+    useSwap: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                ingredientId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SwapRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    endSwap: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                ingredientId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     shops: {
         parameters: {
             query?: never;
@@ -1818,6 +2253,30 @@ export interface operations {
                 content: {
                     "*/*": components["schemas"]["ShopView"][];
                 };
+            };
+        };
+    };
+    verdict: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VerdictRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

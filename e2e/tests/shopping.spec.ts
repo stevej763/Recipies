@@ -26,13 +26,17 @@ test('adds a recipe in one tap, shops for it and fills the cupboard', async ({ p
 
   // Move the spinach to Lidl, then tick the chickpeas and the spinach.
   await page.getByRole('button', { name: 'Set shop for spinach' }).click();
-  await page.getByRole('button', { name: 'Lidl', exact: true }).click();
+  await page.locator('.list-row-panel').getByRole('button', { name: 'Lidl', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Lidl' })).toBeVisible();
   await page.getByRole('checkbox', { name: /Chickpeas/ }).click();
   await page.getByRole('checkbox', { name: /Spinach/ }).click();
   await expect(page.getByText('1 thing left')).toBeVisible();
 
+  // The chickpeas had no shop, so Finish shop asks where they came from.
   await page.getByRole('button', { name: 'Finish shop' }).click();
+  const ask = page.getByRole('dialog', { name: 'Where did you get this?' });
+  await expect(ask.getByText('Chickpeas. They’ll be under that shop next time.')).toBeVisible();
+  await ask.getByRole('button', { name: 'Aldi' }).click();
   await expect(page.getByText('2 things cleared. Chickpeas added to your cupboard.')).toBeVisible();
   await expect(page.getByRole('checkbox', { name: /Coconut milk/ })).toBeVisible();
 

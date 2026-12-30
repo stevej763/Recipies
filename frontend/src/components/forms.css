@@ -126,3 +126,15 @@
   text-align: left;
   cursor: pointer;
 }
+
+/* "Add something else", "Add to cupboard" "Add another shop" and the help panel’s search: a box and its button. */
+.inline-form {
+  display: flex;
+  gap: 8px;
+}
+
+.inline-form .input {
+  flex: 1;
+  width: auto;
+  min-width: 0;
+}

@@ -5,6 +5,7 @@ import { ApiError } from '../../api/client';
 import { Icon } from '../../app/icons';
 import { Field, FormError, TextAreaField } from '../../components/forms';
 import { useToast } from '../../components/toast';
+import { setVerdict } from '../ingredient/api';
 import { useRecipe, type Recipe } from '../recipe/api';
 import { shortDate } from '../recipe/text';
 import {
@@ -129,6 +130,10 @@ function CookForm({ recipe, cook }: { recipe: Recipe; cook: Cook }) {
         </div>
       </div>
 
+      {cook.swaps.map((swap) => (
+        <SwapVerdict key={swap.substitutionId} swap={swap} />
+      ))}
+
       <TextAreaField
         label="Note for next time"
         rows={3}
@@ -158,6 +163,44 @@ function CookForm({ recipe, cook }: { recipe: Recipe; cook: Cook }) {
 
       <RemoveCook recipe={recipe} cook={cook} />
     </form>
+  );
+}
+
+/** Not drawn in the prototype: after a cook that used a swap, whether it worked. One that didn't is hidden. */
+function SwapVerdict({ swap }: { swap: Cook['swaps'][number] }) {
+  const queryClient = useQueryClient();
+  const toast = useToast();
+  const labelId = useId();
+  const [busy, setBusy] = useState(false);
+
+  async function answer(worked: boolean) {
+    setBusy(true);
+    try {
+      const next = swap.worked === worked ? null : worked;
+      await setVerdict(queryClient, swap.substitutionId, next);
+      if (next === true) toast('Noted. It’ll be the first swap we suggest.');
+      if (next === false) toast('Noted. We won’t suggest it again.');
+    } catch (error) {
+      toast(error instanceof Error ? error.message : 'Couldn’t save that. Try again.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div role="group" aria-labelledby={labelId} className="make-again">
+      <span id={labelId} className="field-label">
+        You used {swap.name.charAt(0).toLowerCase() + swap.name.slice(1)} instead of {swap.insteadOf}. Did it work?
+      </span>
+      <div className="make-again-choices">
+        <button type="button" className="make-again-choice" aria-pressed={swap.worked === true} disabled={busy} onClick={() => void answer(true)}>
+          It worked
+        </button>
+        <button type="button" className="make-again-choice" aria-pressed={swap.worked === false} disabled={busy} onClick={() => void answer(false)}>
+          It didn’t
+        </button>
+      </div>
+    </div>
   );
 }
 

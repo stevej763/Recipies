@@ -54,15 +54,29 @@ public class ShoppingListService {
 	private final IngredientCatalogue catalogue;
 	private final IngredientLineParser parser;
 	private final ShopService shops;
+	private final ShopLearning learning;
 	private final Clock clock;
 
 	ShoppingListService(JdbcClient jdbc, IngredientCatalogue catalogue, IngredientLineParser parser, ShopService shops,
-			Clock clock) {
+			ShopLearning learning, Clock clock) {
 		this.jdbc = jdbc;
 		this.catalogue = catalogue;
 		this.parser = parser;
 		this.shops = shops;
+		this.learning = learning;
 		this.clock = clock;
+	}
+
+	/** One thing a swap uses, such as the soy sauce in "chilli flakes, soy sauce and honey". */
+	private record Part(UUID ingredientId, BigDecimal factor) {
+	}
+
+	/** A recipe's "Use this instead" choices for its next cook, by the ingredient they replace. */
+	private record Swap(String name, List<Part> parts) {
+
+		boolean allIn(Set<UUID> cupboard) {
+			return parts.stream().allMatch(p -> cupboard.contains(p.ingredientId()));
+		}
 	}
 
 	private record RecipeHead(String title, Integer servings) {
@@ -107,13 +121,16 @@ public class ShoppingListService {
 				.param("batch", input.batchId()).query(UUID.class).list());
 		}
 		boolean onList = listId != null && hasBatch(listId, input.recipeId());
+		Map<UUID, Swap> swaps = swaps(input.recipeId());
 		List<PreviewLine> lines = new ArrayList<>();
 		for (Line line : lines(input.recipeId())) {
-			boolean inCupboard = line.ingredientId() != null && cupboard.contains(line.ingredientId());
+			Swap swap = swapFor(line, swaps);
+			boolean inCupboard = swap != null ? swap.allIn(cupboard)
+					: line.ingredientId() != null && cupboard.contains(line.ingredientId());
 			BigDecimal q = line.toBuy(factor);
-			boolean chosen = input.batchId() != null ? inBatch.contains(line.id()) : oneTap(line, cupboard);
+			boolean chosen = input.batchId() != null ? inBatch.contains(line.id()) : oneTap(line, cupboard, swaps);
 			lines.add(new PreviewLine(line.id(), line.text(), line.name(), q == null ? null : q.doubleValue(),
-					line.unit(), inCupboard, line.optional(), !line.readable(), chosen));
+					line.unit(), inCupboard, line.optional(), !line.readable(), chosen, swap == null ? null : swap.name()));
 		}
 		return new PreviewView(input.recipeId(), recipe.title(), input.servings() != null ? input.servings() : recipe.servings(),
 				onList, lines);
@@ -126,8 +143,9 @@ public class ShoppingListService {
 			throw new ProblemException(HttpStatus.CONFLICT, ALREADY_ON_LIST).with("alreadyOnList", true);
 		}
 		Set<UUID> cupboard = cupboard(householdId);
+		Map<UUID, Swap> swaps = swaps(input.recipeId());
 		List<Line> all = lines(input.recipeId());
-		List<Line> chosen = input.lineIds() == null ? all.stream().filter(l -> oneTap(l, cupboard)).toList()
+		List<Line> chosen = input.lineIds() == null ? all.stream().filter(l -> oneTap(l, cupboard, swaps)).toList()
 				: pick(all, input.lineIds());
 
 		Integer servings = input.servings() != null ? input.servings() : recipe.servings();
@@ -143,7 +161,14 @@ public class ShoppingListService {
 		Set<String> skipped = new LinkedHashSet<>();
 		if (input.lineIds() == null) {
 			for (Line line : all) {
-				if (!line.optional() && line.ingredientId() != null && cupboard.contains(line.ingredientId())) {
+				Swap swap = swapFor(line, swaps);
+				if (line.optional()) {
+					continue;
+				}
+				if (swap != null && swap.allIn(cupboard)) {
+					skipped.add(swap.name().toLowerCase(java.util.Locale.ROOT));
+				}
+				else if (swap == null && line.ingredientId() != null && cupboard.contains(line.ingredientId())) {
 					skipped.add(ingredientName(line.ingredientId()));
 				}
 			}
@@ -207,7 +232,7 @@ public class ShoppingListService {
 			}
 		}
 		UUID listId = activeList(householdId);
-		UUID itemId = item(listId, ingredientId, ingredientName(ingredientId));
+		UUID itemId = item(householdId, listId, ingredientId, ingredientName(ingredientId));
 		insertAmount(itemId, null, null, null, quantity, unit);
 		return view(householdId, listId);
 	}
@@ -217,6 +242,9 @@ public class ShoppingListService {
 		UUID ingredientId = itemIngredient(listId, itemId);
 		if (input.shopId() != null && !shops.usable(householdId, input.shopId())) {
 			throw ProblemException.field("shopId", "Choose one of your shops.");
+		}
+		if (input.boughtAt() != null && !shops.usable(householdId, input.boughtAt())) {
+			throw ProblemException.field("boughtAt", "Choose one of your shops.");
 		}
 		int changed = jdbc.sql("""
 				update shopping_item set version = version + 1,
@@ -230,6 +258,7 @@ public class ShoppingListService {
 		if (changed == 0) {
 			throw new ProblemException(HttpStatus.CONFLICT, STALE);
 		}
+		recordPurchase(householdId, itemId, ingredientId, input);
 		if (input.keeps() != null) {
 			if (ingredientId == null) {
 				throw ProblemException.field("keeps", "Only items the app recognises can go in the cupboard.");
@@ -242,6 +271,31 @@ public class ShoppingListService {
 		return view(householdId, listId);
 	}
 
+	/**
+	 * Ticking records a purchase at the shop being shopped at, or else the item's own shop; with neither, Finish
+	 * shop asks. Unticking removes it. Moving a ticked item moves its purchase: that corrects where it was bought.
+	 */
+	private void recordPurchase(UUID householdId, UUID itemId, UUID ingredientId, ItemUpdate input) {
+		if (ingredientId == null) {
+			return;
+		}
+		if (Boolean.FALSE.equals(input.checked())) {
+			learning.notBought(itemId);
+			return;
+		}
+		boolean checked = jdbc.sql("select checked_at is not null from shopping_item where id = :id").param("id", itemId)
+			.query(Boolean.class).single();
+		if (!checked || (input.checked() == null && input.shopId() == null)) {
+			return;
+		}
+		UUID shop = input.checked() != null && input.boughtAt() != null ? input.boughtAt()
+				: jdbc.sql("select shop_id from shopping_item where id = :id").param("id", itemId)
+					.query((rs, n) -> rs.getObject(1, UUID.class)).list().getFirst();
+		if (shop != null) {
+			learning.bought(householdId, itemId, ingredientId, shop);
+		}
+	}
+
 	ListView removeItem(UUID householdId, UUID itemId) {
 		UUID listId = existingList(householdId);
 		itemIngredient(listId, itemId);
@@ -250,11 +304,28 @@ public class ShoppingListService {
 		return view(householdId, listId);
 	}
 
-	/** Clears ticked items. Those that keep go into the cupboard. */
-	FinishResult finish(UUID householdId) {
+	/**
+	 * Clears ticked items. Those that keep go into the cupboard. Ticked items with no purchase, because they had
+	 * no shop, are recorded at the shop given for them: the answer to "Where did you get these?".
+	 */
+	FinishResult finish(UUID householdId, Map<UUID, UUID> shopsForItems) {
 		UUID listId = existingList(householdId);
 		if (listId == null) {
 			return new FinishResult(new ListView(List.of(), List.of()), 0, List.of());
+		}
+		for (Map.Entry<UUID, UUID> given : shopsForItems.entrySet()) {
+			if (given.getValue() == null) {
+				continue;
+			}
+			if (!shops.usable(householdId, given.getValue())) {
+				throw ProblemException.field("shops", "Choose one of your shops.");
+			}
+			UUID ingredientId = itemIngredient(listId, given.getKey());
+			boolean recorded = jdbc.sql("select exists (select 1 from purchase where shopping_item_id = :item)")
+				.param("item", given.getKey()).query(Boolean.class).single();
+			if (ingredientId != null && !recorded) {
+				learning.bought(householdId, given.getKey(), ingredientId, given.getValue());
+			}
 		}
 		List<String> toCupboard = jdbc.sql("""
 				insert into cupboard_item (household_id, ingredient_id)
@@ -271,37 +342,94 @@ public class ShoppingListService {
 
 	// --- list rows
 
+	/** A line with a swap for this cook puts what the swap uses on the list, leaving out what's in the cupboard. */
 	private int addLines(UUID householdId, UUID listId, UUID batchId, UUID recipeId, List<Line> lines, BigDecimal factor) {
+		Map<UUID, Swap> swaps = swaps(recipeId);
+		Set<UUID> cupboard = swaps.isEmpty() ? Set.of() : cupboard(householdId);
 		Set<UUID> touched = new LinkedHashSet<>();
 		for (Line line : lines) {
-			UUID itemId = line.readable() ? item(listId, line.ingredientId(), ingredientName(line.ingredientId()))
-					: newItem(listId, null, line.text());
+			Swap swap = swapFor(line, swaps);
+			if (swap != null) {
+				BigDecimal q = line.toBuy(factor);
+				for (Part part : swap.parts()) {
+					if (cupboard.contains(part.ingredientId())) {
+						continue;
+					}
+					UUID itemId = item(householdId, listId, part.ingredientId(), ingredientName(part.ingredientId()));
+					boolean scaled = q != null && part.factor() != null;
+					insertAmount(itemId, batchId, recipeId, line.id(),
+							scaled ? q.multiply(part.factor()).setScale(4, RoundingMode.HALF_UP) : null, scaled ? line.unit() : null);
+					touched.add(itemId);
+				}
+				continue;
+			}
+			UUID itemId = line.readable() ? item(householdId, listId, line.ingredientId(), ingredientName(line.ingredientId()))
+					: newItem(householdId, listId, null, line.text());
 			insertAmount(itemId, batchId, recipeId, line.id(), line.toBuy(factor), line.readable() ? line.unit() : null);
 			touched.add(itemId);
 		}
 		return touched.size();
 	}
 
+	/**
+	 * After "Use this instead", or going back, each batch of the recipe on the list takes the line out and puts it
+	 * back as one tap would, so the list matches. The recipe itself is unchanged.
+	 */
+	public void swapChanged(UUID householdId, UUID recipeId, UUID ingredientId) {
+		UUID listId = existingList(householdId);
+		if (listId == null) {
+			return;
+		}
+		List<UUID> batches = jdbc.sql("select id from shopping_batch where list_id = :list and recipe_id = :recipe")
+			.param("list", listId).param("recipe", recipeId).query(UUID.class).list();
+		if (batches.isEmpty()) {
+			return;
+		}
+		List<Line> affected = lines(recipeId).stream().filter(l -> ingredientId.equals(l.ingredientId())).toList();
+		Set<UUID> cupboard = cupboard(householdId);
+		Map<UUID, Swap> swaps = swaps(recipeId);
+		List<Line> wanted = affected.stream().filter(l -> oneTap(l, cupboard, swaps)).toList();
+		for (UUID batchId : batches) {
+			BigDecimal factor = jdbc.sql("select factor from shopping_batch where id = :batch").param("batch", batchId)
+				.query(BigDecimal.class).single();
+			for (Line line : affected) {
+				jdbc.sql("delete from shopping_item_amount where batch_id = :batch and line_id = :line")
+					.param("batch", batchId).param("line", line.id()).update();
+			}
+			addLines(householdId, listId, batchId, recipeId, wanted, factor);
+		}
+		dropEmptyItems(listId);
+		dropEmptyBatches(listId);
+	}
+
 	/** The row for an ingredient, made if needed. Adding more to a ticked row unticks it: there's more to buy. */
-	private UUID item(UUID listId, UUID ingredientId, String name) {
+	private UUID item(UUID householdId, UUID listId, UUID ingredientId, String name) {
 		UUID existing = jdbc.sql("select id from shopping_item where list_id = :list and ingredient_id = :ingredient")
 			.param("list", listId).param("ingredient", ingredientId).query(UUID.class).optional().orElse(null);
 		if (existing != null) {
-			jdbc.sql("""
+			int unticked = jdbc.sql("""
 					update shopping_item set checked_at = null, version = version + 1
 					where id = :id and checked_at is not null
 					""").param("id", existing).update();
+			if (unticked > 0) {
+				learning.keepPurchase(existing);
+			}
 			return existing;
 		}
-		return newItem(listId, ingredientId, name);
+		return newItem(householdId, listId, ingredientId, name);
 	}
 
-	private UUID newItem(UUID listId, UUID ingredientId, String name) {
+	/** A new row goes under the shop the app has learned for it, or the one pinned. */
+	private UUID newItem(UUID householdId, UUID listId, UUID ingredientId, String name) {
 		UUID id = UUID.randomUUID();
+		var suggestion = ingredientId == null ? java.util.Optional.<ShopScores.Suggestion>empty()
+				: learning.suggest(householdId, ingredientId);
 		jdbc.sql("""
-				insert into shopping_item (id, list_id, ingredient_id, name, created_at)
-				values (:id, :list, :ingredient, :name, :now)
+				insert into shopping_item (id, list_id, ingredient_id, name, shop_id, shop_source, created_at)
+				values (:id, :list, :ingredient, :name, :shop, :source, :now)
 				""").param("id", id).param("list", listId).param("ingredient", ingredientId).param("name", name)
+			.param("shop", suggestion.map(ShopScores.Suggestion::shopId).orElse(null))
+			.param("source", suggestion.map(s -> s.pinned() ? "pinned" : "learned").orElse(null))
 			.param("now", now()).update();
 		return id;
 	}
@@ -347,7 +475,13 @@ public class ShoppingListService {
 
 		List<ItemView> items = jdbc.sql("""
 				select i.id, i.name, i.ingredient_id, i.shop_id, s.name as shop_name, i.checked_at, i.version,
-				  %s as keeps
+				  %s as keeps,
+				  exists (select 1 from purchase p where p.shopping_item_id = i.id) as recorded,
+				  case when i.shop_id is null then array(
+				    select gs.name from ingredient_guide_shop gg join shop gs on gs.id = gg.shop_id
+				    left join household_shop hs on hs.household_id = :household and hs.shop_id = gg.shop_id and hs.enabled
+				    where gg.ingredient_id = i.ingredient_id order by hs.shop_id is null, hs.position, gg.position limit 2
+				  ) end as try_at
 				from shopping_item i
 				left join ingredient g on g.id = i.ingredient_id
 				left join shop s on s.id = i.shop_id
@@ -361,7 +495,7 @@ public class ShoppingListService {
 				List<String> titles = mine.stream().map(Part::title).filter(java.util.Objects::nonNull).distinct().toList();
 				return new ItemView(id, rs.getString("name"), rs.getObject("ingredient_id", UUID.class), amounts, titles,
 						rs.getObject("shop_id", UUID.class), rs.getString("shop_name"), rs.getTimestamp("checked_at") != null,
-						rs.getBoolean("keeps"), rs.getLong("version"));
+						rs.getBoolean("recorded"), rs.getBoolean("keeps"), rs.getLong("version"), tryAt(rs.getArray("try_at")));
 			})
 			.list();
 		List<BatchView> batches = jdbc.sql("""
@@ -372,6 +506,10 @@ public class ShoppingListService {
 					rs.getString("title"), rs.getObject("servings", Integer.class)))
 			.list();
 		return new ListView(items, batches);
+	}
+
+	private static List<String> tryAt(java.sql.Array array) throws java.sql.SQLException {
+		return array == null ? List.of() : List.of((String[]) array.getArray());
 	}
 
 	private UUID existingList(UUID householdId) {
@@ -446,9 +584,43 @@ public class ShoppingListService {
 		return chosen;
 	}
 
-	/** One tap adds every line that isn't optional and isn't in the cupboard. Lines that couldn't be read go on. */
-	private static boolean oneTap(Line line, Set<UUID> cupboard) {
-		return !line.optional() && (line.ingredientId() == null || !cupboard.contains(line.ingredientId()));
+	/**
+	 * One tap adds every line that isn't optional and isn't in the cupboard. Lines that couldn't be read go on. A
+	 * swapped line goes on if the swap needs anything the cupboard hasn't got.
+	 */
+	private static boolean oneTap(Line line, Set<UUID> cupboard, Map<UUID, Swap> swaps) {
+		if (line.optional()) {
+			return false;
+		}
+		Swap swap = swapFor(line, swaps);
+		if (swap != null) {
+			return !swap.allIn(cupboard);
+		}
+		return line.ingredientId() == null || !cupboard.contains(line.ingredientId());
+	}
+
+	private static Swap swapFor(Line line, Map<UUID, Swap> swaps) {
+		return line.readable() ? swaps.get(line.ingredientId()) : null;
+	}
+
+	private Map<UUID, Swap> swaps(UUID recipeId) {
+		record Row(UUID ingredientId, String name, UUID partId, BigDecimal factor) {
+		}
+		List<Row> rows = jdbc.sql("""
+				select a.ingredient_id, s.name, p.ingredient_id as part_id, p.factor from active_swap a
+				join substitution s on s.id = a.substitution_id
+				join substitution_part p on p.substitution_id = s.id
+				where a.recipe_id = :recipe order by a.ingredient_id, p.position
+				""").param("recipe", recipeId)
+			.query((rs, n) -> new Row(rs.getObject("ingredient_id", UUID.class), rs.getString("name"),
+					rs.getObject("part_id", UUID.class), rs.getBigDecimal("factor")))
+			.list();
+		Map<UUID, Swap> out = new LinkedHashMap<>();
+		for (Row row : rows) {
+			out.computeIfAbsent(row.ingredientId(), k -> new Swap(row.name(), new ArrayList<>()))
+				.parts().add(new Part(row.partId(), row.factor()));
+		}
+		return out;
 	}
 
 	private Set<UUID> cupboard(UUID householdId) {

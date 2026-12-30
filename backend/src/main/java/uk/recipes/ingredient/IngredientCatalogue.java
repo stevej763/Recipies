@@ -12,7 +12,8 @@ import org.springframework.stereotype.Component;
 
 /**
  * Finds the ingredient a name refers to, or creates one for the household. Matching ignores case and
- * a simple plural, so "Onions" and "onion" are the same ingredient. Built-in ingredients have no household.
+ * a simple plural, so "Onions" and "onion" are the same ingredient, and knows other names, such as
+ * "kalonji" for nigella seeds. Built-in ingredients have no household.
  */
 @Component
 public class IngredientCatalogue {
@@ -39,10 +40,17 @@ public class IngredientCatalogue {
 	}
 
 	private Optional<UUID> find(UUID householdId, String exact) {
+		// A name beats another name (alias); the exact spelling beats a plural; built in beats the household's own,
+		// except for aliases, where the household's own choice ("Same as another ingredient") wins.
 		return jdbc.sql("""
-				select id from ingredient
-				where (household_id = :household or household_id is null) and lower(name) in (:names)
-				order by lower(name) = :exact desc, household_id nulls first
+				select id from (
+				  select id, lower(name) as n, 0 as via, (household_id is not null)::int as mine from ingredient
+				  where (household_id = :household or household_id is null) and lower(name) in (:names)
+				  union all
+				  select ingredient_id, lower(alias), 1, (household_id is null)::int from ingredient_alias
+				  where (household_id = :household or household_id is null) and lower(alias) in (:names)
+				) m
+				order by n = :exact desc, via, mine
 				limit 1""")
 			.param("household", householdId)
 			.param("names", List.copyOf(variants(exact)))

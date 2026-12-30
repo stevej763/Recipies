@@ -21,6 +21,7 @@ const line = (text: string, extra: Partial<IngredientLine> = {}): IngredientLine
   optional: false,
   needsCheck: false,
   inCupboard: false,
+  inGuide: false,
   ...extra,
 });
 

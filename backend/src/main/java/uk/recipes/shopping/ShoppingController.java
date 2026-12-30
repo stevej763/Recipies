@@ -41,11 +41,13 @@ class ShoppingController {
 	private final ShoppingListService list;
 	private final ShopService shops;
 	private final CupboardService cupboard;
+	private final ShopLearning learning;
 
-	ShoppingController(ShoppingListService list, ShopService shops, CupboardService cupboard) {
+	ShoppingController(ShoppingListService list, ShopService shops, CupboardService cupboard, ShopLearning learning) {
 		this.list = list;
 		this.shops = shops;
 		this.cupboard = cupboard;
+		this.learning = learning;
 	}
 
 	// --- the list
@@ -101,8 +103,13 @@ class ShoppingController {
 
 	@Operation(summary = "Finish shop", description = "Clears ticked items and puts those that keep in the cupboard.")
 	@PostMapping("/api/list/finish")
-	FinishResult finish(@AuthenticationPrincipal SignedInUser user) {
-		return list.finish(user.householdId());
+	FinishResult finish(@AuthenticationPrincipal SignedInUser user,
+			@Valid @RequestBody(required = false) ShoppingApi.FinishRequest body) {
+		java.util.Map<UUID, UUID> given = new java.util.LinkedHashMap<>();
+		if (body != null && body.shops() != null) {
+			body.shops().forEach(s -> given.put(s.itemId(), s.shopId()));
+		}
+		return list.finish(user.householdId(), given);
 	}
 
 	// --- shops
@@ -129,6 +136,20 @@ class ShoppingController {
 	@DeleteMapping("/api/shops/{id}")
 	List<ShopView> removeShop(@AuthenticationPrincipal SignedInUser user, @PathVariable UUID id) {
 		return shops.remove(user.householdId(), id);
+	}
+
+	@Operation(summary = "Always put an ingredient under this shop", description = "Moves it on the list now too.")
+	@PutMapping("/api/ingredients/{id}/shop-pin")
+	@ResponseStatus(HttpStatus.NO_CONTENT)
+	void pin(@AuthenticationPrincipal SignedInUser user, @PathVariable UUID id, @Valid @RequestBody ShoppingApi.PinRequest body) {
+		learning.pin(user.householdId(), id, body.shopId());
+	}
+
+	@Operation(summary = "Go back to the shop learned from purchases")
+	@DeleteMapping("/api/ingredients/{id}/shop-pin")
+	@ResponseStatus(HttpStatus.NO_CONTENT)
+	void unpin(@AuthenticationPrincipal SignedInUser user, @PathVariable UUID id) {
+		learning.unpin(user.householdId(), id);
 	}
 
 	// --- cupboard

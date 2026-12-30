@@ -81,7 +81,7 @@ export async function addItem(queryClient: QueryClient, text: string) {
 export async function updateItem(
   queryClient: QueryClient,
   item: Item,
-  change: { checked?: boolean; shopId?: string; keeps?: boolean },
+  change: { checked?: boolean; shopId?: string; keeps?: boolean; boughtAt?: string },
 ) {
   const list = await api<ShoppingList>('PATCH', `/api/list/items/${encodeURIComponent(item.id)}`, {
     version: item.version,
@@ -98,10 +98,12 @@ export async function removeItem(queryClient: QueryClient, item: Item) {
   return list;
 }
 
-export async function finishShop(queryClient: QueryClient) {
-  const result = await api<FinishResult>('POST', '/api/list/finish');
+/** `shops`: the answer to “Where did you get these?”, for ticked items that had no shop. */
+export async function finishShop(queryClient: QueryClient, shops: { itemId: string; shopId: string }[] = []) {
+  const result = await api<FinishResult>('POST', '/api/list/finish', shops.length ? { shops } : undefined);
   await listChanged(queryClient, result.list);
   await queryClient.invalidateQueries({ queryKey: CUPBOARD });
+  await queryClient.invalidateQueries({ queryKey: ['help'] });
   return result;
 }
 

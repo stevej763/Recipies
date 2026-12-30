@@ -64,6 +64,19 @@
   margin: 0;
 }
 
+.dialog-intro {
+  margin-top: 6px !important;
+}
+
+.dialog-layer-side .dialog {
+  gap: 18px;
+}
+
+.dialog-layer-side .dialog-title {
+  font-size: 28px;
+  padding-top: 0;
+}
+
 .dialog-actions {
   display: flex;
   flex-wrap: wrap;
@@ -78,5 +91,17 @@
   .dialog {
     width: 460px;
     padding-bottom: 20px;
+  }
+
+  .dialog-layer-side {
+    align-items: stretch;
+    justify-content: flex-end;
+  }
+
+  .dialog-layer-side .dialog {
+    width: 440px;
+    max-height: none;
+    height: 100%;
+    box-sizing: border-box;
   }
 }

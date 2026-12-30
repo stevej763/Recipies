@@ -37,8 +37,10 @@ public final class ShoppingApi {
 			UUID shopId,
 			String shopName,
 			@Schema(requiredMode = Schema.RequiredMode.REQUIRED) boolean checked,
+			@Schema(requiredMode = Schema.RequiredMode.REQUIRED, description = "Ticked, and the shop it was bought at is known. Finish shop asks about ticks without one") boolean recorded,
 			@Schema(requiredMode = Schema.RequiredMode.REQUIRED, description = "Finish shop puts it in the cupboard") boolean keeps,
-			@Schema(requiredMode = Schema.RequiredMode.REQUIRED) long version) {
+			@Schema(requiredMode = Schema.RequiredMode.REQUIRED) long version,
+			@Schema(requiredMode = Schema.RequiredMode.REQUIRED, description = "With no shop yet: up to two chains the guide says commonly stock it, yours first") List<String> tryAt) {
 	}
 
 	public record BatchView(
@@ -68,7 +70,8 @@ public final class ShoppingApi {
 			@Schema(requiredMode = Schema.RequiredMode.REQUIRED) boolean inCupboard,
 			@Schema(requiredMode = Schema.RequiredMode.REQUIRED) boolean optional,
 			@Schema(requiredMode = Schema.RequiredMode.REQUIRED, description = "It couldn't be read, so it is added as typed and not scaled") boolean needsCheck,
-			@Schema(requiredMode = Schema.RequiredMode.REQUIRED, description = "Ticked: on the list for this batch, or added by one tap") boolean chosen) {
+			@Schema(requiredMode = Schema.RequiredMode.REQUIRED, description = "Ticked: on the list for this batch, or added by one tap") boolean chosen,
+			@Schema(description = "The swap chosen for this cook, such as “Chilli flakes, soy sauce and honey”. The list gets what it uses instead") String instead) {
 	}
 
 	public record PreviewView(
@@ -104,8 +107,19 @@ public final class ShoppingApi {
 	public record ItemUpdate(
 			@NotNull(message = "Send the version you changed.") Long version,
 			Boolean checked,
-			@Schema(description = "Moves it under this shop. Doesn't pin it") UUID shopId,
+			@Schema(description = "Moves it under this shop. Doesn't pin it. On a ticked item, it also moves the purchase") UUID shopId,
+			@Schema(description = "With checked: the shop being shopped at, where the purchase is recorded. Leave out to use the item's own shop") UUID boughtAt,
 			@Schema(description = "Whether Finish shop puts this ingredient in the cupboard, from now on") Boolean keeps) {
+	}
+
+	public record FinishRequest(
+			@Schema(description = "“Where did you get these?”: a shop for ticked items that had none") @Size(max = 300) List<@jakarta.validation.Valid ItemShop> shops) {
+	}
+
+	public record ItemShop(@NotNull UUID itemId, @NotNull UUID shopId) {
+	}
+
+	public record PinRequest(@NotNull(message = "Choose a shop.") UUID shopId) {
 	}
 
 	public record FinishResult(

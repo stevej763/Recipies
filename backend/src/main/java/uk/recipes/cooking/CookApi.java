@@ -36,7 +36,15 @@ public final class CookApi {
 			Integer servings,
 			@Schema(allowableValues = { "not_again", "good", "favourite" }) String makeAgain,
 			String nextTimeNote,
-			@Schema(requiredMode = Schema.RequiredMode.REQUIRED, description = "Newest first") List<PhotoView> photos) {
+			@Schema(requiredMode = Schema.RequiredMode.REQUIRED, description = "Newest first") List<PhotoView> photos,
+			@Schema(requiredMode = Schema.RequiredMode.REQUIRED, description = "Swaps used this time, to say afterwards whether they worked") List<UsedSwap> swaps) {
+	}
+
+	public record UsedSwap(
+			@Schema(requiredMode = Schema.RequiredMode.REQUIRED) UUID substitutionId,
+			@Schema(requiredMode = Schema.RequiredMode.REQUIRED) String name,
+			@Schema(requiredMode = Schema.RequiredMode.REQUIRED, description = "The recipe's own ingredient it replaced") String insteadOf,
+			@Schema(description = "True if marked as worked, false if not, empty if not said") Boolean worked) {
 	}
 
 	/** The newest note from the cooking log, shown at the top of the recipe and in cook mode. */

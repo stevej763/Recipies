@@ -1,0 +1,139 @@
+/* The ingredient help panel. Label-pink only for where to find it, as the design notes ask. */
+.help-section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.help-heading {
+  margin: 0;
+  font-size: 19px;
+}
+
+.help-heading-ruled {
+  padding-bottom: 6px;
+}
+
+.help-heading-gap {
+  margin-bottom: 2px;
+}
+
+.help-label {
+  padding: 14px 16px;
+  background: var(--label-pink);
+  color: var(--on-label);
+}
+
+.help-places {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+}
+
+.help-places li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 7px 0;
+  border-top: 1px solid rgba(58, 14, 30, 0.25);
+}
+
+.help-places span {
+  text-align: right;
+}
+
+.help-small {
+  font-size: 15px;
+}
+
+.help-label .help-small {
+  margin-top: 8px !important;
+}
+
+.help-pin {
+  gap: 4px;
+  border-top: 1px solid var(--hairline);
+  padding-top: 14px;
+}
+
+.help-row-actions .link-button {
+  padding-left: 0;
+}
+
+.help-shops,
+.help-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.help-shop {
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1.5px solid var(--input-line);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.help-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 16px;
+  border: 1.5px solid var(--damson);
+  border-radius: var(--radius-control);
+  color: var(--damson);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.help-swap {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 12px 0;
+  border-top: 1px solid var(--hairline);
+}
+
+.help-swap-name {
+  font-size: 17px;
+}
+
+.help-swap-note {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.help-swap-action {
+  padding-top: 6px;
+}
+
+.help-same {
+  margin-top: -10px;
+}
+
+.help-same > .link-button {
+  align-self: flex-start;
+  padding-left: 0;
+}
+
+.help-matches {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.help-matches li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 48px;
+  border-top: 1px solid var(--hairline);
+}

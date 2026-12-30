@@ -58,7 +58,16 @@ public final class RecipeApi {
 			String preparation,
 			@Schema(requiredMode = Schema.RequiredMode.REQUIRED) boolean optional,
 			@Schema(requiredMode = Schema.RequiredMode.REQUIRED, description = "The line couldn't be read; show it as typed and don't scale it") boolean needsCheck,
-			@Schema(requiredMode = Schema.RequiredMode.REQUIRED) boolean inCupboard) {
+			@Schema(requiredMode = Schema.RequiredMode.REQUIRED, description = "With a swap: everything the swap uses is in the cupboard") boolean inCupboard,
+			@Schema(description = "The ingredient it was read as, for ingredient help. Empty if it couldn't be read") UUID ingredientId,
+			@Schema(description = "The shop the list would put it under: pinned, or learned from purchases") String shopName,
+			@Schema(requiredMode = Schema.RequiredMode.REQUIRED, description = "The built-in guide covers it, so it shows “Find or swap”") boolean inGuide,
+			@Schema(description = "The swap chosen for the next cook, if any") LineSwap swap) {
+	}
+
+	@Schema(description = "“Use this instead” for the next cook. The saved recipe is unchanged")
+	public record LineSwap(@Schema(requiredMode = Schema.RequiredMode.REQUIRED) UUID substitutionId,
+			@Schema(requiredMode = Schema.RequiredMode.REQUIRED) String name) {
 	}
 
 	public record RecipeView(

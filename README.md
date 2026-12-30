@@ -66,6 +66,17 @@ cd backend && ./mvnw test -Dtest=OpenApiDocumentTests -Dopenapi.write=true
 cd frontend && npm run api:types
 ```
 
+## The ingredient guide
+
+The built-in guide to hard-to-find ingredients is `backend/src/main/resources/guide/ingredient-guide.json`.
+Flyway loads it after the numbered migrations, and loads it again on the next start whenever the file
+changes, so edit the file rather than writing a migration. Entries are matched by name, so renaming one
+makes a new entry. Each entry is a draft, shown as “not checked yet”, until `reviewed` is set to the date
+a person checked it (`"reviewed": "2027-01-15"`).
+
+Shop search links are in `shop.search_url_template`, with `{query}` where the ingredient goes. Add one only
+after opening it by hand.
+
 ## Accounts
 
 Anyone can create an account for now, and passwords are changed in Settings. There are no reset

@@ -288,3 +288,25 @@
   font-weight: 600;
   color: var(--damson);
 }
+
+/* "Find or swap" and "Change": label-pink, because it says where to find something. */
+.find-button {
+  flex: none;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: var(--label-pink);
+  color: var(--on-label);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+/* The usual shop, or "Find it", as a link to the help panel. */
+.ingredient-shop {
+  flex: none;
+  padding-right: 0;
+  font-size: 15px;
+}
