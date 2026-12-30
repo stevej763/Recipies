@@ -241,6 +241,7 @@
   display: inline-flex;
   align-items: center;
   min-height: 44px;
+  min-width: 44px;
   font-weight: 700;
   text-underline-offset: 3px;
 }
@@ -305,6 +306,12 @@
 }
 
 /* The usual shop, or "Find it", as a link to the help panel. */
+/* These sit at the end of their row, so their text keeps to the end when the 44 px minimum widens them. */
+.recipe-top .link-button,
+.ingredient-shop {
+  justify-content: flex-end;
+}
+
 .ingredient-shop {
   flex: none;
   padding-right: 0;

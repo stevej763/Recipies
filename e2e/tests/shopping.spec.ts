@@ -53,7 +53,7 @@ test('takes one recipe off the list and keeps the other’s share', async ({ pag
 
   await page.goto('/list');
   await expect(page.getByRole('checkbox', { name: /Garlic/ })).toContainText('6 cloves');
-  await page.getByRole('button', { name: 'Take Chickpea curry off the list' }).click();
+  await page.getByRole('button', { name: 'Remove Chickpea curry from the list' }).click();
   await expect(page.getByRole('checkbox', { name: /Garlic/ })).toContainText('3 cloves');
   await expect(page.getByRole('checkbox', { name: /Garlic/ })).toContainText('For Mapo tofu');
 });

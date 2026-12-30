@@ -1,39 +1,9 @@
 import { expect, test, type Page } from '@playwright/test';
-import { signUpViaApi } from './helpers';
+import { recipePage, signUpViaApi } from './helpers';
 
 test.beforeEach(async ({ page }) => {
   await signUpViaApi(page);
 });
-
-/** A two-column recipe page drawn by the browser, as a JPEG, slightly turned as a hand-held photo is. */
-async function recipePage(page: Page): Promise<Buffer> {
-  const dataUrl = await page.evaluate(() => {
-    const canvas = document.createElement('canvas');
-    canvas.width = 1200;
-    canvas.height = 1500;
-    const g = canvas.getContext('2d')!;
-    g.fillStyle = '#77746e';
-    g.fillRect(0, 0, 1200, 1500);
-    g.translate(600, 750);
-    g.rotate(-0.015);
-    g.translate(-600, -750);
-    g.fillStyle = '#fffefa';
-    g.fillRect(40, 40, 1120, 1420);
-    g.fillStyle = '#222222';
-    g.font = '64px Georgia, serif';
-    g.fillText('Halloumi traybake', 100, 170);
-    g.font = '36px Georgia, serif';
-    g.fillText('Serves 4', 100, 250);
-    ['2 blocks halloumi', '3 red peppers', '1 red onion', '2 tins butter beans', '½ tsp dried oregano'].forEach((t, i) =>
-      g.fillText(t, 100, 360 + i * 60),
-    );
-    ['Slice everything and toss', 'with the oregano.', '', 'Roast at 200°C for', '30 minutes.'].forEach((t, i) =>
-      g.fillText(t, 640, 360 + i * 60),
-    );
-    return canvas.toDataURL('image/jpeg', 0.9);
-  });
-  return Buffer.from(dataUrl.split(',')[1]!, 'base64');
-}
 
 async function pickPhoto(page: Page) {
   const jpeg = await recipePage(page);

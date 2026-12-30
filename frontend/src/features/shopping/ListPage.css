@@ -142,8 +142,24 @@
   border-top: 1px solid var(--hairline);
 }
 
+/* The recipe's name opens it. Its target stretches over the whole name and "Serves" line, the height of the
+   row, so it meets 44 px without making the row taller. */
+.list-recipe-text {
+  position: relative;
+  align-self: stretch;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
 .list-recipe-text a {
   font-weight: 600;
+}
+
+.list-recipe-text a::after {
+  content: '';
+  position: absolute;
+  inset: 0;
 }
 
 .list-empty,

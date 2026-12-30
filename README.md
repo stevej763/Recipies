@@ -65,8 +65,19 @@ Point the reverse proxy at it and have the proxy:
   private-network addresses, which covers a proxy on the same server or the same home network
 - allow request bodies of at least 11 MB, for photos
 
-Photos are kept in the `recipes-home` Docker volumes, and everything else in your Postgres. Backups are
-set up at milestone 12.
+Photos are kept in the `recipes-home` Docker volumes, and everything else in your Postgres. Postgres is
+backed up outside this app; a photo backup is postponed for now.
+
+### Install on a phone
+
+The app needs HTTPS for this, which the proxy provides.
+
+- **iPhone:** open the app in Safari, tap Share, then Add to Home Screen. iOS 16.4 or later opens it in its
+  own window.
+- **Android:** open the app in Chrome, then tap Install app in the menu (or the prompt Chrome shows).
+
+The icon is drawn in `frontend/public/icon.svg`. After changing it, run `node tools/app-icon/render.mjs`
+to remake the PNGs.
 
 ## Tests
 

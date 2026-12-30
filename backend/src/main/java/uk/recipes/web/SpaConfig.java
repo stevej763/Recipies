@@ -1,7 +1,12 @@
 package uk.recipes.web;
 
 import java.io.IOException;
+import java.util.Map;
 
+import org.springframework.boot.web.server.MimeMappings;
+import org.springframework.boot.web.server.WebServerFactoryCustomizer;
+import org.springframework.boot.web.server.servlet.ConfigurableServletWebServerFactory;
+import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.core.io.Resource;
@@ -34,6 +39,12 @@ class SpaConfig implements WebMvcConfigurer {
                         return isAppRoute(path) && INDEX.exists() ? INDEX : null;
                     }
                 });
+    }
+
+    /** The web app manifest, which lets phones add the app to the home screen. Tomcat doesn't know the type. */
+    @Bean
+    WebServerFactoryCustomizer<ConfigurableServletWebServerFactory> webManifestType() {
+        return factory -> factory.addMimeMappings(new MimeMappings(Map.of("webmanifest", "application/manifest+json")));
     }
 
     static boolean isAppRoute(String path) {

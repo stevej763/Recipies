@@ -182,6 +182,11 @@
   display: inline-flex;
 }
 
+/* The label is first in the page, for screen readers; the icon is drawn before it. */
+.nav-label {
+  order: 1;
+}
+
 .nav-count {
   position: absolute;
   top: -8px;

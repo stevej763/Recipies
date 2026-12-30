@@ -71,6 +71,8 @@
   display: inline-flex;
   align-items: center;
   min-height: 44px;
+  /* A short word such as "Edit" still gets a 44 px target. The text keeps to the start. */
+  min-width: 44px;
   padding: 0;
   border: 0;
   background: none;

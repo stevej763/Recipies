@@ -373,7 +373,7 @@ function RecipesOnList({ batches }: { batches: Batch[] }) {
               <button
                 type="button"
                 className="link-button"
-                aria-label={`Take ${label} off the list`}
+                aria-label={`Remove ${label} from the list`}
                 disabled={busy === batch.id}
                 onClick={() => void remove(batch)}
               >

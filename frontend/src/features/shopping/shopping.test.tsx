@@ -173,7 +173,7 @@ describe('Shopping list', () => {
     renderApp('/list');
 
     const recipes = await screen.findByRole('region', { name: 'Recipes on this list' });
-    await userEvent.click(within(recipes).getByRole('button', { name: 'Take Mapo tofu off the list' }));
+    await userEvent.click(within(recipes).getByRole('button', { name: 'Remove Mapo tofu from the list' }));
     expect(await screen.findByText('Mapo tofu taken off your list. Other recipes’ amounts are unchanged.')).toBeInTheDocument();
     expect(within(recipes).queryByText('Mapo tofu')).not.toBeInTheDocument();
   });

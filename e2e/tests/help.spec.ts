@@ -39,7 +39,7 @@ test('a tick while shopping at Lidl teaches the list, and Escape closes the pane
   await expect(page.getByText('1 thing cleared.')).toBeVisible();
 
   await page.goto(`/recipes/${traybake.id}`);
-  const shop = page.getByRole('button', { name: 'Help me find chicken thighs' });
+  const shop = page.getByRole('button', { name: /: help me find chicken thighs$/ });
   await expect(shop).toHaveText('Lidl');
   await shop.click();
   const panel = page.getByRole('dialog', { name: 'Chicken thighs' });

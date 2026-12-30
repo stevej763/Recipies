@@ -353,7 +353,13 @@ function Ingredient({ line, factor, recipe }: { line: IngredientLine; factor: nu
         </button>
       ) : (
         line.ingredientId && (
-          <button type="button" className="link-button ingredient-shop" onClick={open} aria-label={`Help me find ${line.name}`}>
+          // The name starts with the words on the button, so speech control can find it by what it shows.
+          <button
+            type="button"
+            className="link-button ingredient-shop"
+            onClick={open}
+            aria-label={`${line.shopName ?? 'Find it'}: help me find ${line.name}`}
+          >
             {line.shopName ?? 'Find it'}
           </button>
         )

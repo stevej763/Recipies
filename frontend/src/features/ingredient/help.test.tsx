@@ -91,10 +91,10 @@ describe('Ingredient help', () => {
     fakeApi({ ...signedIn, 'GET /api/recipes/traybake': { status: 200, body: traybake } });
     renderApp('/recipes/traybake');
 
-    expect(await screen.findByRole('button', { name: 'Help me find chicken thighs' })).toHaveTextContent('Lidl');
+    expect(await screen.findByRole('button', { name: 'Lidl: help me find chicken thighs' })).toHaveTextContent('Lidl');
     expect(screen.getByRole('button', { name: 'Find or swap' })).toBeInTheDocument();
     expect(screen.getByText('In cupboard')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Help me find lime' })).toHaveTextContent('Find it');
+    expect(screen.getByRole('button', { name: 'Find it: help me find lime' })).toHaveTextContent('Find it');
   });
 
   it('opens the panel with labelled places and swaps, and uses one for this cook', async () => {
@@ -182,7 +182,7 @@ describe('Ingredient help', () => {
     });
     renderApp('/recipes/traybake');
 
-    await userEvent.click(await screen.findByRole('button', { name: 'Help me find korean paste' }));
+    await userEvent.click(await screen.findByRole('button', { name: /: help me find korean paste$/ }));
     const panel = await screen.findByRole('dialog', { name: 'Korean paste' });
     await userEvent.click(await within(panel).findByRole('button', { name: 'Same as another ingredient' }));
     await userEvent.type(within(panel).getByRole('textbox', { name: 'Which ingredient is it the same as?' }), 'gochujang');
