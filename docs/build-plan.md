@@ -201,7 +201,8 @@ frontend/   React app, src/features/ mirrors the backend packages
 ocr/        text-recognition service, one endpoint: image in, lines with positions out
 e2e/        Playwright tests
 docs/       this plan, exported as markdown, and the design hand-off
-compose.yml Postgres, S3-compatible storage, OCR and a mail catcher for development
+compose.yaml      production on the home server: Postgres, S3-compatible storage, OCR and the app
+compose.dev.yaml  the same for development, plus a mail catcher
 ```
 
 ### Security
@@ -304,7 +305,7 @@ Build in this order, one pull request or more per milestone. A milestone is done
 
 | # | Milestone | Done when |
 | --- | --- | --- |
-| 1 | Skeleton | `docker compose up` starts the dependencies. Backend and frontend run with one command each. CI builds, runs all tests and produces the containers |
+| 1 | Skeleton | `docker compose -f compose.dev.yaml up` starts the dependencies. Backend and frontend run with one command each. CI builds, runs all tests and produces the containers |
 | 2 | Sign-in | Anyone can sign up, sign in, change their password and sign out. A second user gets 404 for the first user’s data. Changed at Steve’s request on 29 December 2026: the allowed-address list and password reset by email are postponed |
 | 3 | Recipes | A recipe can be created from pasted ingredient lines, edited, searched, scaled and archived. A line that cannot be parsed is still saved |
 | 4 | Import from a link | Saved test pages with JSON-LD and microdata fill a draft correctly. A page without recipe data offers pasting. Private addresses, unsafe redirects and oversized pages are refused |

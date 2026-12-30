@@ -1,6 +1,6 @@
 import { defineConfig } from '@playwright/test';
 
-// Runs against a running app, by default the container from: docker compose --profile app up
+// Runs against a running app, by default the container from: docker compose -f compose.dev.yaml --profile app up
 // Every test runs at the three widths the design was drawn for.
 export default defineConfig({
   testDir: './tests',

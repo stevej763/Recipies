@@ -9,7 +9,7 @@ import org.testcontainers.utility.DockerImageName;
 @TestConfiguration(proxyBeanMethods = false)
 public class TestcontainersConfiguration {
 
-	/** Keep in step with the Postgres image in compose.yml. */
+	/** Keep in step with the Postgres image in compose.dev.yaml. */
 	@Bean
 	@ServiceConnection
 	PostgreSQLContainer postgresContainer() {

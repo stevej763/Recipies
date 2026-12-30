@@ -6,10 +6,19 @@ A private recipe app. See `AGENTS.md` and `docs/build-plan.md` for scope and mil
 
 Java 25, Node 24 or later, and Docker. Maven comes with the repository (`backend/mvnw`).
 
+## Two compose files, one `.env`
+
+| File | For | Uses `.env` |
+| --- | --- | --- |
+| `compose.yaml` (the default) | the home server | yes, every secret comes from it |
+| `compose.dev.yaml` | development and tests on this machine | no, only fixed development values |
+
+Both use `garage.toml`, which holds no secrets.
+
 ## Run it for development
 
 ```sh
-docker compose up -d                       # Postgres, Garage (photos), OCR and Mailpit
+docker compose -f compose.dev.yaml up -d   # Postgres, Garage (photos), OCR and Mailpit
 cd backend && ./mvnw spring-boot:run       # API on http://localhost:8080
 cd frontend && npm install && npm run dev  # app on http://localhost:5173, /api goes to the backend
 ```
@@ -17,26 +26,35 @@ cd frontend && npm install && npm run dev  # app on http://localhost:5173, /api 
 | Service | Address | Notes |
 | --- | --- | --- |
 | Postgres 18 | localhost:5432 | database, user and password are all `recipes` |
-| Garage (S3) | localhost:3900 | bucket `recipes-photos`, development key in `compose.yml`. The app container uses it; `spring-boot:run` keeps photos in `backend/data/photos` unless `S3_ENDPOINT` is set (see `.env.example`) |
+| Garage (S3) | localhost:3900 | bucket `recipes-photos`, development key in `compose.dev.yaml`. The app container uses it; `spring-boot:run` keeps photos in `backend/data/photos` unless `S3_ENDPOINT` is set (below) |
 | OCR | localhost:8090 | `/read` answers 501 until milestone 10 |
 | Mailpit | http://localhost:8025 | catches password-reset emails |
 
-To run the whole app as one container, as CI does: `docker compose --profile app up -d --build`,
-then open http://localhost:8080.
+The backend's settings all have development defaults in `backend/src/main/resources/application.yaml`.
+Override one by setting an environment variable, for example to keep photos in Garage:
+
+```sh
+S3_ENDPOINT=http://localhost:3900 S3_ACCESS_KEY=GK0123456789abcdef01234567 \
+  S3_SECRET_KEY=0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef ./mvnw spring-boot:run
+```
+
+To run the whole app as one container, as CI and the end-to-end tests do:
+`docker compose -f compose.dev.yaml --profile app up -d --build`, then open http://localhost:8080.
 
 ## Run it on the home server
 
-`deploy/` holds a separate setup for the home server: Postgres, Garage, OCR and the app, with
-secrets from `deploy/.env` and only the app's port published. It doesn't include Mailpit and shares
-nothing with the development `compose.yml`.
+`compose.yaml` runs Postgres, Garage, OCR and the app, with secrets from `.env` and only the app's
+port published. It has no Mailpit.
 
 ```sh
-cd deploy
+git clone <repository> recipes && cd recipes
 cp .env.example .env        # fill in each value with the command shown above it
 docker compose up -d --build
 ```
 
-The app listens on `127.0.0.1:8080` by default (`APP_BIND` and `APP_PORT` change this).
+To update: `git pull && docker compose up -d --build`. Database changes run when the app starts.
+
+The app listens on `127.0.0.1:8080` by default (`APP_BIND` and `APP_PORT` in `.env` change this).
 Point the reverse proxy at it and have the proxy:
 
 - serve HTTPS. Sign-in cookies are `Secure`, and installing to a phone's home screen needs HTTPS
@@ -103,6 +121,5 @@ backend/    Spring Boot 4.2, one package per feature (added from milestone 2)
 frontend/   React 19 + Vite 8; src/features/ mirrors the backend packages
 ocr/        text-recognition service
 e2e/        Playwright tests
-dev/        configuration for the development services
 docs/       build plan and design hand-off
 ```

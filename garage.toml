@@ -1,5 +1,6 @@
-# Garage on the home server: one node, no replication. The RPC secret comes from GARAGE_RPC_SECRET
-# in deploy/.env, so this file holds no secrets. There is no admin API.
+# Garage, for compose.yaml (the home server) and compose.dev.yaml: one node, no replication.
+# The RPC secret comes from the GARAGE_RPC_SECRET environment variable, so this file holds no secrets.
+# There is no admin API.
 metadata_dir = "/var/lib/garage/meta"
 data_dir = "/var/lib/garage/data"
 db_engine = "sqlite"

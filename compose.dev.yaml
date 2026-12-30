@@ -1,5 +1,9 @@
-# Dependencies for local development: docker compose up
-# The backend and frontend run outside Docker (see README.md).
+# Local development and tests on this machine. Reads no .env: every value here is a throwaway dev one.
+#   docker compose -f compose.dev.yaml up -d                      # dependencies only; run the backend and
+#                                                                 # frontend outside Docker (see README.md)
+#   docker compose -f compose.dev.yaml --profile app up -d --build  # the whole app on http://localhost:8080,
+#                                                                 # as the end-to-end tests and CI use it
+# Production is compose.yaml.
 name: recipes
 
 services:
@@ -25,14 +29,14 @@ services:
     image: dxflrs/garage:v2.6.0
     command: ["/garage", "server", "--single-node", "--default-bucket"]
     environment:
+      GARAGE_RPC_SECRET: 4f1c2a7d9e0b3c6f8a1d2e4b7c9f0a3d5e6b8c1f2a4d7e9b0c3f5a6d8e1b2c4f
       GARAGE_DEFAULT_BUCKET: recipes-photos
       GARAGE_DEFAULT_ACCESS_KEY: GK0123456789abcdef01234567
       GARAGE_DEFAULT_SECRET_KEY: 0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
     ports:
       - "3900:3900"
-      - "3903:3903"
     volumes:
-      - ./dev/garage/garage.toml:/etc/garage.toml:ro
+      - ./garage.toml:/etc/garage.toml:ro
       - garage-meta:/var/lib/garage/meta
       - garage-data:/var/lib/garage/data
     healthcheck:
@@ -59,8 +63,7 @@ services:
       - "1025:1025"
       - "8025:8025"
 
-  # The whole app in a container, as CI tests it: docker compose --profile app up --build
-  # Not started by a plain docker compose up, which gives only the dependencies.
+  # The whole app in a container, as CI tests it. Only started with --profile app.
   app:
     profiles: [app]
     build: .

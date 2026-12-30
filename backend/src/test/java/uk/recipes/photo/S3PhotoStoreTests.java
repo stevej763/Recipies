@@ -14,19 +14,20 @@ import org.testcontainers.utility.MountableFile;
 
 import software.amazon.awssdk.services.s3.S3Client;
 
-/** The S3 store against Garage, as compose.yml runs it. */
+/** The S3 store against Garage, as compose.dev.yaml runs it. */
 class S3PhotoStoreTests {
 
 	static final String BUCKET = "recipes-photos";
 
-	/** Keep in step with the Garage image and keys in compose.yml. */
+	/** Keep in step with the Garage image and keys in compose.dev.yaml. */
 	@SuppressWarnings("resource")
 	static final GenericContainer<?> GARAGE = new GenericContainer<>("dxflrs/garage:v2.6.0")
 		.withCommand("/garage", "server", "--single-node", "--default-bucket")
+		.withEnv("GARAGE_RPC_SECRET", "4f1c2a7d9e0b3c6f8a1d2e4b7c9f0a3d5e6b8c1f2a4d7e9b0c3f5a6d8e1b2c4f")
 		.withEnv("GARAGE_DEFAULT_BUCKET", BUCKET)
 		.withEnv("GARAGE_DEFAULT_ACCESS_KEY", "GK0123456789abcdef01234567")
 		.withEnv("GARAGE_DEFAULT_SECRET_KEY", "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef")
-		.withCopyFileToContainer(MountableFile.forHostPath("../dev/garage/garage.toml"), "/etc/garage.toml")
+		.withCopyFileToContainer(MountableFile.forHostPath("../garage.toml"), "/etc/garage.toml")
 		.withExposedPorts(3900)
 		.waitingFor(Wait.forLogMessage(".*Initializing S3 API server.*", 1));
 
