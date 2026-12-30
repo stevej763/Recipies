@@ -103,5 +103,6 @@
     max-height: none;
     height: 100%;
     box-sizing: border-box;
+    padding-top: calc(20px + env(safe-area-inset-top));
   }
 }

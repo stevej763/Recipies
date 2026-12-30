@@ -1,6 +1,7 @@
 package uk.recipes.importing;
 
 import java.net.URI;
+import java.net.URISyntaxException;
 import java.time.Duration;
 import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
@@ -36,11 +37,28 @@ class RecipeExtractor {
 
 	Optional<ExtractedRecipe> extract(String html, URI baseUri) {
 		Document page = Jsoup.parse(html, baseUri.toString());
-		Optional<ExtractedRecipe> fromJson = fromJsonLd(page);
-		if (fromJson.isPresent()) {
-			return fromJson;
+		Optional<ExtractedRecipe> found = fromJsonLd(page);
+		if (found.isEmpty()) {
+			found = fromMicrodata(page);
 		}
-		return fromMicrodata(page);
+		return found.map(recipe -> recipe.withImageUrl(imageAddress(
+				recipe.imageUrl() != null ? recipe.imageUrl() : page.select("meta[property=og:image]").attr("content"),
+				baseUri)));
+	}
+
+	/** The recipe's own picture, else the page's sharing picture, as an absolute http or https address. */
+	static String imageAddress(String found, URI baseUri) {
+		if (found == null || found.isBlank()) {
+			return null;
+		}
+		try {
+			URI uri = baseUri.resolve(new URI(found.strip().replace(" ", "%20")));
+			String scheme = uri.getScheme() == null ? "" : uri.getScheme().toLowerCase(Locale.ROOT);
+			return (scheme.equals("http") || scheme.equals("https")) && uri.getHost() != null ? uri.toString() : null;
+		}
+		catch (URISyntaxException | IllegalArgumentException e) {
+			return null;
+		}
 	}
 
 	// JSON-LD
@@ -123,7 +141,31 @@ class RecipeExtractor {
 			cook = minutes(string(node.get("totalTime")));
 		}
 		return new ExtractedRecipe(plain(string(node.get("name"))), plain(string(node.get("description"))),
-				yieldOf(node.get("recipeYield")), prep, cook, lines, steps);
+				yieldOf(node.get("recipeYield")), prep, cook, lines, steps, image(node.get("image"), 0));
+	}
+
+	/** schema.org allows an address, an ImageObject, or a list of either; the first is taken. */
+	private static String image(JsonNode node, int depth) {
+		if (node == null || node.isNull() || depth > 3) {
+			return null;
+		}
+		if (node.isString()) {
+			return node.asString().isBlank() ? null : node.asString();
+		}
+		if (node.isArray()) {
+			for (JsonNode child : node) {
+				String found = image(child, depth + 1);
+				if (found != null) {
+					return found;
+				}
+			}
+			return null;
+		}
+		if (node.isObject()) {
+			String found = image(node.get("url"), depth + 1);
+			return found != null ? found : image(node.get("contentUrl"), depth + 1);
+		}
+		return null;
 	}
 
 	private static void instructions(JsonNode node, List<String> steps, int depth) {
@@ -215,8 +257,13 @@ class RecipeExtractor {
 		for (Element e : properties(scope, "recipeYield")) {
 			servings = servings != null ? servings : servings(value(e));
 		}
+		Element image = first(properties(scope, "image"));
+		String imageUrl = image == null ? null
+				: image.hasAttr("src") ? image.attr("src")
+				: image.hasAttr("href") ? image.attr("href")
+				: image.hasAttr("content") ? image.attr("content") : null;
 		return new ExtractedRecipe(clean(value(first(properties(scope, "name")))),
-				clean(value(first(properties(scope, "description")))), servings, prep, cook, lines, steps);
+				clean(value(first(properties(scope, "description")))), servings, prep, cook, lines, steps, imageUrl);
 	}
 
 	private static void microdataSteps(Element element, List<String> steps) {

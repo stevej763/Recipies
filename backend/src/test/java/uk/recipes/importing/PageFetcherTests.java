@@ -10,6 +10,7 @@ import java.net.InetSocketAddress;
 import java.net.UnknownHostException;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
+import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import org.junit.jupiter.api.AfterEach;
@@ -191,6 +192,31 @@ class PageFetcherTests {
 		assertThat(problemFetching(base + "/photo")).isEqualTo(Problem.NOT_A_PAGE);
 		assertThat(problemFetching(base + "/blocked")).isEqualTo(Problem.REFUSED);
 		assertThat(problemFetching(base + "/gone")).isEqualTo(Problem.NOT_FOUND);
+	}
+
+	@Test
+	void fetchesAPictureButNothingElseAsOne() throws FetchException {
+		page("/dish.webp", 200, "image/webp", "webp bytes");
+		redirect("/cdn/dish", "/dish.webp");
+		page("/page", 200, "text/html", "<p>Not a picture</p>");
+		page("/vector", 200, "image/svg+xml", "<svg/>");
+		assertThat(new String(fetcher.fetchImage(base + "/cdn/dish"), StandardCharsets.UTF_8)).isEqualTo("webp bytes");
+		for (String path : List.of("/page", "/vector")) {
+			try {
+				fetcher.fetchImage(base + path);
+				throw new AssertionError("Expected " + path + " to be refused");
+			}
+			catch (FetchException e) {
+				assertThat(e.problem()).as(path).isEqualTo(Problem.NOT_A_PAGE);
+			}
+		}
+		try {
+			fetcher.fetchImage("http://169.254.169.254/dish.jpg");
+			throw new AssertionError("Expected a private address to be refused");
+		}
+		catch (FetchException e) {
+			assertThat(e.problem()).isEqualTo(Problem.NOT_ALLOWED);
+		}
 	}
 
 	@Test

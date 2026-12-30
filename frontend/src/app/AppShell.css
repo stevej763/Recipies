@@ -9,7 +9,9 @@
   flex: 1 1 0;
   min-height: 0;
   overflow-y: auto;
-  padding: 18px 16px 28px;
+  /* The page runs under the status bar (viewport-fit=cover); in the home-screen app iPhone blurs
+     that strip, so start below it. The inset is 0 in a browser tab. */
+  padding: calc(18px + env(safe-area-inset-top)) 16px 28px;
 }
 
 .side-nav {
@@ -89,7 +91,7 @@
   }
 
   .shell-main {
-    padding: 28px 28px 40px;
+    padding: calc(28px + env(safe-area-inset-top)) max(28px, env(safe-area-inset-right)) 40px 28px;
   }
 
   .tab-nav,
@@ -103,8 +105,9 @@
 
   .side-nav {
     flex: none;
-    width: 104px;
-    padding: 24px 12px;
+    width: calc(104px + env(safe-area-inset-left));
+    padding: calc(24px + env(safe-area-inset-top)) 12px calc(24px + env(safe-area-inset-bottom))
+      calc(12px + env(safe-area-inset-left));
     display: flex;
     flex-direction: column;
     gap: 6px;
@@ -144,11 +147,11 @@
 
 @media (min-width: 1080px) {
   .shell-main {
-    padding: 32px 40px 48px;
+    padding: calc(32px + env(safe-area-inset-top)) max(40px, env(safe-area-inset-right)) 48px 40px;
   }
 
   .side-nav {
-    width: 224px;
+    width: calc(224px + env(safe-area-inset-left));
   }
 
   .side-nav .nav-item {

@@ -41,12 +41,12 @@ class RecipeSearch {
 				            where b.recipe_id = r.id and l.status = 'active') as on_list,
 				    (select count(*) from cook_event c where c.recipe_id = r.id) as times_made,
 				    (select max(c.cooked_on) from cook_event c where c.recipe_id = r.id) as last_made_on,
-				    coalesce(r.cover_photo_id, %s) as cover_photo_id,
+				    coalesce(r.cover_photo_id, %s, %s) as cover_photo_id,
 				    array(select t.name from recipe_tag rt join tag t on t.id = rt.tag_id
 				          where rt.recipe_id = r.id order by lower(t.name)) as tags
 				  from recipe r
 				  where r.household_id = :household and r.archived_at is null
-				""".formatted(CookLog.NEWEST_DISH_PHOTO));
+				""".formatted(CookLog.NEWEST_DISH_PHOTO, CookLog.IMPORTED_PHOTO));
 		for (int i = 0; i < words.size(); i++) {
 			String p = ":w" + i;
 			sql.append("""

@@ -92,7 +92,7 @@ Main navigation has three places: Recipes, Shopping list and Cupboard. Test at 3
 
 - A recipe counts as made once it has at least one cook event. Do not store a separate flag.
 - “I made this” saves today’s date in one tap. Date and photos can be changed afterwards.
-- The newest dish photo is the recipe’s cover unless the user picks another.
+- The newest dish photo is the recipe’s cover unless the user picks another. With no dish photo, a recipe imported from a photo or a link uses that photo or the page’s picture.
 - Keep each ingredient line exactly as typed, beside the parsed amount, unit and ingredient. If parsing fails, save the line anyway.
 - Deleting a recipe archives it, so purchase history survives.
 
@@ -106,7 +106,7 @@ Every import opens as a draft beside its source. Nothing joins the collection un
 **From a link**
 
 1. The server fetches the page and reads the [recipe data many sites embed](https://developers.google.com/search/docs/appearance/structured-data/recipe?authuser=0) for search engines. Support JSON-LD first, then microdata.
-2. It fills in the title, portions, times, ingredients and steps, and keeps the source link. It does not copy the site’s photos.
+2. It fills in the title, portions, times, ingredients and steps, and keeps the source link. Changed at Steve’s request on 30 December 2026, for private use only: it also downloads the recipe’s main picture (from the recipe data, else the page’s sharing picture) with the same address, size and time limits as the page, and keeps it as a web photo that is the cover until the recipe has a dish photo. A missing or broken picture is skipped and the recipe imports anyway.
 3. If the site blocks the request or has no recipe data, open “Paste the recipe text”, which is also always offered on Add a recipe. The app sorts pasted lines into ingredients and steps using fixed rules.
 
 This was measured on 1,170 saved pages from 664 recipe sites, the test files of the open-source [recipe-scrapers](https://github.com/hhursev/recipe-scrapers) project. 81% had both ingredients and steps in JSON-LD. That included every saved page from BBC Good Food, BBC Food, Jamie Oliver, Mob, Tesco Real Food, Waitrose, the Guardian and Great British Chefs. The pages are saved copies, so live sites may differ or refuse the request.
@@ -117,7 +117,7 @@ This was measured on 1,170 saved pages from 664 recipe sites, the test files of 
 2. Changed at Steve’s request on 30 December 2026: AI (Claude Sonnet) is the only reader, so every photo read is sent to Anthropic. With boxes, it gets a smaller copy of the whole page plus each box cut out at full size. The on-server reader (RapidOCR) built in milestone 10 was removed the same day. With no API key, or once the monthly limit is reached, “Read from a photo” is hidden; paste or type instead. A refusal or bad answer says the photo couldn’t be read and keeps the draft.
 3. The review screen shows the photo beside the text. Highlight every fraction, every line the reader marked as unsure, and every amount that did not parse or looks misread, for checking.
 4. If the photo read badly, offer typing. Read badly means it isn’t a recipe, no ingredient lines were found, or at least half of them were marked unsure. Do not count lines marked only because they contain a fraction.
-5. Saving keeps the photo with the recipe as its source, never as a dish photo or cover. Discarding the draft, or leaving it for 7 days, deletes it.
+5. Saving keeps the photo with the recipe as its source, never as a dish photo. It is the cover until the recipe has a dish photo. Discarding the draft, or leaving it for 7 days, deletes it.
 
 Expect printed pages to work and handwriting to need checking. Before AI was chosen, [RapidOCR](https://github.com/RapidAI/RapidOCR) and Tesseract were tried; the results on 14 real cookbook photos are in `docs/photo-import-test.md`.
 
@@ -247,7 +247,7 @@ Every user gets a household at sign-up, and all personal data belongs to that ho
 | `recipe_step` | recipe\_id, position, text |
 | `tag`, `recipe_tag` | household\_id, name; recipe\_id, tag\_id |
 | `cook_event` | recipe\_id, cooked\_on, servings, make\_again (not\_again, good or favourite, nullable), next\_time\_note |
-| `photo` | household\_id, recipe\_id, cook\_event\_id (nullable), kind (dish or source), storage\_key, width, height |
+| `photo` | household\_id, recipe\_id, cook\_event\_id (nullable), kind (dish, source or web), storage\_key, width, height |
 | `shopping_list` | household\_id, status. At most one active list per household |
 | `shopping_item` | list\_id, ingredient\_id (nullable), name, shop\_id (nullable), shop\_source, checked\_at, version |
 | `shopping_item_amount` | item\_id, recipe\_id (nullable), batch\_id, quantity (nullable), unit |

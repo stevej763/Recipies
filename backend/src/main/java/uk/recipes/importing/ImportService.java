@@ -108,12 +108,41 @@ class ImportService {
 		ExtractedRecipe found = extractor.extract(page.html(), page.uri())
 			.orElseThrow(() -> pasteInstead(NO_RECIPE));
 		String source = page.uri().toString();
-		return insert(householdId, "link", source, null, draft(found, source));
+		Unattached picture = picture(householdId, found.imageUrl());
+		try {
+			return insert(householdId, "link", source, null, draft(found, source), picture);
+		}
+		catch (RuntimeException e) {
+			if (picture != null) {
+				photos.removeUnattached(List.of(picture.key()));
+			}
+			throw e;
+		}
+	}
+
+	/**
+	 * The page's picture of the dish, fetched and re-encoded like any photo, to become the recipe's cover
+	 * until it has a dish photo. Missing or broken pictures are skipped: the recipe matters, not the photo.
+	 */
+	private Unattached picture(UUID householdId, String imageUrl) {
+		if (imageUrl == null) {
+			return null;
+		}
+		try {
+			return photos.storeUnattached(householdId, fetcher.fetchImage(imageUrl));
+		}
+		catch (FetchException e) {
+			log.info("Skipped the picture from {}: {} ({})", hostOf(imageUrl), e.problem(), e.getMessage());
+		}
+		catch (ProblemException e) {
+			log.info("Skipped the picture from {}: {}", hostOf(imageUrl), e.getMessage());
+		}
+		return null;
 	}
 
 	ImportView fromText(UUID householdId, String text) {
 		ExtractedRecipe sorted = sorter.sort(text);
-		return insert(householdId, "text", null, text.strip(), draft(sorted, null));
+		return insert(householdId, "text", null, text.strip(), draft(sorted, null), null);
 	}
 
 	/**
@@ -182,7 +211,7 @@ class ImportService {
 		String key = "household:" + householdId;
 		photoReads.check(key);
 		photoReads.recordFailure(key); // each reading counts, so readings can't be run up without limit
-		byte[] jpeg = photos.readUnattached(draft.photoKey(), PhotoService.Size.LARGE)
+		byte[] jpeg = photos.readUnattached(draft.stored().key(), PhotoService.Size.LARGE)
 			.orElseThrow(ProblemException::notFound);
 		PhotoQuestion question = ingredients == null ? new PhotoQuestion(part(jpeg, null, PAGE), null, null)
 				: new PhotoQuestion(part(jpeg, null, PAGE_BESIDE_BOXES), part(jpeg, ingredients, PAGE),
@@ -213,14 +242,17 @@ class ImportService {
 
 	/** A photo draft's photo, for the mark and check screens. */
 	Optional<byte[]> photo(UUID householdId, UUID id) {
-		return photos.readUnattached(draft(householdId, id).photoKey(), PhotoService.Size.LARGE);
+		Draft draft = draft(householdId, id);
+		return draft.view().photo() == null ? Optional.empty()
+				: photos.readUnattached(draft.stored().key(), PhotoService.Size.LARGE);
 	}
 
 	ImportView get(UUID householdId, UUID id) {
 		return draft(householdId, id).view();
 	}
 
-	private record Draft(ImportView view, String photoKey) {
+	/** A link draft's picture is kept here only: the check screen shows the photo of a page, not a dish. */
+	private record Draft(ImportView view, Unattached stored) {
 	}
 
 	private Draft draft(UUID householdId, UUID id) {
@@ -235,12 +267,14 @@ class ImportService {
 			.query((rs, n) -> {
 				UUID photoId = rs.getObject("photo_id", UUID.class);
 				DraftRecipe recipe = JSON.readValue(rs.getString("draft"), DraftRecipe.class);
-				PhotoView photo = photoId == null ? null
-						: new PhotoView(photoId, rs.getInt("photo_width"), rs.getInt("photo_height"));
+				Unattached stored = photoId == null ? null : new Unattached(photoId, rs.getString("photo_key"),
+						rs.getInt("photo_width"), rs.getInt("photo_height"));
+				PhotoView photo = stored == null || !"photo".equals(rs.getString("kind")) ? null
+						: new PhotoView(stored.id(), stored.width(), stored.height());
 				ImportView view = new ImportView(rs.getObject("id", UUID.class), rs.getString("kind"),
 						rs.getString("source_url"), rs.getString("source_text"), rs.getTimestamp("created_at").toInstant(),
 						recipe, photo, photo == null ? null : recipe.readBadly() != null);
-				return new Draft(view, rs.getString("photo_key"));
+				return new Draft(view, stored);
 			})
 			.optional()
 			.orElseThrow(ProblemException::notFound);
@@ -262,22 +296,22 @@ class ImportService {
 
 	/**
 	 * Saves the checked recipe, which may still have lines marked to check, and deletes the draft. A photo
-	 * draft's photo is kept with the recipe as its source, never as a dish photo or cover.
+	 * draft's photo is kept with the recipe as its source, and a link draft's picture as its web photo; either
+	 * is its cover until it has a dish photo.
 	 */
 	@Transactional
 	RecipeView save(UUID householdId, UUID id, RecipeRequest checked) {
 		Draft draft = draft(householdId, id);
 		RecipeView saved = recipes.create(householdId, checked);
-		PhotoView photo = draft.view().photo();
-		if (photo != null) {
-			photos.attachSource(householdId, saved.id(),
-					new Unattached(photo.id(), draft.photoKey(), photo.width(), photo.height()));
+		if (draft.stored() != null) {
+			photos.attachImported(householdId, saved.id(), draft.stored(),
+					"photo".equals(draft.view().kind()) ? PhotoService.Imported.SOURCE : PhotoService.Imported.WEB);
 		}
 		jdbc.sql("delete from import_draft where id = :id and household_id = :household")
 			.param("id", id)
 			.param("household", householdId)
 			.update();
-		return photo == null ? saved : recipes.get(householdId, saved.id());
+		return draft.stored() == null ? saved : recipes.get(householdId, saved.id());
 	}
 
 	/** Drafts, and their photos, go after {@link #KEEP_FOR}. */
@@ -309,17 +343,23 @@ class ImportService {
 		return new Box(x, y, Math.min(box.width(), 1 - x), Math.min(box.height(), 1 - y));
 	}
 
-	private ImportView insert(UUID householdId, String kind, String sourceUrl, String sourceText, DraftRecipe draft) {
+	private ImportView insert(UUID householdId, String kind, String sourceUrl, String sourceText, DraftRecipe draft,
+			Unattached picture) {
 		UUID id = UUID.randomUUID();
 		Instant now = clock.instant();
 		jdbc.sql("""
-				insert into import_draft (id, household_id, kind, source_url, source_text, draft, created_at)
-				values (:id, :household, :kind, :url, :text, cast(:draft as jsonb), :now)""")
+				insert into import_draft (id, household_id, kind, source_url, source_text, draft, created_at,
+					photo_id, photo_key, photo_width, photo_height)
+				values (:id, :household, :kind, :url, :text, cast(:draft as jsonb), :now, :photo, :key, :width, :height)""")
 			.param("id", id)
 			.param("household", householdId)
 			.param("kind", kind)
 			.param("url", sourceUrl)
 			.param("text", sourceText)
+			.param("photo", picture == null ? null : picture.id())
+			.param("key", picture == null ? null : picture.key())
+			.param("width", picture == null ? null : picture.width())
+			.param("height", picture == null ? null : picture.height())
 			.param("draft", JSON.writeValueAsString(draft))
 			.param("now", Timestamp.from(now))
 			.update();

@@ -41,6 +41,25 @@ class RecipeExtractorTests {
 	}
 
 	@Test
+	void findsThePicture() {
+		assertThat(read("jsonld-graph.html").imageUrl()).isEqualTo("https://kitchen.example/chilli.jpg");
+		assertThat(read("microdata.html").imageUrl()).as("relative, from microdata").isEqualTo("https://kitchen.example/soup.jpg");
+		URI base = URI.create("https://kitchen.example/recipes/pie");
+		String steps = "\"recipeIngredient\": [\"1 egg\"]";
+		for (String[] c : new String[][] {
+				{ "\"image\": {\"@type\": \"ImageObject\", \"url\": \"/pie.webp\"}", "https://kitchen.example/pie.webp" },
+				{ "\"image\": [{\"url\": \"https://cdn.example/a.jpg\"}, \"https://cdn.example/b.jpg\"]", "https://cdn.example/a.jpg" },
+				{ "\"image\": \"data:image/png;base64,AAAA\"", null },
+				{ "\"image\": \"\"", null } }) {
+			String html = "<script type=\"application/ld+json\">{\"@type\": \"Recipe\", " + c[0] + ", " + steps + "}</script>";
+			assertThat(extractor.extract(html, base).orElseThrow().imageUrl()).as(c[0]).isEqualTo(c[1]);
+		}
+		String withShareImage = "<meta property=\"og:image\" content=\"https://cdn.example/share.jpg\">"
+				+ "<script type=\"application/ld+json\">{\"@type\": \"Recipe\", " + steps + "}</script>";
+		assertThat(extractor.extract(withShareImage, base).orElseThrow().imageUrl()).isEqualTo("https://cdn.example/share.jpg");
+	}
+
+	@Test
 	void readsATopLevelArrayWithOlderFieldNames() {
 		ExtractedRecipe recipe = read("jsonld-array.html");
 		assertThat(recipe.title()).isEqualTo("Lemon drizzle traybake");

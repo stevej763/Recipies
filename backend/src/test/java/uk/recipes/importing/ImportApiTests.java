@@ -7,6 +7,9 @@ import java.io.InputStream;
 import java.io.OutputStream;
 import java.net.InetAddress;
 import java.net.InetSocketAddress;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.sql.Timestamp;
 import java.time.Duration;
 import java.time.Instant;
@@ -18,6 +21,7 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.boot.test.web.server.LocalServerPort;
@@ -33,6 +37,7 @@ import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 import uk.recipes.ApiClient;
 import uk.recipes.TestcontainersConfiguration;
+import uk.recipes.photo.TestPhotos;
 
 @Import({ TestcontainersConfiguration.class, ImportApiTests.SiteForTests.class })
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
@@ -67,6 +72,29 @@ class ImportApiTests {
 					try (OutputStream out = exchange.getResponseBody()) {
 						out.write(body);
 					}
+				}
+			});
+		}
+		site.createContext("/dish.jpg", exchange -> {
+			byte[] body = TestPhotos.phoneJpeg(800, 600, 1);
+			exchange.getResponseHeaders().set("Content-Type", "image/jpeg");
+			exchange.sendResponseHeaders(200, body.length);
+			try (OutputStream out = exchange.getResponseBody()) {
+				out.write(body);
+			}
+		});
+		for (String[] page : new String[][] { { "/with-picture.html", "/dish.jpg" }, { "/missing-picture.html", "/gone.jpg" },
+				{ "/private-picture.html", "http://169.254.169.254/dish.jpg" } }) {
+			site.createContext(page[0], exchange -> {
+				byte[] body = """
+						<html><head><script type="application/ld+json">
+						{"@type": "Recipe", "name": "Pea risotto", "image": {"@type": "ImageObject", "url": "%s"},
+						 "recipeIngredient": ["300g risotto rice", "200g frozen peas"]}
+						</script></head><body></body></html>""".formatted(page[1]).getBytes(StandardCharsets.UTF_8);
+				exchange.getResponseHeaders().set("Content-Type", "text/html; charset=utf-8");
+				exchange.sendResponseHeaders(200, body.length);
+				try (OutputStream out = exchange.getResponseBody()) {
+					out.write(body);
 				}
 			});
 		}
@@ -108,6 +136,9 @@ class ImportApiTests {
 
 	@Autowired
 	ImportService imports;
+
+	@Value("${recipes.photos.folder}")
+	String photoFolder;
 
 	ApiClient cook;
 
@@ -158,6 +189,57 @@ class ImportApiTests {
 		assertThat(saved.json().get("sourceUrl").asString()).isEqualTo(at("/jsonld-graph.html"));
 		assertThat(cook.get("/api/imports/" + id).status()).as("the draft goes on save").isEqualTo(404);
 		assertThat(cook.get("/api/recipes/" + saved.json().get("id").asString()).status()).isEqualTo(200);
+	}
+
+	@Test
+	void thePagesPictureIsKeptAsTheRecipesCoverUntilThereIsADishPhoto() {
+		JsonNode draft = importLink(at("/with-picture.html")).json();
+		assertThat(draft.get("photo").isNull()).as("the check screen shows no page photo for a link").isTrue();
+		String id = draft.get("id").asString();
+		assertThat(cook.get("/api/imports/" + id + "/photo").status()).isEqualTo(404);
+
+		ApiClient.Response saved = cook.post("/api/imports/" + id + "/save",
+				json(Map.of("title", "Pea risotto", "ingredients", List.of("300g risotto rice"))));
+		assertThat(saved.status()).as(saved.body()).isEqualTo(201);
+		JsonNode recipe = saved.json();
+		String cover = recipe.get("coverPhotoId").asString();
+		assertThat(recipe.get("coverPicked").asBoolean()).isFalse();
+		assertThat(recipe.get("sourcePhotoId").isNull()).as("it isn't a photo of the page").isTrue();
+		assertThat(jdbc.queryForObject("select kind from photo where id = ?::uuid", String.class, cover)).isEqualTo("web");
+		assertThat(jdbc.queryForObject("select width from photo where id = ?::uuid", Integer.class, cover)).isEqualTo(800);
+		assertThat(cook.getBytes("/api/photos/" + cover + "?size=small").statusCode()).isEqualTo(200);
+		assertThat(cook.get("/api/recipes").json().get(0).get("coverPhotoId").asString()).isEqualTo(cover);
+
+		String recipeId = recipe.get("id").asString();
+		String cookId = cook.post("/api/recipes/" + recipeId + "/cooks", "").json().get("id").asString();
+		String dish = cook.upload("/api/cooks/" + cookId + "/photos", "file", "IMG_0042.jpg", "image/jpeg",
+				TestPhotos.phoneJpeg(100, 100, 1)).json().get("id").asString();
+		assertThat(cook.get("/api/recipes/" + recipeId).json().get("coverPhotoId").asString()).isEqualTo(dish);
+	}
+
+	@Test
+	void aMissingOrPrivatePictureStillImportsTheRecipe() {
+		for (String page : List.of("/missing-picture.html", "/private-picture.html")) {
+			ApiClient.Response response = importLink(at(page));
+			assertThat(response.status()).as(page + ": " + response.body()).isEqualTo(201);
+			String id = response.json().get("id").asString();
+			assertThat(jdbc.queryForObject("select photo_id is null from import_draft where id = ?::uuid", Boolean.class, id))
+				.as(page).isTrue();
+			JsonNode saved = cook.post("/api/imports/" + id + "/save",
+					json(Map.of("title", "Pea risotto", "ingredients", List.of("300g risotto rice")))).json();
+			assertThat(saved.get("coverPhotoId").isNull()).as(page).isTrue();
+		}
+	}
+
+	@Test
+	void discardingALinkDraftDeletesItsPicture() {
+		String id = importLink(at("/with-picture.html")).json().get("id").asString();
+		String key = jdbc.queryForObject("select photo_key from import_draft where id = ?::uuid", String.class, id);
+		assertThat(key).isNotNull();
+		Path large = Path.of(photoFolder, key + "-large.jpg");
+		assertThat(Files.exists(large)).isTrue();
+		assertThat(cook.delete("/api/imports/" + id).status()).isEqualTo(204);
+		assertThat(Files.exists(large)).isFalse();
 	}
 
 	@Test

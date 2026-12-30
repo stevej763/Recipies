@@ -86,7 +86,7 @@ public final class RecipeApi {
 			LocalDate lastMadeOn,
 			@Schema(requiredMode = Schema.RequiredMode.REQUIRED, description = "The cooking log, newest first") List<CookView> cooks,
 			@Schema(description = "The newest note for next time") NextTimeNote nextTime,
-			@Schema(description = "The picked cover, or else the newest dish photo") UUID coverPhotoId,
+			@Schema(description = "The picked cover, else the newest dish photo, else the photo it was imported with") UUID coverPhotoId,
 			@Schema(requiredMode = Schema.RequiredMode.REQUIRED, description = "The cover was picked, rather than being the newest photo") boolean coverPicked,
 			@Schema(requiredMode = Schema.RequiredMode.REQUIRED, description = "Lines one tap would add: not optional and not in the cupboard") int toBuy,
 			@Schema(requiredMode = Schema.RequiredMode.REQUIRED, description = "Some of it is on the shopping list") boolean onList,
@@ -106,7 +106,7 @@ public final class RecipeApi {
 			@Schema(requiredMode = Schema.RequiredMode.REQUIRED, description = "Ingredients to buy: lines that aren't optional and aren't in the cupboard. A line that couldn't be read counts") int toBuy,
 			@Schema(requiredMode = Schema.RequiredMode.REQUIRED) int timesMade,
 			LocalDate lastMadeOn,
-			@Schema(description = "The picked cover, or else the newest dish photo") UUID coverPhotoId,
+			@Schema(description = "The picked cover, else the newest dish photo, else the photo it was imported with") UUID coverPhotoId,
 			@Schema(requiredMode = Schema.RequiredMode.REQUIRED, description = "Some of it is on the shopping list") boolean onList) {
 	}
 

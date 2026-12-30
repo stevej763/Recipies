@@ -1230,7 +1230,7 @@ export interface components {
             cookMinutes?: number;
             /**
              * Format: uuid
-             * @description The picked cover, or else the newest dish photo
+             * @description The picked cover, else the newest dish photo, else the photo it was imported with
              */
             coverPhotoId?: string;
             /** Format: uuid */
@@ -1258,7 +1258,7 @@ export interface components {
             cooks: components["schemas"]["CookView"][];
             /**
              * Format: uuid
-             * @description The picked cover, or else the newest dish photo
+             * @description The picked cover, else the newest dish photo, else the photo it was imported with
              */
             coverPhotoId?: string;
             /** @description The cover was picked, rather than being the newest photo */

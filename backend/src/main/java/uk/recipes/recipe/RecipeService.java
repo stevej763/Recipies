@@ -250,10 +250,18 @@ public class RecipeService {
 		UUID sourcePhoto = jdbc.sql("""
 				select id from photo where recipe_id = :recipe and kind = 'source' order by created_at desc limit 1
 				""").param("recipe", recipe.getId()).query(UUID.class).optional().orElse(null);
+		UUID imported = jdbc.sql("select " + CookLog.IMPORTED_PHOTO + " from recipe r where r.id = :recipe")
+			.param("recipe", recipe.getId()).query(UUID.class).optional().orElse(null);
 		return new RecipeView(recipe.getId(), recipe.getTitle(), recipe.getDescription(), recipe.getSourceUrl(),
 				recipe.getServings(), recipe.getPrepMinutes(), recipe.getCookMinutes(), recipe.getVersion(), tagNames,
 				lines, recipe.getSteps().stream().map(RecipeStep::getText).toList(), cooks.size(),
 				cooks.stream().map(CookView::cookedOn).max(LocalDate::compareTo).orElse(null), cooks,
-				CookLog.latestNote(cooks), picked != null ? picked : CookLog.newestPhoto(cooks), picked != null, toBuy, onList, sourcePhoto);
+				CookLog.latestNote(cooks), cover(picked, CookLog.newestPhoto(cooks), imported), picked != null, toBuy,
+				onList, sourcePhoto);
+	}
+
+	/** The picked cover, else the newest dish photo, else the photo it was imported with. */
+	private static UUID cover(UUID picked, UUID newestDish, UUID imported) {
+		return picked != null ? picked : newestDish != null ? newestDish : imported;
 	}
 }

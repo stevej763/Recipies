@@ -1233,7 +1233,7 @@
             "type" : "integer"
           },
           "coverPhotoId" : {
-            "description" : "The picked cover, or else the newest dish photo",
+            "description" : "The picked cover, else the newest dish photo, else the photo it was imported with",
             "format" : "uuid",
             "type" : "string"
           },
@@ -1289,7 +1289,7 @@
             "type" : "array"
           },
           "coverPhotoId" : {
-            "description" : "The picked cover, or else the newest dish photo",
+            "description" : "The picked cover, else the newest dish photo, else the photo it was imported with",
             "format" : "uuid",
             "type" : "string"
           },

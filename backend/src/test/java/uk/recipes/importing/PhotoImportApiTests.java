@@ -257,7 +257,7 @@ class PhotoImportApiTests {
 	}
 
 	@Test
-	void savingKeepsThePhotoAsTheRecipesSourceNotADishPhoto() throws Exception {
+	void savingKeepsThePhotoAsTheRecipesSourceAndCoverNotADishPhoto() throws Exception {
 		JsonNode draft = uploaded(cook);
 		String id = draft.get("id").asString();
 		String photoId = draft.get("photo").get("id").asString();
@@ -267,11 +267,29 @@ class PhotoImportApiTests {
 		assertThat(saved.status()).as(saved.body()).isEqualTo(201);
 		JsonNode recipe = saved.json();
 		assertThat(recipe.get("sourcePhotoId").asString()).isEqualTo(photoId);
-		assertThat(recipe.has("coverPhotoId") && !recipe.get("coverPhotoId").isNull()).isFalse();
+		assertThat(recipe.get("coverPhotoId").asString()).isEqualTo(photoId);
+		assertThat(recipe.get("coverPicked").asBoolean()).isFalse();
+		assertThat(cook.get("/api/recipes").json().get(0).get("coverPhotoId").asString()).isEqualTo(photoId);
 		assertThat(cook.getBytes("/api/photos/" + photoId).statusCode()).isEqualTo(200);
+		assertThat(cook.getBytes("/api/photos/" + photoId + "?size=small").statusCode()).isEqualTo(200);
 		assertThat(cook.get("/api/imports/" + id).status()).isEqualTo(404);
 		assertThat(filesExist(photoId)).isTrue();
 		assertThat(jdbc.queryForObject("select kind from photo where id = ?::uuid", String.class, photoId)).isEqualTo("source");
+	}
+
+	@Test
+	void aDishPhotoTakesOverTheCoverFromThePagePhoto() {
+		String id = uploaded(cook).get("id").asString();
+		read(id, null);
+		String recipeId = cook.post("/api/imports/" + id + "/save",
+				json(Map.of("title", "Halloumi traybake", "ingredients", List.of("2 blocks halloumi")))).json().get("id").asString();
+		String cookId = cook.post("/api/recipes/" + recipeId + "/cooks", "").json().get("id").asString();
+		ApiClient.Response dish = cook.upload("/api/cooks/" + cookId + "/photos", "file", "IMG_0043.jpg", "image/jpeg",
+				TestPhotos.phoneJpeg(100, 100, 1));
+		assertThat(dish.status()).as(dish.body()).isEqualTo(201);
+		String dishId = dish.json().get("id").asString();
+		assertThat(cook.get("/api/recipes/" + recipeId).json().get("coverPhotoId").asString()).isEqualTo(dishId);
+		assertThat(cook.get("/api/recipes").json().get(0).get("coverPhotoId").asString()).isEqualTo(dishId);
 	}
 
 	@Test

@@ -57,7 +57,7 @@ class PageFetcher implements AutoCloseable {
 		TOO_BIG,
 		TOO_SLOW,
 		TOO_MANY_REDIRECTS,
-		/** An image, PDF or anything else that isn't a web page. */
+		/** An image, PDF or anything else that isn't a web page; or, for a picture, anything but one. */
 		NOT_A_PAGE
 	}
 
@@ -164,6 +164,22 @@ class PageFetcher implements AutoCloseable {
 	}
 
 	Page fetch(String link) throws FetchException {
+		Body body = get(link, false);
+		return new Page(body.uri, decode(body.bytes, body.type == null ? null : body.type.getCharset()));
+	}
+
+	/**
+	 * Fetches a recipe's picture, with the same checks as a page. Only a JPEG, PNG or WebP answer is
+	 * taken; the photo processor checks the bytes themselves.
+	 */
+	byte[] fetchImage(String link) throws FetchException {
+		return get(link, true).bytes;
+	}
+
+	private record Body(URI uri, ContentType type, byte[] bytes) {
+	}
+
+	private Body get(String link, boolean image) throws FetchException {
 		long deadline = System.nanoTime() + timeout.toNanos();
 		URI uri = check(parse(link));
 		for (int hop = 0; hop <= maxRedirects; hop++) {
@@ -172,15 +188,20 @@ class PageFetcher implements AutoCloseable {
 				throw new FetchException(Problem.TOO_SLOW, "Took too long");
 			}
 			HttpGet get = new HttpGet(uri);
-			get.setHeader("Accept", "text/html,application/xhtml+xml;q=0.9,*/*;q=0.1");
-			get.setHeader("Accept-Language", "en-GB,en;q=0.8");
+			if (image) {
+				get.setHeader("Accept", "image/jpeg,image/png,image/webp;q=0.9");
+			}
+			else {
+				get.setHeader("Accept", "text/html,application/xhtml+xml;q=0.9,*/*;q=0.1");
+				get.setHeader("Accept-Language", "en-GB,en;q=0.8");
+			}
 			get.setConfig(RequestConfig.custom().setResponseTimeout(Timeout.ofNanoseconds(left)).build());
 			ScheduledFuture<?> stop = stopwatch.schedule(get::cancel, left, TimeUnit.NANOSECONDS);
 			try {
 				URI current = uri;
-				Result result = client.execute(get, response -> handle(current, response, deadline));
-				if (result.page != null) {
-					return result.page;
+				Result result = client.execute(get, response -> handle(current, response, image, deadline));
+				if (result.body != null) {
+					return result.body;
 				}
 				uri = check(result.next);
 			}
@@ -209,10 +230,12 @@ class PageFetcher implements AutoCloseable {
 		throw new FetchException(Problem.TOO_MANY_REDIRECTS, "More than " + maxRedirects + " redirects");
 	}
 
-	private record Result(Page page, URI next) {
+	private record Result(Body body, URI next) {
 	}
 
-	private Result handle(URI uri, ClassicHttpResponse response, long deadline) throws IOException {
+	private static final List<String> IMAGE_TYPES = List.of("image/jpeg", "image/png", "image/webp");
+
+	private Result handle(URI uri, ClassicHttpResponse response, boolean image, long deadline) throws IOException {
 		int status = response.getCode();
 		if (status >= 300 && status < 400) {
 			Header location = response.getFirstHeader("Location");
@@ -238,14 +261,15 @@ class PageFetcher implements AutoCloseable {
 		}
 		ContentType type = entity.getContentType() == null ? null : ContentType.parseLenient(entity.getContentType());
 		String mime = type == null ? "" : type.getMimeType().toLowerCase(Locale.ROOT);
-		if (!(mime.isEmpty() || mime.equals("text/html") || mime.equals("application/xhtml+xml"))) {
+		boolean wanted = image ? IMAGE_TYPES.contains(mime)
+				: mime.isEmpty() || mime.equals("text/html") || mime.equals("application/xhtml+xml");
+		if (!wanted) {
 			throw wrapped(Problem.NOT_A_PAGE, "Content type " + mime);
 		}
 		if (entity.getContentLength() > maxBytes) {
 			throw wrapped(Problem.TOO_BIG, "Content length " + entity.getContentLength());
 		}
-		byte[] body = read(entity, deadline);
-		return new Result(new Page(uri, decode(body, type == null ? null : type.getCharset())), null);
+		return new Result(new Body(uri, type, read(entity, deadline)), null);
 	}
 
 	private byte[] read(HttpEntity entity, long deadline) throws IOException {

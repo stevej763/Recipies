@@ -94,7 +94,7 @@ public class PhotoService {
 
 	/**
 	 * Processes and stores a photo of a recipe page with no row yet, so nothing shows it until a draft
-	 * is saved with {@link #attachSource}. The caller keeps the key and must remove the files if it isn't.
+	 * is saved with {@link #attachImported}. The caller keeps the key and must remove the files if it isn't.
 	 */
 	public Unattached storeUnattached(UUID householdId, byte[] upload) {
 		PhotoProcessor.Processed processed = processor.process(upload);
@@ -120,14 +120,25 @@ public class PhotoService {
 		removeFilesAfterCommit(keys);
 	}
 
-	/** Makes a stored photo the recipe's source photo. It is never a dish photo or the cover. */
+	/** Where an imported photo came from: a photo of the page, or the picture on a recipe's web page. */
+	public enum Imported {
+		SOURCE("source"), WEB("web");
+
+		private final String kind;
+
+		Imported(String kind) {
+			this.kind = kind;
+		}
+	}
+
+	/** Gives a recipe a stored photo from its import: never a dish photo, but the cover until there is one. */
 	@Transactional
-	public void attachSource(UUID householdId, UUID recipeId, Unattached photo) {
+	public void attachImported(UUID householdId, UUID recipeId, Unattached photo, Imported from) {
 		jdbc.sql("""
 				insert into photo (id, household_id, recipe_id, cook_event_id, kind, storage_key, width, height)
-				select :id, r.household_id, r.id, null, 'source', :key, :width, :height
+				select :id, r.household_id, r.id, null, :kind, :key, :width, :height
 				from recipe r where r.id = :recipe and r.household_id = :household
-				""").param("id", photo.id()).param("key", photo.key()).param("width", photo.width())
+				""").param("id", photo.id()).param("kind", from.kind).param("key", photo.key()).param("width", photo.width())
 			.param("height", photo.height()).param("recipe", recipeId).param("household", householdId)
 			.update();
 	}

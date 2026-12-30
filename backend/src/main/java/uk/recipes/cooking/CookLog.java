@@ -33,6 +33,14 @@ public class CookLog {
 			 where p.recipe_id = r.id and p.kind = 'dish'
 			 order by %s, p.created_at desc, p.id desc limit 1)""".formatted(NEWEST_FIRST);
 
+	/**
+	 * The photo a recipe was imported with: of the page, or the picture on its web page. It is the cover
+	 * until the recipe has a dish photo.
+	 */
+	public static final String IMPORTED_PHOTO = """
+			(select p.id from photo p where p.recipe_id = r.id and p.kind in ('source', 'web')
+			 order by p.created_at desc, p.id desc limit 1)""";
+
 	private final JdbcClient jdbc;
 
 	CookLog(JdbcClient jdbc) {
