@@ -203,6 +203,15 @@ def most_boxed(row):
     return modes.get("both boxes") or modes.get("ingredients box") or modes["whole photo"]
 
 
+def method_score(row):
+    """From the most boxed reading that read the method: an ingredients box on its own leaves it out."""
+    for m in ("both boxes", "whole photo"):
+        mode = row["modes"].get(m)
+        if mode and "failed" not in mode:
+            return mode["method"]
+    return "–"
+
+
 def write_report(results):
     earlier_file = RESULTS / "rapidocr.json"
     earlier = {p["photo"]: p for p in json.loads(earlier_file.read_text())["photos"]} if earlier_file.exists() else {}
@@ -213,7 +222,7 @@ def write_report(results):
            "## Ingredient lines read exactly", "",
            "Lines read exactly, out of the lines on the page, for each way of marking the photo. Then, for the most "
            "boxed reading: how many lines with a fraction were marked to check, how many wrong lines were marked, "
-           "whether the name came out right, how alike the method is to the page (1 is the same), whether the app "
+           "whether the name came out right, how alike the method is to the page (1 is the same; from the whole photo when only an ingredients box was drawn), whether the app "
            "said the photo read badly, and how long the read took.", "",
            "| Photo | Whole photo | Ingredients box | Both boxes | Fractions marked | Wrong lines marked | Name | Method | Read badly | Seconds |",
            "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |"]
@@ -237,7 +246,7 @@ def write_report(results):
         fr = f"{main_mode['fractions'] - len(main_mode['unmarkedFractions'])}/{main_mode['fractions']}"
         out.append(f"| {r['photo']} | {both('whole photo')} | {both('ingredients box')} | {both('both boxes')} | {fr} | "
                    f"{main_mode['wrongMarked']}/{main_mode['wrong']} | "
-                   f"{'right' if main_mode['titleRight'] else main_mode['title'] or 'none'} | {main_mode['method']} | "
+                   f"{'right' if main_mode['titleRight'] else main_mode['title'] or 'none'} | {method_score(r)} | "
                    f"{'yes' if main_mode['readBadly'] else 'no'} | {main_mode['seconds']} |")
     out += ["", "Across all photos: " + "; ".join(
         f"{m} {t[0]}/{t[1]} ({round(100 * t[0] / t[1]) if t[1] else 0}%)" for m, t in totals.items()) + "."]
@@ -251,6 +260,8 @@ def write_report(results):
             out.append(f"- {r['photo']}: “{x['read']}” for “{x['truth']}”{'' if x['marked'] else ' (not marked)'}")
         for x in m["unmarkedFractions"]:
             out.append(f"- {r['photo']}: fraction line “{x['truth']}” not marked (read as “{x['read']}”)")
+    if out[-1] == "":
+        out.append("None.")
     REPORT.write_text("\n".join(out) + "\n")
 
 
