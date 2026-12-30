@@ -10,6 +10,7 @@ import { logCook } from './api';
 import { forgetProgress, readProgress, saveProgress } from './progress';
 import { ingredientText, stepIngredients } from './steps';
 import { useScreenOn } from './wakeLock';
+import { useRecipePaths } from '../session/readOnly';
 import './CookModePage.css';
 
 const MAX_SERVES = 99;
@@ -18,6 +19,7 @@ const MAX_SERVES = 99;
 export function CookModePage() {
   const { id = '' } = useParams();
   const recipe = useRecipe(id);
+  const paths = useRecipePaths();
 
   if (recipe.isPending) {
     return (
@@ -32,7 +34,7 @@ export function CookModePage() {
     const gone = recipe.error instanceof ApiError && recipe.error.status === 404;
     return (
       <div className="cook-mode">
-        <Link to={recipe.data ? `/recipes/${id}` : '/'} className="back-link">
+        <Link to={recipe.data ? paths.recipe(id) : paths.all} className="back-link">
           <Icon name="back" size={22} />
           {recipe.data ? 'Back to recipe' : 'All recipes'}
         </Link>
@@ -40,7 +42,11 @@ export function CookModePage() {
           {recipe.data ? 'No method yet' : gone ? 'Recipe not found' : 'Couldn’t load this recipe'}
         </h1>
         <p role="alert" className="cook-problem">
-          {recipe.data ? 'Add the steps to the recipe to cook from it here.' : gone ? 'It may have been deleted.' : recipe.error.message}
+          {recipe.data
+            ? paths.readOnly
+              ? 'This recipe has no steps to cook from.'
+              : 'Add the steps to the recipe to cook from it here.'
+            : gone ? 'It may have been deleted.' : recipe.error.message}
         </p>
       </div>
     );
@@ -53,6 +59,7 @@ function Cooking({ recipe }: { recipe: Recipe }) {
   const navigate = useNavigate();
   const [params] = useSearchParams();
   const screen = useScreenOn();
+  const paths = useRecipePaths();
   const [saved] = useState(() => readProgress(recipe.id));
   const last = recipe.steps.length - 1;
   const [step, setStep] = useState(() => Math.min(Math.max(saved?.step ?? 0, 0), last));
@@ -83,10 +90,15 @@ function Cooking({ recipe }: { recipe: Recipe }) {
 
   function leave() {
     forgetProgress(recipe.id);
-    void navigate(`/recipes/${recipe.id}`);
+    void navigate(paths.recipe(recipe.id));
   }
 
   async function finish() {
+    // Without the PIN, finishing just goes back to the recipe: saving that you made it is a change.
+    if (paths.readOnly) {
+      leave();
+      return;
+    }
     setFinishing(true);
     setProblem('');
     try {

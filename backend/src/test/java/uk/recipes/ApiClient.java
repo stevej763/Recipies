@@ -26,7 +26,7 @@ public final class ApiClient {
 		}
 	}
 
-	public static final String PASSWORD = "correct horse battery";
+	public static final String PIN = "2468";
 
 	private final String base;
 	private final CookieManager cookies = new CookieManager();
@@ -89,22 +89,20 @@ public final class ApiClient {
 		}
 	}
 
-	/** A new browser signed in to a new account. */
-	public static ApiClient newAccount(int port) {
+	/**
+	 * A new browser, unlocked with {@link #PIN}. It chooses the PIN if none is chosen yet. Call
+	 * {@link TestHome#reset()} first if the household might have a different PIN.
+	 */
+	public static ApiClient unlocked(int port) {
 		ApiClient client = new ApiClient(port);
-		Response response = client.signUp("cook-" + java.util.UUID.randomUUID() + "@example.com", PASSWORD);
-		if (response.status() != 201) {
-			throw new IllegalStateException("Sign-up failed: " + response.body());
+		Response chose = client.post("/api/session/pin", "{\"pin\":\"" + PIN + "\"}");
+		if (chose.status() == 409) {
+			chose = client.post("/api/session/unlock", "{\"pin\":\"" + PIN + "\"}");
+		}
+		if (chose.status() != 200) {
+			throw new IllegalStateException("Unlocking failed: " + chose.body());
 		}
 		return client;
-	}
-
-	public Response signUp(String email, String password) {
-		return post("/api/auth/signup", "{\"email\":\"" + email + "\",\"password\":\"" + password + "\"}");
-	}
-
-	public Response signIn(String email, String password) {
-		return post("/api/auth/login", "{\"email\":\"" + email + "\",\"password\":\"" + password + "\"}");
 	}
 
 	public String cookie(String name) {

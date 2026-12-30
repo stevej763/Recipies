@@ -5,7 +5,7 @@ import { Icon } from '../../app/icons';
 import { ApiError } from '../../api/client';
 import { Field, FormError, TextAreaField } from '../../components/forms';
 import { useToast } from '../../components/toast';
-import { useFormErrors } from '../auth/useFormErrors';
+import { useFormErrors } from '../../components/useFormErrors';
 import { discardImport, draftPhotoUrl, saveImport, useImport, type ImportDraft } from '../importing/api';
 import { plural } from '../shopping/api';
 import { ImportChoices } from '../importing/ImportChoices';

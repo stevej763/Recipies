@@ -37,7 +37,7 @@ export function forgetProgress(recipeId: string) {
   }
 }
 
-// Signing out clears the phone's copy, and this is part of it.
+// Clearing the phone's copy (between tests) clears this too.
 onForget(() => {
   try {
     Object.keys(localStorage)

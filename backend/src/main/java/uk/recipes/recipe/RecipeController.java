@@ -5,7 +5,6 @@ import java.util.Locale;
 import java.util.UUID;
 
 import org.springframework.http.HttpStatus;
-import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -19,7 +18,7 @@ import org.springframework.web.bind.annotation.RestController;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.Valid;
-import uk.recipes.auth.SignedInUser;
+import uk.recipes.auth.HomeHousehold;
 import uk.recipes.recipe.RecipeApi.CoverRequest;
 import uk.recipes.recipe.RecipeApi.RecipeRequest;
 import uk.recipes.recipe.RecipeApi.RecipeSummary;
@@ -30,57 +29,58 @@ import uk.recipes.web.ProblemException;
 @RestController
 class RecipeController {
 
+	private final HomeHousehold home;
 	private final RecipeService recipes;
 	private final RecipeSearch search;
 
-	RecipeController(RecipeService recipes, RecipeSearch search) {
+	RecipeController(HomeHousehold home, RecipeService recipes, RecipeSearch search) {
+		this.home = home;
 		this.recipes = recipes;
 		this.search = search;
 	}
 
 	@GetMapping("/api/recipes")
-	List<RecipeSummary> list(@AuthenticationPrincipal SignedInUser user,
-			@Parameter(description = "Words to find in the title, an ingredient or a tag") @RequestParam(required = false) String q,
+	List<RecipeSummary> list(@Parameter(description = "Words to find in the title, an ingredient or a tag") @RequestParam(required = false) String q,
 			@Parameter(schema = @Schema(allowableValues = { "all", "made", "not-made", "few-to-buy" })) @RequestParam(defaultValue = "all") String show) {
 		if (q != null && q.length() > 200) {
 			throw ProblemException.field("q", "Search for fewer words.");
 		}
-		return search.find(user.householdId(), q, show(show));
+		return search.find(home.id(), q, show(show));
 	}
 
 	@PostMapping("/api/recipes")
 	@ResponseStatus(HttpStatus.CREATED)
-	RecipeView create(@AuthenticationPrincipal SignedInUser user, @Valid @RequestBody RecipeRequest body) {
-		return recipes.create(user.householdId(), body);
+	RecipeView create(@Valid @RequestBody RecipeRequest body) {
+		return recipes.create(home.id(), body);
 	}
 
 	@GetMapping("/api/recipes/{id}")
-	RecipeView get(@AuthenticationPrincipal SignedInUser user, @PathVariable UUID id) {
-		return recipes.get(user.householdId(), id);
+	RecipeView get(@PathVariable UUID id) {
+		return recipes.get(home.id(), id);
 	}
 
 	@PutMapping("/api/recipes/{id}")
-	RecipeView update(@AuthenticationPrincipal SignedInUser user, @PathVariable UUID id,
+	RecipeView update(@PathVariable UUID id,
 			@Valid @RequestBody RecipeRequest body) {
-		return recipes.update(user.householdId(), id, body);
+		return recipes.update(home.id(), id, body);
 	}
 
 	@DeleteMapping("/api/recipes/{id}")
 	@ResponseStatus(HttpStatus.NO_CONTENT)
-	void delete(@AuthenticationPrincipal SignedInUser user, @PathVariable UUID id) {
-		recipes.archive(user.householdId(), id);
+	void delete(@PathVariable UUID id) {
+		recipes.archive(home.id(), id);
 	}
 
 	/** Undo after deleting. */
 	@PostMapping("/api/recipes/{id}/restore")
-	RecipeView restore(@AuthenticationPrincipal SignedInUser user, @PathVariable UUID id) {
-		return recipes.restore(user.householdId(), id);
+	RecipeView restore(@PathVariable UUID id) {
+		return recipes.restore(home.id(), id);
 	}
 
 	@PutMapping("/api/recipes/{id}/cover")
-	RecipeView setCover(@AuthenticationPrincipal SignedInUser user, @PathVariable UUID id,
+	RecipeView setCover(@PathVariable UUID id,
 			@RequestBody CoverRequest body) {
-		return recipes.setCover(user.householdId(), id, body.photoId());
+		return recipes.setCover(home.id(), id, body.photoId());
 	}
 
 	private static Show show(String value) {

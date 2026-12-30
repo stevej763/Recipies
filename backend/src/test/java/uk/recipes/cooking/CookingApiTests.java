@@ -27,6 +27,7 @@ import org.springframework.test.context.ActiveProfiles;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 import uk.recipes.ApiClient;
+import uk.recipes.TestHome;
 import uk.recipes.TestcontainersConfiguration;
 import uk.recipes.photo.TestPhotos;
 
@@ -46,12 +47,15 @@ class CookingApiTests {
 	@Value("${recipes.photos.folder}")
 	String photoFolder;
 
+	@Autowired
+	TestHome testHome;
+
 	ApiClient cook;
 	String recipeId;
 
 	@BeforeEach
 	void signUpAndAddARecipe() {
-		cook = ApiClient.newAccount(port);
+		cook = testHome.resetAndUnlock(port);
 		recipeId = createRecipe(cook, "Gochujang chicken traybake");
 	}
 
@@ -226,9 +230,8 @@ class CookingApiTests {
 
 		assertThat(cook.getBytes("/api/photos/" + photoId, "If-None-Match", etag).statusCode()).isEqualTo(304);
 
-		ApiClient other = ApiClient.newAccount(port);
-		assertThat(other.getBytes("/api/photos/" + photoId, "If-None-Match", etag).statusCode()).isEqualTo(404);
-		assertThat(new ApiClient(port).getBytes("/api/photos/" + photoId, "If-None-Match", etag).statusCode()).isEqualTo(401);
+		assertThat(new ApiClient(port).getBytes("/api/photos/" + photoId, "If-None-Match", etag).statusCode())
+			.as("photos are open to read, like recipes").isEqualTo(304);
 	}
 
 	@Test
@@ -308,25 +311,25 @@ class CookingApiTests {
 	}
 
 	@Test
-	void anotherHouseholdGets404ForEveryPartOfTheLog() {
+	void aLockedBrowserCanSeeTheLogButNotChangeIt() {
 		String cookId = madeIt("").get("id").asString();
 		String photoId = upload(cook, cookId, TestPhotos.phoneJpeg(64, 48, 1)).get("id").asString();
-		ApiClient other = ApiClient.newAccount(port);
+		ApiClient visitor = new ApiClient(port);
 
-		assertThat(other.post("/api/recipes/" + recipeId + "/cooks", "").status()).isEqualTo(404);
-		assertThat(other.patch("/api/cooks/" + cookId, json(Map.of("cookedOn", "2026-12-01"))).status()).isEqualTo(404);
-		assertThat(other.delete("/api/cooks/" + cookId).status()).isEqualTo(404);
-		assertThat(other.upload("/api/cooks/" + cookId + "/photos", "file", "a.jpg", "image/jpeg",
-				TestPhotos.phoneJpeg(10, 10, 1)).status()).isEqualTo(404);
-		assertThat(other.getBytes("/api/photos/" + photoId).statusCode()).isEqualTo(404);
-		assertThat(other.delete("/api/photos/" + photoId).status()).isEqualTo(404);
-		assertThat(other.put("/api/recipes/" + recipeId + "/cover", json(Map.of("photoId", photoId))).status()).isEqualTo(404);
+		assertThat(visitor.post("/api/recipes/" + recipeId + "/cooks", "").status()).isEqualTo(401);
+		assertThat(visitor.patch("/api/cooks/" + cookId, json(Map.of("cookedOn", "2026-12-01"))).status()).isEqualTo(401);
+		assertThat(visitor.delete("/api/cooks/" + cookId).status()).isEqualTo(401);
+		assertThat(visitor.upload("/api/cooks/" + cookId + "/photos", "file", "a.jpg", "image/jpeg",
+				TestPhotos.phoneJpeg(10, 10, 1)).status()).isEqualTo(401);
+		assertThat(visitor.delete("/api/photos/" + photoId).status()).isEqualTo(401);
+		assertThat(visitor.put("/api/recipes/" + recipeId + "/cover", json(Map.of("photoId", photoId))).status()).isEqualTo(401);
 
-		JsonNode recipe = recipe();
+		assertThat(visitor.getBytes("/api/photos/" + photoId).statusCode()).isEqualTo(200);
+		JsonNode recipe = visitor.get("/api/recipes/" + recipeId).json();
 		assertThat(recipe.get("cooks")).hasSize(1);
 		assertThat(recipe.get("cooks").get(0).get("photos")).hasSize(1);
-		assertThat(new ApiClient(port).getBytes("/api/photos/" + photoId).statusCode()).isEqualTo(401);
 	}
+
 
 	@Test
 	void aDeletedRecipeCantBeLoggedButKeepsItsLog() {

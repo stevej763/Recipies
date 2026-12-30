@@ -1,7 +1,7 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { fakeApi, signedIn } from '../../test/fakeApi';
+import { fakeApi, unlocked } from '../../test/fakeApi';
 import { renderApp } from '../../test/render';
 import type { Recipe } from '../recipe/api';
 import type { Cook } from './api';
@@ -53,7 +53,7 @@ describe('Cooking log', () => {
   it('“I made this” saves today in one tap, moves the recipe to made and offers a photo', async () => {
     let current = recipe();
     const calls = fakeApi({
-      ...signedIn,
+      ...unlocked,
       'GET /api/recipes/traybake': () => ({ status: 200, body: current }),
       'POST /api/recipes/traybake/cooks': () => {
         current = recipe({ timesMade: 1, lastMadeOn: '2026-12-29', cooks: [cook('c9', '2026-12-29')] });
@@ -88,7 +88,7 @@ describe('Cooking log', () => {
   });
 
   it('shows the latest note at the top of the recipe, and each time it was made', async () => {
-    fakeApi({ ...signedIn, 'GET /api/recipes/traybake': { status: 200, body: made } });
+    fakeApi({ ...unlocked, 'GET /api/recipes/traybake': { status: 200, body: made } });
     renderApp('/recipes/traybake');
 
     const note = await screen.findByRole('region', { name: 'Next time' });
@@ -111,7 +111,7 @@ describe('Cooking log', () => {
 
   it('saves “make it again”, a note and a changed date', async () => {
     const calls = fakeApi({
-      ...signedIn,
+      ...unlocked,
       'GET /api/recipes/traybake': { status: 200, body: made },
       'PATCH /api/cooks/c1': { status: 200, body: made.cooks[1] },
     });
@@ -142,7 +142,7 @@ describe('Cooking log', () => {
 
   it('tapping the chosen answer again clears it, and an emptied note is cleared', async () => {
     const calls = fakeApi({
-      ...signedIn,
+      ...unlocked,
       'GET /api/recipes/traybake': { status: 200, body: made },
       'PATCH /api/cooks/c1': { status: 200, body: made.cooks[1] },
     });
@@ -157,7 +157,7 @@ describe('Cooking log', () => {
     let fail = true;
     const sent: unknown[] = [];
     const calls = fakeApi({
-      ...signedIn,
+      ...unlocked,
       'GET /api/recipes/traybake': { status: 200, body: made },
       'POST /api/cooks/c1/photos': (init) => {
         sent.push(init.body);
@@ -186,7 +186,7 @@ describe('Cooking log', () => {
   });
 
   it('refuses a photo over 10 MB without sending it', async () => {
-    const calls = fakeApi({ ...signedIn, 'GET /api/recipes/traybake': { status: 200, body: made } });
+    const calls = fakeApi({ ...unlocked, 'GET /api/recipes/traybake': { status: 200, body: made } });
     renderApp('/recipes/traybake/cooks/c1');
     const huge = new File([new Uint8Array(11 * 1024 * 1024)], 'huge.jpg', { type: 'image/jpeg' });
     await userEvent.upload(await screen.findByLabelText('Add a photo'), huge);
@@ -198,7 +198,7 @@ describe('Cooking log', () => {
 
   it('picks a cover and removes a photo', async () => {
     const calls = fakeApi({
-      ...signedIn,
+      ...unlocked,
       'GET /api/recipes/traybake': {
         status: 200,
         body: {
@@ -228,7 +228,7 @@ describe('Cooking log', () => {
 
   it('removes a time from the log after asking', async () => {
     const calls = fakeApi({
-      ...signedIn,
+      ...unlocked,
       'GET /api/recipes/traybake': { status: 200, body: made },
       'DELETE /api/cooks/c2': { status: 204 },
     });
@@ -246,7 +246,7 @@ describe('Cooking log', () => {
   });
 
   it('says when a time isn’t in the log', async () => {
-    fakeApi({ ...signedIn, 'GET /api/recipes/traybake': { status: 200, body: made } });
+    fakeApi({ ...unlocked, 'GET /api/recipes/traybake': { status: 200, body: made } });
     renderApp('/recipes/traybake/cooks/gone');
     expect(await screen.findByRole('heading', { level: 1, name: 'Not in your log' })).toBeInTheDocument();
   });

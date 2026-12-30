@@ -22,6 +22,7 @@ import org.springframework.test.context.ActiveProfiles;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 import uk.recipes.ApiClient;
+import uk.recipes.TestHome;
 import uk.recipes.TestcontainersConfiguration;
 
 @Import(TestcontainersConfiguration.class)
@@ -37,11 +38,14 @@ class RecipeApiTests {
 	@Autowired
 	JdbcTemplate jdbc;
 
+	@Autowired
+	TestHome testHome;
+
 	ApiClient cook;
 
 	@BeforeEach
 	void signUp() {
-		cook = ApiClient.newAccount(port);
+		cook = testHome.resetAndUnlock(port);
 	}
 
 	private static String json(Object value) {
@@ -216,22 +220,23 @@ class RecipeApiTests {
 	}
 
 	@Test
-	void aSecondUserGets404ForTheFirstUsersRecipes() {
+	void aLockedBrowserCanReadRecipesButNotChangeThem() {
 		JsonNode created = create(cook, recipe("Mapo tofu", List.of("400g firm tofu")));
 		String path = "/api/recipes/" + created.get("id").asString();
 
-		ApiClient other = ApiClient.newAccount(port);
+		ApiClient visitor = new ApiClient(port);
 		Map<String, Object> edit = recipe("Mine now", List.of());
 		edit.put("version", 0);
-		for (ApiClient.Response response : List.of(other.get(path), other.put(path, json(edit)), other.delete(path),
-				other.post(path + "/restore", null))) {
-			assertThat(response.status()).isEqualTo(404);
+		assertThat(visitor.get(path).status()).isEqualTo(200);
+		for (ApiClient.Response response : List.of(visitor.put(path, json(edit)), visitor.delete(path),
+				visitor.post(path + "/restore", null), visitor.post("/api/recipes", json(edit)))) {
+			assertThat(response.status()).isEqualTo(401);
 			assertThat(response.contentType()).startsWith("application/problem+json");
 		}
-		assertThat(titles(other, "")).isEmpty();
-		assertThat(titles(other, q("tofu"))).isEmpty();
+		assertThat(titles(visitor, q("tofu"))).containsExactly("Mapo tofu");
 		assertThat(cook.get(path).json().get("title").asString()).isEqualTo("Mapo tofu");
 	}
+
 
 	@Test
 	void linksTheSameIngredientAcrossRecipes() {
@@ -241,20 +246,11 @@ class RecipeApiTests {
 		UUID second = ingredientOf(b);
 		assertThat(first).isNotNull().isEqualTo(second);
 		assertThat(jdbc.queryForObject("select name from ingredient where id = ?", String.class, first)).isEqualTo("Onions");
-
-		ApiClient other = ApiClient.newAccount(port);
-		assertThat(ingredientOf(create(other, recipe("C", List.of("1 onion"))))).isNotEqualTo(first);
 	}
 
 	private UUID ingredientOf(JsonNode recipe) {
 		return jdbc.queryForObject("select ingredient_id from recipe_ingredient where id = ?::uuid", UUID.class,
 				recipe.at("/ingredients/0/id").asString());
-	}
-
-	@Test
-	void needsSignIn() {
-		ApiClient stranger = new ApiClient(port);
-		assertThat(stranger.get("/api/recipes").status()).isEqualTo(401);
 	}
 
 	@Test

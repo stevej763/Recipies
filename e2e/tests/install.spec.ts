@@ -1,4 +1,5 @@
-import { expect, test, type APIRequestContext } from '@playwright/test';
+import type { APIRequestContext } from '@playwright/test';
+import { expect, test } from './fixtures';
 
 // Milestone 12: the app can be added to the home screen on Android and iPhone and opens in its own window.
 // Chrome's own installability check covers Android. iPhone has no such check, so the tags Safari reads are
@@ -13,7 +14,7 @@ async function pngSize(request: APIRequestContext, path: string) {
   return [png.readUInt32BE(16), png.readUInt32BE(20)];
 }
 
-test('the manifest and icons are served before signing in', async ({ request }) => {
+test('the manifest and icons are served before unlocking', async ({ request }) => {
   const res = await request.get('/manifest.webmanifest');
   expect(res.status()).toBe(200);
   expect(res.headers()['content-type']).toMatch(/^application\/manifest\+json/);
@@ -38,7 +39,7 @@ test('the manifest and icons are served before signing in', async ({ request }) 
 });
 
 test('iPhone finds its icon and name in the page', async ({ page }) => {
-  await page.goto('/signin');
+  await page.goto('/start');
   await expect(page.locator('link[rel="manifest"]')).toHaveAttribute('href', '/manifest.webmanifest');
   await expect(page.locator('link[rel="apple-touch-icon"]')).toHaveAttribute('href', '/apple-touch-icon.png');
   await expect(page.locator('meta[name="apple-mobile-web-app-title"]')).toHaveAttribute('content', 'Recipes');
@@ -48,7 +49,7 @@ test('iPhone finds its icon and name in the page', async ({ page }) => {
 
 test('Chrome finds nothing stopping the install', async ({ page, browserName }) => {
   test.skip(browserName !== 'chromium', 'uses Chrome DevTools');
-  await page.goto('/signin');
+  await page.goto('/start');
   // Chrome only offers the install once the service worker is running the page.
   await page.waitForFunction(() => navigator.serviceWorker.controller !== null);
   const cdp = await page.context().newCDPSession(page);

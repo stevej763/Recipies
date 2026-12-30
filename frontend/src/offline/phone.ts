@@ -1,10 +1,9 @@
 import Dexie, { type Table } from 'dexie';
 
 /**
- * The phone's own copy of what the app needs with no signal: who is signed in, the shopping list, the shops,
- * and list changes waiting to be sent. Kept in IndexedDB, and cleared on signing out or when another account
- * signs in on the same phone. Where IndexedDB isn't available, such as some private windows, the app works as
- * before, online only.
+ * The phone's own copy of what the app needs with no signal: whether it is unlocked, the shopping list, the shops,
+ * and list changes waiting to be sent. Kept in IndexedDB, and kept when the phone is locked. Where IndexedDB
+ * isn't available, such as some private windows, the app works as before, online only.
  */
 type Saved = { key: string; value: unknown };
 /** seq orders the queue. It is made on the phone, so a change joins the queue before it is stored. */
@@ -22,7 +21,7 @@ class PhoneDb extends Dexie {
 
 const db = new PhoneDb();
 
-export type SavedKey = 'owner' | 'me' | 'list' | 'shops';
+export type SavedKey = 'session' | 'list' | 'shops';
 
 export async function readFromPhone<T>(key: SavedKey): Promise<T | undefined> {
   try {
@@ -86,14 +85,6 @@ export async function forgetPhoneCopy(): Promise<void> {
   }
 }
 
-/** The phone's copy belongs to one account. Another signing in starts from nothing. */
-export async function rememberOwner(email: string | undefined): Promise<void> {
-  const owner = (email ?? '').toLowerCase();
-  const before = await readFromPhone<string>('owner');
-  if (before === owner) return;
-  await forgetPhoneCopy();
-  await saveOnPhone('owner', owner);
-}
 
 /**
  * Asks the browser not to clear the phone's copy when space runs low, which it may otherwise do to sites

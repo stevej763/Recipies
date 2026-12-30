@@ -1,8 +1,8 @@
-import { expect, test } from '@playwright/test';
-import { signUpViaApi } from './helpers';
+import { expect, test } from './fixtures';
+import { unlockViaApi } from './helpers';
 
 test.beforeEach(async ({ page }) => {
-  await signUpViaApi(page);
+  await unlockViaApi(page);
 });
 
 test('the API is up and connected to the database', async ({ request }) => {

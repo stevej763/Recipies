@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { fakeApi, signedIn } from '../../test/fakeApi';
+import { fakeApi, unlocked } from '../../test/fakeApi';
 import { renderApp } from '../../test/render';
 import { saveOnPhone } from '../../offline/phone';
 import type { Item, Shop, ShoppingList } from './api';
 import type { ListChange } from './changes';
+import { waitingCount } from './sync';
 
 const NO_SIGNAL = 'No signal. Your ticks are saved on this phone.';
 
@@ -39,7 +40,7 @@ const noSignal = () => {
 };
 
 const offline = {
-  'GET /api/me': noSignal,
+  'GET /api/session': noSignal,
   'GET /api/list': noSignal,
   'GET /api/shops': noSignal,
   'GET /api/health': noSignal,
@@ -47,8 +48,7 @@ const offline = {
 };
 
 async function phoneHasCopy() {
-  await saveOnPhone('owner', 'steve@example.com');
-  await saveOnPhone('me', signedIn['GET /api/me'].body);
+  await saveOnPhone('session', unlocked['GET /api/session'].body);
   await saveOnPhone('list', list);
   await saveOnPhone('shops', shops);
 }
@@ -71,7 +71,7 @@ describe('The list with poor signal', () => {
     // Back in signal: the same change, with the same id and the time of the tick, is sent again.
     let current = list;
     const calls = fakeApi({
-      ...signedIn,
+      ...unlocked,
       'GET /api/shops': { status: 200, body: shops },
       'GET /api/list': () => ({ status: 200, body: current }),
       'POST /api/list/changes': () => {
@@ -101,7 +101,7 @@ describe('The list with poor signal', () => {
 
     // The list loads again but the changes can't be sent yet, as on a weak signal.
     fakeApi({
-      ...signedIn,
+      ...unlocked,
       'GET /api/shops': { status: 200, body: shops },
       'GET /api/list': { status: 200, body: list },
       'POST /api/list/changes': noSignal,
@@ -140,34 +140,41 @@ describe('The list with poor signal', () => {
     expect(new Set(last.changes.map((c) => c.changeId)).size).toBe(4);
   });
 
-  it('warns before signing out with changes not yet sent', async () => {
+  it('keeps changes not yet sent when this phone is locked, and sends them once it is unlocked', async () => {
     await phoneHasCopy();
     fakeApi(offline);
     const { router } = renderApp('/list');
     await userEvent.click(await screen.findByRole('checkbox', { name: /Spinach/ }));
 
-    fakeApi({ ...offline, 'POST /api/auth/logout': { status: 204 } });
-    await act(() => router.navigate('/settings'));
-    await userEvent.click(await screen.findByRole('button', { name: 'Sign out' }));
-    const warning = await screen.findByRole('dialog', { name: 'Sign out and lose your changes?' });
-    expect(within(warning).getByText(/1 change to your list hasn’t been sent/)).toBeInTheDocument();
-    await userEvent.click(within(warning).getByRole('button', { name: 'Stay signed in' }));
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-    expect(router.state.location.pathname).toBe('/settings');
-  });
-
-  it('doesn’t show one account’s list to another signed in on the same phone', async () => {
-    await phoneHasCopy();
-    fakeApi({
-      'GET /api/me': { status: 200, body: { email: 'someone.else@example.com' } },
-      'GET /api/list': noSignal,
-      'GET /api/shops': noSignal,
-      'GET /api/health': noSignal,
-      'POST /api/list/changes': noSignal,
+    let isUnlocked = true;
+    const calls = fakeApi({
+      'GET /api/session': () => ({ status: 200, body: { pinChosen: true, unlocked: isUnlocked } }),
+      'GET /api/list': { status: 200, body: list },
+      'GET /api/shops': { status: 200, body: shops },
+      'GET /api/health': { status: 200, body: { status: 'UP' } },
+      'POST /api/session/lock': () => {
+        isUnlocked = false;
+        return { status: 204 };
+      },
+      'POST /api/session/unlock': () => {
+        isUnlocked = true;
+        return { status: 200, body: { pinChosen: true, unlocked: true } };
+      },
+      'POST /api/list/changes': () =>
+        isUnlocked
+          ? { status: 200, body: { list, finished: [] } }
+          : { status: 401, body: { detail: 'Enter the PIN to make changes.' } },
     });
-    renderApp('/list');
+    await act(() => router.navigate('/settings'));
+    await userEvent.click(await screen.findByRole('button', { name: 'Lock this device' }));
+    await waitFor(() => expect(router.state.location.pathname).toBe('/start'));
+    expect(waitingCount()).toBe(1);
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('Couldn’t reach the app');
-    expect(screen.queryByRole('checkbox', { name: /Spinach/ })).not.toBeInTheDocument();
+    await userEvent.type(await screen.findByLabelText('PIN'), '2468');
+    await userEvent.click(screen.getByRole('button', { name: 'Unlock' }));
+    await act(() => router.navigate('/list'));
+    await waitFor(() => expect(waitingCount()).toBe(0));
+    const sent = calls.filter((c) => c.key === 'POST /api/list/changes').at(-1)!.body as Sent;
+    expect(sent.changes.map((c) => c.type)).toEqual(['tick']);
   });
 });

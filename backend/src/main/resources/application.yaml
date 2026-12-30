@@ -1,6 +1,9 @@
 spring:
   application:
     name: recipes
+  # There are no user accounts (the PIN is checked in SessionController), so no generated default user.
+  autoconfigure:
+    exclude: org.springframework.boot.security.autoconfigure.UserDetailsServiceAutoConfiguration
   datasource:
     url: ${DATABASE_URL:jdbc:postgresql://localhost:5432/recipes}
     username: ${DATABASE_USER:recipes}
@@ -27,7 +30,7 @@ spring:
 server:
   port: ${PORT:8080}
   # Behind a reverse proxy, set FORWARD_HEADERS_STRATEGY=native so the app sees each visitor's own address
-  # (for the sign-in limits) and https. Tomcat then trusts X-Forwarded-* only from private-network addresses.
+  # (for the PIN limits) and https. Tomcat then trusts X-Forwarded-* only from private-network addresses.
   forward-headers-strategy: ${FORWARD_HEADERS_STRATEGY:none}
   shutdown: graceful
   tomcat:
@@ -74,6 +77,9 @@ management:
   endpoints:
     web:
       base-path: /api
+      # GET /api would otherwise list the actuator's links to anyone, now that reading needs no PIN.
+      discovery:
+        enabled: false
       exposure:
         include: health
   endpoint:

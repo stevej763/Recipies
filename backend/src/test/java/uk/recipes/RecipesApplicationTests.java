@@ -28,9 +28,9 @@ class RecipesApplicationTests {
 	}
 
 	@Test
-	void migrationsRun() {
-		Integer citext = jdbc.queryForObject(
-				"select count(*) from pg_extension where extname = 'citext'", Integer.class);
-		assertThat(citext).isEqualTo(1);
+	void migrationsLeaveExactlyOneHousehold() {
+		assertThat(jdbc.queryForObject("select count(*) from household", Integer.class)).isEqualTo(1);
+		assertThat(jdbc.queryForObject("select count(*) from pg_tables where tablename in ('app_user', 'household_member')",
+				Integer.class)).isZero();
 	}
 }

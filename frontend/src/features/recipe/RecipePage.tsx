@@ -12,6 +12,7 @@ import { plural } from '../shopping/api';
 import { formatAmount } from './amounts';
 import { useRecipe, type IngredientLine, type Recipe } from './api';
 import { bySection, madeText, shortDate, siteName, timeText } from './text';
+import { useReadOnly, useRecipePaths } from '../session/readOnly';
 import './RecipePage.css';
 
 export function RecipePage() {
@@ -36,8 +37,9 @@ export function RecipePage() {
 }
 
 function BackLink() {
+  const paths = useRecipePaths();
   return (
-    <Link to="/" className="back-link">
+    <Link to={paths.all} className="back-link">
       <Icon name="back" size={22} />
       All recipes
     </Link>
@@ -47,6 +49,8 @@ function BackLink() {
 const MAX_PORTIONS = 24;
 
 function RecipeView({ recipe }: { recipe: Recipe }) {
+  const paths = useRecipePaths();
+  const readOnly = paths.readOnly;
   const own = recipe.servings ?? null;
   const [portions, setPortions] = useState(own ?? 0);
   const factor = own ? portions / own : 1;
@@ -62,9 +66,11 @@ function RecipeView({ recipe }: { recipe: Recipe }) {
     <div className="recipe">
       <div className="recipe-top">
         <BackLink />
-        <Link to={`/recipes/${recipe.id}/edit`} className="link-button">
-          Edit
-        </Link>
+        {!readOnly && (
+          <Link to={`/recipes/${recipe.id}/edit`} className="link-button">
+            Edit
+          </Link>
+        )}
       </div>
 
       <div className="recipe-hero">
@@ -77,12 +83,16 @@ function RecipeView({ recipe }: { recipe: Recipe }) {
           <h1 className="recipe-title">{recipe.title}</h1>
           <p className="muted">{meta}</p>
           <div className="recipe-actions">
-            <AddToListButton recipe={recipe} portions={own ? portions : undefined} />
-            <MadeThis recipe={recipe} portions={own ? portions : undefined} />
+            {!readOnly && (
+              <>
+                <AddToListButton recipe={recipe} portions={own ? portions : undefined} />
+                <MadeThis recipe={recipe} portions={own ? portions : undefined} />
+              </>
+            )}
             {recipe.steps.length > 0 && (
               <Link
-                to={`/recipes/${recipe.id}/cook${own ? `?serves=${portions}` : ''}`}
-                className="button button-secondary"
+                to={paths.cook(recipe.id, own ? `?serves=${portions}` : '')}
+                className={readOnly ? 'button button-primary' : 'button button-secondary'}
               >
                 Start cooking
               </Link>
@@ -242,17 +252,20 @@ function MadeThis({ recipe, portions }: { recipe: Recipe; portions?: number }) {
 }
 
 function CookingLog({ recipe }: { recipe: Recipe }) {
+  const readOnly = useReadOnly();
   return (
     <section aria-labelledby="cooks-title">
       <h2 id="cooks-title" className="section-title cooks-title">
         Times you’ve made it
       </h2>
       {recipe.cooks.length === 0 ? (
-        <p className="muted recipe-empty">Not yet. Press “I made this” after you cook it, then add a photo if you like.</p>
+        <p className="muted recipe-empty">
+          {readOnly ? 'Not made yet.' : 'Not yet. Press “I made this” after you cook it, then add a photo if you like.'}
+        </p>
       ) : (
         <ul className="cooks">
           {recipe.cooks.map((cook) => (
-            <CookEntry key={cook.id} recipeId={recipe.id} cook={cook} />
+            <CookEntry key={cook.id} recipeId={recipe.id} cook={cook} readOnly={readOnly} />
           ))}
         </ul>
       )}
@@ -260,10 +273,22 @@ function CookingLog({ recipe }: { recipe: Recipe }) {
   );
 }
 
-function CookEntry({ recipeId, cook }: { recipeId: string; cook: Cook }) {
+function CookEntry({ recipeId, cook, readOnly }: { recipeId: string; cook: Cook; readOnly: boolean }) {
   const date = shortDate(cook.cookedOn);
   const to = `/recipes/${recipeId}/cooks/${cook.id}`;
   const photo = cook.photos[0];
+  if (readOnly) {
+    // The cook's own page is for changing it, so here the entry is only to read.
+    return (
+      <li className="cook">
+        {photo && <img src={photoUrl(photo.id, 'small')} alt="" className="cook-picture cook-picture-link" />}
+        <span className="cook-line">
+          <span className="cook-date">{date}</span> {cook.makeAgain && <span className="muted">{makeAgainLabel(cook.makeAgain)}</span>}
+        </span>
+        {cook.nextTimeNote && <span className="cook-note">{cook.nextTimeNote}</span>}
+      </li>
+    );
+  }
   return (
     <li className="cook">
       {photo ? (
@@ -294,6 +319,7 @@ function CookEntry({ recipeId, cook }: { recipeId: string; cook: Cook }) {
  */
 function Ingredient({ line, factor, recipe }: { line: IngredientLine; factor: number; recipe: Recipe }) {
   const [helping, setHelping] = useState(false);
+  const readOnly = useReadOnly();
   if (line.needsCheck || !line.name) {
     // Couldn't be read, so it shows as typed and can't be scaled.
     return (
@@ -316,6 +342,24 @@ function Ingredient({ line, factor, recipe }: { line: IngredientLine; factor: nu
     />
   );
   const open = () => setHelping(true);
+
+  if (readOnly) {
+    // Just the line: where to buy it, swaps and the cupboard are for changing things.
+    return (
+      <li className="ingredient">
+        <span className="ingredient-text">
+          {amount && (
+            <>
+              <b>{amount}</b>{' '}
+            </>
+          )}
+          {line.name}
+          {line.preparation && `, ${line.preparation}`}
+          {line.optional && <span className="ingredient-sub">Optional</span>}
+        </span>
+      </li>
+    );
+  }
 
   if (line.swap) {
     return (

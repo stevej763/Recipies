@@ -1,9 +1,9 @@
 import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
-import { fakeApi, signedIn } from '../test/fakeApi';
+import { fakeApi, unlocked } from '../test/fakeApi';
 
-const api = { ...signedIn, 'GET /api/recipes': { status: 200, body: [] } };
+const api = { ...unlocked, 'GET /api/recipes': { status: 200, body: [] } };
 import { renderApp } from '../test/render';
 
 describe('AppShell', () => {

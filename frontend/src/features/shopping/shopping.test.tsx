@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { fakeApi, listServer, sentChanges, signedIn } from '../../test/fakeApi';
+import { fakeApi, listServer, sentChanges, unlocked } from '../../test/fakeApi';
 import { renderApp } from '../../test/render';
 import type { Recipe } from '../recipe/api';
 import type { CupboardItem, Item, Preview, Shop, ShoppingList } from './api';
@@ -75,7 +75,7 @@ const preview: Preview = {
 
 describe('Shopping list', () => {
   it('groups items by shop, biggest first, with “Not bought before” last', async () => {
-    fakeApi({ ...signedIn, 'GET /api/list': { status: 200, body: curryList }, 'GET /api/shops': { status: 200, body: shops } });
+    fakeApi({ ...unlocked, 'GET /api/list': { status: 200, body: curryList }, 'GET /api/shops': { status: 200, body: shops } });
     renderApp('/list');
 
     expect(await screen.findByText('6 things left')).toBeInTheDocument();
@@ -97,7 +97,7 @@ describe('Shopping list', () => {
   it('ticks an item, then finishes the shop', async () => {
     const server = listServer(curryList, shops);
     const calls = fakeApi({
-      ...signedIn,
+      ...unlocked,
       ...server.handlers,
       'GET /api/shops': { status: 200, body: shops },
       'GET /api/cupboard': { status: 200, body: [] },
@@ -118,7 +118,7 @@ describe('Shopping list', () => {
   it('moves an item to a shop, says whether it keeps, and removes it', async () => {
     const server = listServer(curryList, shops);
     const calls = fakeApi({
-      ...signedIn,
+      ...unlocked,
       ...server.handlers,
       'GET /api/shops': { status: 200, body: shops },
       'GET /api/cupboard': { status: 200, body: [] },
@@ -145,7 +145,7 @@ describe('Shopping list', () => {
       change.type === 'add' ? list([...current.items, item('lemons', { id: change.itemId!, amounts: [{ quantity: 2 }] })]) : undefined,
     );
     const calls = fakeApi({
-      ...signedIn,
+      ...unlocked,
       ...server.handlers,
       'GET /api/shops': { status: 200, body: shops },
       'GET /api/cupboard': { status: 200, body: [] },
@@ -162,7 +162,7 @@ describe('Shopping list', () => {
   it('takes one recipe off the list', async () => {
     let current = curryList;
     fakeApi({
-      ...signedIn,
+      ...unlocked,
       'GET /api/list': () => ({ status: 200, body: current }),
       'GET /api/shops': { status: 200, body: shops },
       'DELETE /api/list/batches/b2': () => {
@@ -183,7 +183,7 @@ describe('Adding a recipe to the list', () => {
   it('adds in one tap, names what it skipped, and Change opens what to buy', async () => {
     let current = recipe();
     const calls = fakeApi({
-      ...signedIn,
+      ...unlocked,
       'GET /api/list': { status: 200, body: list([]) },
       'GET /api/recipes/traybake': () => ({ status: 200, body: current }),
       'POST /api/list/recipes': () => {
@@ -221,7 +221,7 @@ describe('Adding a recipe to the list', () => {
 
   it('a card already on the list links to it', async () => {
     fakeApi({
-      ...signedIn,
+      ...unlocked,
       'GET /api/list': { status: 200, body: list([]) },
       'GET /api/recipes': { status: 200, body: [{ id: 'traybake', title: 'Gochujang chicken traybake', tags: [], toBuy: 1, timesMade: 0, onList: true }] },
       'POST /api/list/recipes': { status: 201, body: { list: list([]), batchId: 'b10', added: 1, skipped: [] } },
@@ -235,7 +235,7 @@ describe('Adding a recipe to the list', () => {
 
   it('asks before adding a second batch', async () => {
     const calls = fakeApi({
-      ...signedIn,
+      ...unlocked,
       'GET /api/list': { status: 200, body: list([]) },
       'GET /api/recipes': { status: 200, body: [{ id: 'traybake', title: 'Gochujang chicken traybake', tags: [], toBuy: 1, timesMade: 0, onList: false }] },
       'POST /api/list/recipes': (init) => {
@@ -261,7 +261,7 @@ describe('Adding a recipe to the list', () => {
 
   it('closes a pop-up with Escape and gives focus back', async () => {
     fakeApi({
-      ...signedIn,
+      ...unlocked,
       'GET /api/list': { status: 200, body: list([]) },
       'GET /api/recipes/traybake': { status: 200, body: recipe({ onList: false }) },
       'POST /api/list/recipes': { status: 409, body: { detail: 'Already on your list.', alreadyOnList: true } },
@@ -287,7 +287,7 @@ describe('Cupboard', () => {
   it('lists what’s in, marks staples and runs out to the list', async () => {
     let current = cupboard;
     const calls = fakeApi({
-      ...signedIn,
+      ...unlocked,
       'GET /api/list': { status: 200, body: list([]) },
       'GET /api/cupboard': () => ({ status: 200, body: current }),
       'PUT /api/cupboard/rice': () => {
@@ -320,7 +320,7 @@ describe('Cupboard', () => {
   it('adds to the cupboard', async () => {
     let current: CupboardItem[] = [];
     const calls = fakeApi({
-      ...signedIn,
+      ...unlocked,
       'GET /api/list': { status: 200, body: list([]) },
       'GET /api/cupboard': () => ({ status: 200, body: current }),
       'POST /api/cupboard': () => {
@@ -340,7 +340,7 @@ describe('Your shops', () => {
   it('moves a shop up, removes one and adds another', async () => {
     let current = shops;
     const calls = fakeApi({
-      ...signedIn,
+      ...unlocked,
       'GET /api/list': { status: 200, body: list([]) },
       'GET /api/shops': () => ({ status: 200, body: current }),
       'PATCH /api/shops/tesco': () => {

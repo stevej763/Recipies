@@ -1,10 +1,31 @@
-import { randomUUID } from 'node:crypto';
+import { execFileSync } from 'node:child_process';
 import type { BrowserContext, Page } from '@playwright/test';
 
-export const PASSWORD = 'correct horse battery';
+/** The PIN the tests choose for the household. */
+export const PIN = '2468';
 
-export function newEmail() {
-  return `e2e-${randomUUID()}@example.com`;
+/**
+ * Empties the one household, as a fresh account used to be, by running SQL in the app's Postgres container.
+ * It deletes everything the household owns, so E2E_POSTGRES_CONTAINER must name a throwaway database's
+ * container: there is no default.
+ */
+export function resetHousehold() {
+  const container = process.env.E2E_POSTGRES_CONTAINER;
+  if (!container) {
+    throw new Error('Set E2E_POSTGRES_CONTAINER to the throwaway Postgres container the app under test uses.');
+  }
+  const sql = `
+    begin;
+    create temporary table home on commit drop as select id from household;
+    delete from recipe;
+    delete from shopping_list;
+    delete from household;
+    insert into household (id, name) select id, 'Home' from home;
+    delete from spring_session;
+    commit;`;
+  execFileSync('docker', ['exec', '-i', container, 'psql', '-q', '-v', 'ON_ERROR_STOP=1', '-U', 'recipes', '-d', 'recipes'], {
+    input: sql,
+  });
 }
 
 async function csrf(context: BrowserContext, page: Page) {
@@ -12,15 +33,13 @@ async function csrf(context: BrowserContext, page: Page) {
   return (await context.cookies()).find((c) => c.name === 'XSRF-TOKEN')!.value;
 }
 
-/** Creates a new account through the API and leaves this browser signed in to it. */
-export async function signUpViaApi(page: Page, email = newEmail(), password = PASSWORD) {
+/** Unlocks this browser through the API, choosing the PIN first if nobody has yet. */
+export async function unlockViaApi(page: Page) {
   const token = await csrf(page.context(), page);
-  const res = await page.request.post('/api/auth/signup', {
-    data: { email, password },
-    headers: { 'X-XSRF-TOKEN': token },
-  });
-  if (res.status() !== 201) throw new Error(`Sign-up failed: ${res.status()} ${await res.text()}`);
-  return email;
+  const headers = { 'X-XSRF-TOKEN': token };
+  let res = await page.request.post('/api/session/pin', { data: { pin: PIN }, headers });
+  if (res.status() === 409) res = await page.request.post('/api/session/unlock', { data: { pin: PIN }, headers });
+  if (res.status() !== 200) throw new Error(`Unlocking failed: ${res.status()} ${await res.text()}`);
 }
 
 /** Sends a change to the API as this browser, with its CSRF token. */

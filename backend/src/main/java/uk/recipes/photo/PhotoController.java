@@ -9,7 +9,6 @@ import org.springframework.http.CacheControl;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -26,15 +25,17 @@ import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
-import uk.recipes.auth.SignedInUser;
+import uk.recipes.auth.HomeHousehold;
 import uk.recipes.web.ProblemException;
 
 @RestController
 class PhotoController {
 
+	private final HomeHousehold home;
 	private final PhotoService photos;
 
-	PhotoController(PhotoService photos) {
+	PhotoController(HomeHousehold home, PhotoService photos) {
+		this.home = home;
 		this.photos = photos;
 	}
 
@@ -42,13 +43,13 @@ class PhotoController {
 			+ "It is stored as a re-encoded JPEG with no location or other EXIF data.")
 	@PostMapping(path = "/api/cooks/{id}/photos", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
 	@ResponseStatus(HttpStatus.CREATED)
-	PhotoView add(@AuthenticationPrincipal SignedInUser user, @PathVariable UUID id,
+	PhotoView add(@PathVariable UUID id,
 			@RequestPart(name = "file", required = false) MultipartFile file) {
 		if (file == null || file.isEmpty()) {
 			throw ProblemException.field("file", "Choose a photo.");
 		}
 		try {
-			return photos.addDishPhoto(user.householdId(), id, file.getBytes());
+			return photos.addDishPhoto(home.id(), id, file.getBytes());
 		}
 		catch (IOException e) {
 			throw new UncheckedIOException(e);
@@ -56,13 +57,13 @@ class PhotoController {
 	}
 
 	/**
-	 * Only for the signed-in household. The browser keeps a private copy but asks each time whether it is
-	 * still allowed, so a photo can't be seen after signing out.
+	 * Open to anyone, like the rest of reading. The browser keeps a private copy but asks each time whether it
+	 * still exists, so a deleted photo goes.
 	 */
 	@Operation(responses = @ApiResponse(responseCode = "200",
 			content = @Content(mediaType = "image/jpeg", schema = @Schema(type = "string", format = "binary"))))
 	@GetMapping("/api/photos/{id}")
-	ResponseEntity<byte[]> get(@AuthenticationPrincipal SignedInUser user, @PathVariable UUID id,
+	ResponseEntity<byte[]> get(@PathVariable UUID id,
 			@Parameter(schema = @Schema(allowableValues = { "large", "small" })) @RequestParam(defaultValue = "large") String size,
 			WebRequest request) {
 		PhotoService.Size wanted = switch (size.toLowerCase(Locale.ROOT)) {
@@ -72,13 +73,13 @@ class PhotoController {
 		};
 		// A photo never changes once stored, so its id and size are its tag.
 		String etag = "\"" + id + "-" + wanted.name().toLowerCase(Locale.ROOT) + "\"";
-		if (!photos.exists(user.householdId(), id)) {
+		if (!photos.exists(home.id(), id)) {
 			throw ProblemException.notFound();
 		}
 		if (request.checkNotModified(etag)) {
 			return null; // 304: the browser's copy is still good
 		}
-		byte[] bytes = photos.read(user.householdId(), id, wanted).orElseThrow(ProblemException::notFound);
+		byte[] bytes = photos.read(home.id(), id, wanted).orElseThrow(ProblemException::notFound);
 		return ResponseEntity.ok()
 			.contentType(MediaType.IMAGE_JPEG)
 			.eTag(etag)
@@ -88,7 +89,7 @@ class PhotoController {
 
 	@DeleteMapping("/api/photos/{id}")
 	@ResponseStatus(HttpStatus.NO_CONTENT)
-	void delete(@AuthenticationPrincipal SignedInUser user, @PathVariable UUID id) {
-		photos.delete(user.householdId(), id);
+	void delete(@PathVariable UUID id) {
+		photos.delete(home.id(), id);
 	}
 }
