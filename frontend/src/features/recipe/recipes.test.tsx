@@ -11,6 +11,7 @@ const summary = (title: string, extra: Partial<RecipeSummary> = {}): RecipeSumma
   tags: [],
   toBuy: 3,
   timesMade: 0,
+  onList: false,
   ...extra,
 });
 
@@ -19,6 +20,7 @@ const line = (text: string, extra: Partial<IngredientLine> = {}): IngredientLine
   text,
   optional: false,
   needsCheck: false,
+  inCupboard: false,
   ...extra,
 });
 
@@ -33,6 +35,8 @@ const traybake: Recipe = {
   timesMade: 0,
   cooks: [],
   coverPicked: false,
+  toBuy: 4,
+  onList: false,
   sourceUrl: 'https://www.example.com/traybake',
   ingredients: [
     line('8 chicken thighs', { quantity: 8, name: 'chicken thighs' }),
@@ -63,8 +67,8 @@ describe('Recipes', () => {
     const list = await screen.findByRole('list', { name: 'Recipes' });
     const cards = within(list).getAllByRole('link');
     expect(cards.map((c) => c.textContent)).toEqual([
-      'Mapo tofu30 min. Not made yet',
-      'Shepherd’s pie1 hr 20 min. Not made yet',
+      'Mapo tofu30 min. Not made yetBuy 3 things',
+      'Shepherd’s pie1 hr 20 min. Not made yetBuy 3 things',
     ]);
     expect(cards[0]).toHaveAttribute('href', '/recipes/mapo-tofu');
   });

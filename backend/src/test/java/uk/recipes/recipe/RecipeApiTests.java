@@ -267,7 +267,7 @@ class RecipeApiTests {
 		assertThat(lines.get(0).get("quantity").asDouble()).isEqualTo(0.5);
 		assertThat(lines.get(1).get("section").asString()).isEqualTo("Topping");
 		assertThat(lines.get(2).get("needsCheck").asBoolean()).isTrue();
-		assertThat(jdbc.queryForObject("select count(*) from ingredient where name = 'dried oregano'", Integer.class))
+		assertThat(jdbc.queryForObject("select count(*) from ingredient where household_id is not null and name = 'dried oregano'", Integer.class))
 			.isZero();
 	}
 }

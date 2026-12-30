@@ -1,0 +1,178 @@
+.list-page {
+  max-width: 1080px;
+}
+
+.list-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.list-meta {
+  margin: 4px 0 0;
+}
+
+/* "Add something else", "Add to cupboard" and "Add another shop": a box and its button. */
+.inline-form {
+  display: flex;
+  gap: 8px;
+}
+
+.inline-form .input {
+  flex: 1;
+  width: auto;
+  min-width: 0;
+}
+
+/* Phone: one column. Wider: groups flow into two. */
+.list-groups {
+  columns: 1;
+  column-gap: 18px;
+}
+
+.shop-group,
+.list-recipes {
+  border-top: 2px solid var(--ink);
+  padding: 12px 0 6px;
+  margin-bottom: 22px;
+  break-inside: avoid;
+}
+
+.shop-group-title {
+  font-size: 19px;
+  line-height: 1.2;
+}
+
+.shop-group-label {
+  display: inline-block;
+  padding: 2px 10px;
+  background: var(--label-pink);
+  color: var(--on-label);
+}
+
+.shop-group-hint {
+  margin: 6px 0 4px;
+  font-size: 15px;
+}
+
+.list-rows {
+  list-style: none;
+  margin: 6px 0 0;
+  padding: 0;
+}
+
+.list-row {
+  border-top: 1px solid var(--hairline);
+  padding: 4px 0;
+}
+
+.list-row-main {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.list-row-text {
+  min-width: 0;
+}
+
+.list-row-name {
+  font-weight: 600;
+}
+
+.list-row-done {
+  text-decoration: line-through;
+}
+
+.list-row-amount {
+  white-space: nowrap;
+}
+
+.list-row-sub {
+  display: block;
+  font-size: 14px;
+  color: var(--muted);
+}
+
+.list-row-pick {
+  flex: none;
+  padding: 0 6px;
+  font-size: 14px;
+}
+
+.list-row-panel {
+  margin: 4px 0 12px;
+  padding: 12px 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.list-row-ask {
+  margin: 0;
+  font-weight: 600;
+}
+
+.shop-choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.shop-choice {
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1.5px solid var(--input-line);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.shop-choice[aria-pressed='true'] {
+  background: var(--damson-tint);
+}
+
+.keeps-row {
+  flex: none;
+  min-height: 44px;
+  font-size: 15px;
+}
+
+.list-recipe {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 54px;
+  border-top: 1px solid var(--hairline);
+}
+
+.list-recipe-text a {
+  font-weight: 600;
+}
+
+.list-empty,
+.list-problem {
+  padding: 24px 0;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.list-empty p,
+.list-problem p {
+  margin: 0;
+}
+
+@media (min-width: 700px) {
+  .list-groups {
+    columns: 2;
+  }
+}

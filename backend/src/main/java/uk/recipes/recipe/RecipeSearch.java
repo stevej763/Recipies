@@ -34,7 +34,11 @@ class RecipeSearch {
 		StringBuilder sql = new StringBuilder("""
 				select * from (
 				  select r.id, r.title, r.prep_minutes, r.cook_minutes, r.created_at,
-				    (select count(*) from recipe_ingredient i where i.recipe_id = r.id and not i.optional) as to_buy,
+				    (select count(*) from recipe_ingredient i where i.recipe_id = r.id and not i.optional
+				       and (i.ingredient_id is null or i.needs_check or not exists (select 1 from cupboard_item c
+				            where c.household_id = r.household_id and c.ingredient_id = i.ingredient_id))) as to_buy,
+				    exists (select 1 from shopping_batch b join shopping_list l on l.id = b.list_id
+				            where b.recipe_id = r.id and l.status = 'active') as on_list,
 				    (select count(*) from cook_event c where c.recipe_id = r.id) as times_made,
 				    (select max(c.cooked_on) from cook_event c where c.recipe_id = r.id) as last_made_on,
 				    coalesce(r.cover_photo_id, %s) as cover_photo_id,
@@ -68,7 +72,8 @@ class RecipeSearch {
 		return statement.query((rs, n) -> new RecipeSummary(rs.getObject("id", UUID.class), rs.getString("title"),
 				rs.getObject("prep_minutes", Integer.class), rs.getObject("cook_minutes", Integer.class),
 				strings(rs.getArray("tags")), rs.getInt("to_buy"), rs.getInt("times_made"),
-				rs.getObject("last_made_on", java.time.LocalDate.class), rs.getObject("cover_photo_id", UUID.class)))
+				rs.getObject("last_made_on", java.time.LocalDate.class), rs.getObject("cover_photo_id", UUID.class),
+				rs.getBoolean("on_list")))
 			.list();
 	}
 

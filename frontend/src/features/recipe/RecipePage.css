@@ -279,3 +279,12 @@
     font-size: 56px;
   }
 }
+
+/* "In cupboard" at the end of an ingredient's row, as in the prototype. */
+.ingredient-status {
+  flex: none;
+  margin-left: auto;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--damson);
+}

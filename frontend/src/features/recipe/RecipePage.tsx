@@ -6,6 +6,8 @@ import { ApiError } from '../../api/client';
 import plate from '../../assets/plain-plate.svg';
 import { useToast } from '../../components/toast';
 import { logCook, makeAgainLabel, photoUrl, type Cook } from '../cooking/api';
+import { useAddToList } from '../shopping/AddToList';
+import { plural } from '../shopping/api';
 import { formatAmount } from './amounts';
 import { useRecipe, type IngredientLine, type Recipe } from './api';
 import { bySection, madeText, shortDate, siteName, timeText } from './text';
@@ -74,6 +76,7 @@ function RecipeView({ recipe }: { recipe: Recipe }) {
           <h1 className="recipe-title">{recipe.title}</h1>
           <p className="muted">{meta}</p>
           <div className="recipe-actions">
+            <AddToListButton recipe={recipe} portions={own ? portions : undefined} />
             <MadeThis recipe={recipe} portions={own ? portions : undefined} />
           </div>
           {recipe.nextTime && (
@@ -165,6 +168,31 @@ function RecipeView({ recipe }: { recipe: Recipe }) {
         </div>
       </div>
     </div>
+  );
+}
+
+/** Adds everything not in the cupboard in one tap. Once it's on the list, it links there instead. */
+function AddToListButton({ recipe, portions }: { recipe: Recipe; portions?: number }) {
+  const { add, dialogs } = useAddToList();
+  return (
+    <>
+      {recipe.onList ? (
+        <Link to="/list" className="button button-primary">
+          <Icon name="tick" size={22} />
+          On your list. View it
+        </Link>
+      ) : (
+        <button
+          type="button"
+          className="button button-primary"
+          onClick={() => add({ id: recipe.id, title: recipe.title, servings: portions }, false, recipe.toBuy)}
+        >
+          <Icon name="plus" size={22} />
+          {recipe.toBuy ? `Add ${plural(recipe.toBuy, 'thing')} to list` : 'You have everything'}
+        </button>
+      )}
+      {dialogs}
+    </>
   );
 }
 
@@ -269,6 +297,7 @@ function Ingredient({ line, factor }: { line: IngredientLine; factor: number }) 
         {line.preparation && `, ${line.preparation}`}
         {line.optional && <span className="ingredient-sub">Optional</span>}
       </span>
+      {line.inCupboard && <span className="ingredient-status">In cupboard</span>}
     </li>
   );
 }

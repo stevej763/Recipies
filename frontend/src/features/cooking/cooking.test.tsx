@@ -20,6 +20,8 @@ const recipe = (extra: Partial<Recipe> = {}): Recipe => ({
   timesMade: 0,
   cooks: [],
   coverPicked: false,
+  toBuy: 0,
+  onList: false,
   ...extra,
 });
 

@@ -1,6 +1,7 @@
 import { Link, NavLink, Outlet, useLocation } from 'react-router';
 import { ToastProvider } from '../components/toast';
 import { Icon, type IconName } from './icons';
+import { thingsLeft, useList } from '../features/shopping/api';
 import './AppShell.css';
 
 type Place = { to: string; icon: IconName; label: string; shortLabel?: string; also?: string[] };
@@ -13,11 +14,25 @@ const places: Place[] = [
 
 export function AppShell() {
   const { pathname } = useLocation();
+  const left = thingsLeft(useList().data);
+  // The count of things left to buy sits on the List tab, as in the design.
+  const badge = (p: Place) =>
+    p.to === '/list' && left > 0 ? (
+      <>
+        <span className="nav-count" aria-hidden="true">
+          {left}
+        </span>
+        <span className="visually-hidden">, {left} left</span>
+      </>
+    ) : null;
   // Recipes stays current on a recipe and its edit screen; "/" alone would match every page.
   const isCurrent = (p: Place) => pathname === p.to || (p.also ?? []).some((prefix) => pathname.startsWith(prefix));
   const link = (p: Place, label: string) => (
     <Link key={p.to} to={p.to} className="nav-item" aria-current={isCurrent(p) ? 'page' : undefined}>
-      <Icon name={p.icon} />
+      <span className="nav-icon">
+        <Icon name={p.icon} />
+        {badge(p)}
+      </span>
       <span>{label}</span>
     </Link>
   );
@@ -28,9 +43,12 @@ export function AppShell() {
       to={p.to}
       className="nav-item"
       aria-current={isCurrent(p) ? 'page' : undefined}
-      aria-label={p.shortLabel ? p.label : undefined}
+      aria-label={p.shortLabel ? p.label + (p.to === '/list' && left > 0 ? `, ${left} left` : '') : undefined}
     >
-      <Icon name={p.icon} />
+      <span className="nav-icon">
+        <Icon name={p.icon} />
+        {badge(p)}
+      </span>
       {p.shortLabel ? (
         <>
           <span className="nav-label-full">{p.label}</span>

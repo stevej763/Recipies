@@ -57,7 +57,8 @@ public final class RecipeApi {
 			String unit,
 			String preparation,
 			@Schema(requiredMode = Schema.RequiredMode.REQUIRED) boolean optional,
-			@Schema(requiredMode = Schema.RequiredMode.REQUIRED, description = "The line couldn't be read; show it as typed and don't scale it") boolean needsCheck) {
+			@Schema(requiredMode = Schema.RequiredMode.REQUIRED, description = "The line couldn't be read; show it as typed and don't scale it") boolean needsCheck,
+			@Schema(requiredMode = Schema.RequiredMode.REQUIRED) boolean inCupboard) {
 	}
 
 	public record RecipeView(
@@ -77,7 +78,9 @@ public final class RecipeApi {
 			@Schema(requiredMode = Schema.RequiredMode.REQUIRED, description = "The cooking log, newest first") List<CookView> cooks,
 			@Schema(description = "The newest note for next time") NextTimeNote nextTime,
 			@Schema(description = "The picked cover, or else the newest dish photo") UUID coverPhotoId,
-			@Schema(requiredMode = Schema.RequiredMode.REQUIRED, description = "The cover was picked, rather than being the newest photo") boolean coverPicked) {
+			@Schema(requiredMode = Schema.RequiredMode.REQUIRED, description = "The cover was picked, rather than being the newest photo") boolean coverPicked,
+			@Schema(requiredMode = Schema.RequiredMode.REQUIRED, description = "Lines one tap would add: not optional and not in the cupboard") int toBuy,
+			@Schema(requiredMode = Schema.RequiredMode.REQUIRED, description = "Some of it is on the shopping list") boolean onList) {
 	}
 
 	/** Picks the cover. Null goes back to showing the newest dish photo. */
@@ -93,7 +96,8 @@ public final class RecipeApi {
 			@Schema(requiredMode = Schema.RequiredMode.REQUIRED, description = "Ingredients to buy: lines that aren't optional and aren't in the cupboard. A line that couldn't be read counts") int toBuy,
 			@Schema(requiredMode = Schema.RequiredMode.REQUIRED) int timesMade,
 			LocalDate lastMadeOn,
-			@Schema(description = "The picked cover, or else the newest dish photo") UUID coverPhotoId) {
+			@Schema(description = "The picked cover, or else the newest dish photo") UUID coverPhotoId,
+			@Schema(requiredMode = Schema.RequiredMode.REQUIRED, description = "Some of it is on the shopping list") boolean onList) {
 	}
 
 	enum Show {

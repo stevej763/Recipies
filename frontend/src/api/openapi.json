@@ -1,6 +1,127 @@
 {
   "components" : {
     "schemas" : {
+      "AddItemRequest" : {
+        "properties" : {
+          "ingredientId" : {
+            "description" : "Instead of text, an ingredient the app already knows, such as one from the cupboard",
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "text" : {
+            "description" : "As typed, such as “2 lemons”. An amount at the start is kept",
+            "maxLength" : 200,
+            "minLength" : 0,
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "AddRecipeRequest" : {
+        "properties" : {
+          "anotherBatch" : {
+            "description" : "Needed when the recipe is already on the list. Without it the answer is 409",
+            "type" : "boolean"
+          },
+          "lineIds" : {
+            "description" : "The lines to add. Leave out for one tap: every line not optional and not in the cupboard",
+            "items" : {
+              "format" : "uuid",
+              "type" : "string"
+            },
+            "maxItems" : 300,
+            "minItems" : 0,
+            "type" : "array"
+          },
+          "recipeId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "servings" : {
+            "format" : "int32",
+            "maximum" : 100,
+            "minimum" : 1,
+            "type" : "integer"
+          }
+        },
+        "required" : [ "recipeId" ],
+        "type" : "object"
+      },
+      "AddRecipeResult" : {
+        "properties" : {
+          "added" : {
+            "description" : "How many rows were added to or topped up",
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "batchId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "list" : {
+            "$ref" : "#/components/schemas/ListView"
+          },
+          "skipped" : {
+            "description" : "Names left off because they're in the cupboard",
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          }
+        },
+        "required" : [ "added", "batchId", "list", "skipped" ],
+        "type" : "object"
+      },
+      "AmountView" : {
+        "description" : "An amount on the list, added up. Quantity is a plain number; the app rounds it for showing",
+        "properties" : {
+          "quantity" : {
+            "format" : "double",
+            "type" : "number"
+          },
+          "unit" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "quantity" ],
+        "type" : "object"
+      },
+      "BatchLinesRequest" : {
+        "properties" : {
+          "lineIds" : {
+            "items" : {
+              "format" : "uuid",
+              "type" : "string"
+            },
+            "maxItems" : 300,
+            "minItems" : 0,
+            "type" : "array"
+          }
+        },
+        "required" : [ "lineIds" ],
+        "type" : "object"
+      },
+      "BatchView" : {
+        "properties" : {
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "recipeId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "servings" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "title" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "id", "recipeId", "title" ],
+        "type" : "object"
+      },
       "ChangePasswordRequest" : {
         "properties" : {
           "currentPassword" : {
@@ -93,6 +214,41 @@
         },
         "type" : "object"
       },
+      "CupboardAdd" : {
+        "properties" : {
+          "name" : {
+            "maxLength" : 200,
+            "minLength" : 0,
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "CupboardItemView" : {
+        "properties" : {
+          "alwaysHave" : {
+            "type" : "boolean"
+          },
+          "ingredientId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "alwaysHave", "ingredientId", "name" ],
+        "type" : "object"
+      },
+      "CupboardUpdate" : {
+        "properties" : {
+          "alwaysHave" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "alwaysHave" ],
+        "type" : "object"
+      },
       "DraftLine" : {
         "properties" : {
           "needsCheck" : {
@@ -145,6 +301,26 @@
         "required" : [ "ingredients", "steps" ],
         "type" : "object"
       },
+      "FinishResult" : {
+        "properties" : {
+          "cleared" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "list" : {
+            "$ref" : "#/components/schemas/ListView"
+          },
+          "toCupboard" : {
+            "description" : "Names put in the cupboard",
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          }
+        },
+        "required" : [ "cleared", "list", "toCupboard" ],
+        "type" : "object"
+      },
       "ImportView" : {
         "properties" : {
           "createdAt" : {
@@ -180,6 +356,9 @@
             "format" : "uuid",
             "type" : "string"
           },
+          "inCupboard" : {
+            "type" : "boolean"
+          },
           "name" : {
             "description" : "The ingredient as written in this line, e.g. \"chicken thighs\"",
             "type" : "string"
@@ -214,7 +393,78 @@
             "type" : "string"
           }
         },
-        "required" : [ "id", "needsCheck", "optional", "text" ],
+        "required" : [ "id", "inCupboard", "needsCheck", "optional", "text" ],
+        "type" : "object"
+      },
+      "ItemUpdate" : {
+        "properties" : {
+          "checked" : {
+            "type" : "boolean"
+          },
+          "keeps" : {
+            "description" : "Whether Finish shop puts this ingredient in the cupboard, from now on",
+            "type" : "boolean"
+          },
+          "shopId" : {
+            "description" : "Moves it under this shop. Doesn't pin it",
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "version" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "version" ],
+        "type" : "object"
+      },
+      "ItemView" : {
+        "properties" : {
+          "amounts" : {
+            "description" : "Totals that can't be added together, such as 1 and 100 g, in the order they were added. Empty for “some”",
+            "items" : {
+              "$ref" : "#/components/schemas/AmountView"
+            },
+            "type" : "array"
+          },
+          "checked" : {
+            "type" : "boolean"
+          },
+          "forRecipes" : {
+            "description" : "Titles of the recipes it is for. Empty when it was added by hand",
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "ingredientId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "keeps" : {
+            "description" : "Finish shop puts it in the cupboard",
+            "type" : "boolean"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "shopId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "shopName" : {
+            "type" : "string"
+          },
+          "version" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "amounts", "checked", "forRecipes", "id", "keeps", "name", "version" ],
         "type" : "object"
       },
       "LineView" : {
@@ -263,6 +513,26 @@
           }
         },
         "required" : [ "url" ],
+        "type" : "object"
+      },
+      "ListView" : {
+        "properties" : {
+          "batches" : {
+            "description" : "Each time a recipe was added, oldest first",
+            "items" : {
+              "$ref" : "#/components/schemas/BatchView"
+            },
+            "type" : "array"
+          },
+          "items" : {
+            "description" : "Oldest first",
+            "items" : {
+              "$ref" : "#/components/schemas/ItemView"
+            },
+            "type" : "array"
+          }
+        },
+        "required" : [ "batches", "items" ],
         "type" : "object"
       },
       "Me" : {
@@ -333,6 +603,93 @@
           }
         },
         "required" : [ "height", "id", "width" ],
+        "type" : "object"
+      },
+      "PreviewLine" : {
+        "properties" : {
+          "chosen" : {
+            "description" : "Ticked: on the list for this batch, or added by one tap",
+            "type" : "boolean"
+          },
+          "inCupboard" : {
+            "type" : "boolean"
+          },
+          "lineId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "needsCheck" : {
+            "description" : "It couldn't be read, so it is added as typed and not scaled",
+            "type" : "boolean"
+          },
+          "optional" : {
+            "type" : "boolean"
+          },
+          "quantity" : {
+            "description" : "Already scaled to the servings asked for",
+            "format" : "double",
+            "type" : "number"
+          },
+          "text" : {
+            "description" : "The line as typed",
+            "type" : "string"
+          },
+          "unit" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "chosen", "inCupboard", "lineId", "needsCheck", "optional", "text" ],
+        "type" : "object"
+      },
+      "PreviewRequest" : {
+        "properties" : {
+          "batchId" : {
+            "description" : "Show which lines this batch has, rather than the lines one tap would add",
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "recipeId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "servings" : {
+            "format" : "int32",
+            "maximum" : 100,
+            "minimum" : 1,
+            "type" : "integer"
+          }
+        },
+        "required" : [ "recipeId" ],
+        "type" : "object"
+      },
+      "PreviewView" : {
+        "properties" : {
+          "lines" : {
+            "items" : {
+              "$ref" : "#/components/schemas/PreviewLine"
+            },
+            "type" : "array"
+          },
+          "onList" : {
+            "description" : "The recipe already has a batch on the list",
+            "type" : "boolean"
+          },
+          "recipeId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "servings" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "title" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "lines", "onList", "recipeId", "title" ],
         "type" : "object"
       },
       "RecipeRequest" : {
@@ -428,6 +785,10 @@
             "format" : "date",
             "type" : "string"
           },
+          "onList" : {
+            "description" : "Some of it is on the shopping list",
+            "type" : "boolean"
+          },
           "prepMinutes" : {
             "format" : "int32",
             "type" : "integer"
@@ -451,7 +812,7 @@
             "type" : "integer"
           }
         },
-        "required" : [ "id", "tags", "timesMade", "title", "toBuy" ],
+        "required" : [ "id", "onList", "tags", "timesMade", "title", "toBuy" ],
         "type" : "object"
       },
       "RecipeView" : {
@@ -497,6 +858,10 @@
             "$ref" : "#/components/schemas/NextTimeNote",
             "description" : "The newest note for next time"
           },
+          "onList" : {
+            "description" : "Some of it is on the shopping list",
+            "type" : "boolean"
+          },
           "prepMinutes" : {
             "format" : "int32",
             "type" : "integer"
@@ -528,12 +893,52 @@
           "title" : {
             "type" : "string"
           },
+          "toBuy" : {
+            "description" : "Lines one tap would add: not optional and not in the cupboard",
+            "format" : "int32",
+            "type" : "integer"
+          },
           "version" : {
             "format" : "int64",
             "type" : "integer"
           }
         },
-        "required" : [ "cooks", "coverPicked", "id", "ingredients", "steps", "tags", "timesMade", "title", "version" ],
+        "required" : [ "cooks", "coverPicked", "id", "ingredients", "onList", "steps", "tags", "timesMade", "title", "toBuy", "version" ],
+        "type" : "object"
+      },
+      "ShopMove" : {
+        "properties" : {
+          "position" : {
+            "format" : "int32",
+            "maximum" : 100,
+            "minimum" : 0,
+            "type" : "integer"
+          }
+        },
+        "required" : [ "position" ],
+        "type" : "object"
+      },
+      "ShopRequest" : {
+        "properties" : {
+          "name" : {
+            "maxLength" : 60,
+            "minLength" : 0,
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "ShopView" : {
+        "properties" : {
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "id", "name" ],
         "type" : "object"
       },
       "SignInRequest" : {
@@ -744,6 +1149,135 @@
         "tags" : [ "photo-controller" ]
       }
     },
+    "/api/cupboard" : {
+      "get" : {
+        "operationId" : "cupboard",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/CupboardItemView"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "shopping-controller" ]
+      },
+      "post" : {
+        "operationId" : "addToCupboard",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CupboardAdd"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/CupboardItemView"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "tags" : [ "shopping-controller" ]
+      }
+    },
+    "/api/cupboard/{ingredientId}" : {
+      "delete" : {
+        "description" : "With addToList, “Run out”: it goes on the list too.",
+        "operationId" : "removeFromCupboard",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "ingredientId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "addToList",
+          "required" : false,
+          "schema" : {
+            "default" : false,
+            "type" : "boolean"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/CupboardItemView"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Take out of the cupboard",
+        "tags" : [ "shopping-controller" ]
+      },
+      "put" : {
+        "operationId" : "updateCupboard",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "ingredientId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CupboardUpdate"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/CupboardItemView"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Mark as always have, or not",
+        "tags" : [ "shopping-controller" ]
+      }
+    },
     "/api/imports/link" : {
       "post" : {
         "operationId" : "link",
@@ -908,6 +1442,260 @@
           }
         },
         "tags" : [ "ingredient-controller" ]
+      }
+    },
+    "/api/list" : {
+      "get" : {
+        "operationId" : "list_1",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ListView"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "shopping-controller" ]
+      }
+    },
+    "/api/list/batches/{batchId}" : {
+      "delete" : {
+        "description" : "Other recipes’ amounts stay.",
+        "operationId" : "removeBatch",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "batchId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ListView"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Take one recipe off the list",
+        "tags" : [ "shopping-controller" ]
+      },
+      "put" : {
+        "operationId" : "changeBatch",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "batchId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/BatchLinesRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ListView"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Change which of a recipe's lines a batch puts on the list",
+        "tags" : [ "shopping-controller" ]
+      }
+    },
+    "/api/list/finish" : {
+      "post" : {
+        "description" : "Clears ticked items and puts those that keep in the cupboard.",
+        "operationId" : "finish",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/FinishResult"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Finish shop",
+        "tags" : [ "shopping-controller" ]
+      }
+    },
+    "/api/list/items" : {
+      "post" : {
+        "operationId" : "addItem",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/AddItemRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ListView"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "tags" : [ "shopping-controller" ]
+      }
+    },
+    "/api/list/items/{id}" : {
+      "delete" : {
+        "operationId" : "removeItem",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ListView"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "shopping-controller" ]
+      },
+      "patch" : {
+        "operationId" : "updateItem",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ItemUpdate"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ListView"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Tick, untick, move to a shop, or say whether it keeps",
+        "tags" : [ "shopping-controller" ]
+      }
+    },
+    "/api/list/preview" : {
+      "post" : {
+        "description" : "Saves nothing.",
+        "operationId" : "preview",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/PreviewRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PreviewView"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "What adding a recipe would put on the list",
+        "tags" : [ "shopping-controller" ]
+      }
+    },
+    "/api/list/recipes" : {
+      "post" : {
+        "description" : "With no lineIds, adds everything not optional and not in the cupboard.",
+        "operationId" : "addRecipe",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/AddRecipeRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AddRecipeResult"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "summary" : "Add a recipe to the list",
+        "tags" : [ "shopping-controller" ]
       }
     },
     "/api/me" : {
@@ -1247,6 +2035,127 @@
           }
         },
         "tags" : [ "recipe-controller" ]
+      }
+    },
+    "/api/shops" : {
+      "get" : {
+        "operationId" : "shops",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/ShopView"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Your shops, main shop first",
+        "tags" : [ "shopping-controller" ]
+      },
+      "post" : {
+        "description" : "A big chain's name uses the chain; any other is a local shop.",
+        "operationId" : "addShop",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ShopRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/ShopView"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "summary" : "Add a shop",
+        "tags" : [ "shopping-controller" ]
+      }
+    },
+    "/api/shops/{id}" : {
+      "delete" : {
+        "operationId" : "removeShop",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/ShopView"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "shopping-controller" ]
+      },
+      "patch" : {
+        "operationId" : "moveShop",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ShopMove"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/ShopView"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "shopping-controller" ]
       }
     }
   },

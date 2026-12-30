@@ -25,13 +25,14 @@ const FRACTIONS: [number, string][] = [
 
 /**
  * The amount to show for an ingredient line, scaled by `factor` (new portions ÷ the recipe's own).
- * At factor 1 the amount shows as written. Scaled amounts are rounded to what a cook can measure.
+ * At factor 1 the amount shows as written. Scaled amounts are rounded to what a cook can measure;
+ * `round` rounds them anyway, for totals on the shopping list.
  */
-export function formatAmount(amount: Amount, factor = 1): string {
+export function formatAmount(amount: Amount, factor = 1, round = factor !== 1): string {
   const { quantity, quantityMax } = amount;
   if (quantity == null) return '';
   const unit = amount.unit ?? null;
-  const scaled = factor !== 1;
+  const scaled = round;
   const isMetric = unit != null && (unit in METRIC_SMALL || unit in METRIC_BIG);
 
   if (!scaled) {

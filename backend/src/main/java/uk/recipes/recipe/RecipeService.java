@@ -198,12 +198,20 @@ public class RecipeService {
 	}
 
 	private RecipeView view(Recipe recipe) {
+		Set<UUID> cupboard = new LinkedHashSet<>(jdbc.sql("select ingredient_id from cupboard_item where household_id = :household")
+			.param("household", recipe.getHouseholdId()).query(UUID.class).list());
 		List<IngredientLine> lines = recipe.getIngredients().stream()
 			.map(i -> new IngredientLine(i.getId(), i.getSection(), i.getRawText(), i.getName(),
 					i.getQuantity() == null ? null : i.getQuantity().doubleValue(),
 					i.getQuantityMax() == null ? null : i.getQuantityMax().doubleValue(), i.getUnit(),
-					i.getPreparation(), i.isOptional(), i.isNeedsCheck()))
+					i.getPreparation(), i.isOptional(), i.isNeedsCheck(),
+					i.getIngredientId() != null && cupboard.contains(i.getIngredientId())))
 			.toList();
+		int toBuy = (int) lines.stream().filter(l -> !l.optional() && (l.needsCheck() || !l.inCupboard())).count();
+		boolean onList = jdbc.sql("""
+				select exists (select 1 from shopping_batch b join shopping_list l on l.id = b.list_id
+				               where b.recipe_id = :recipe and l.status = 'active')
+				""").param("recipe", recipe.getId()).query(Boolean.class).single();
 		List<String> tagNames = recipe.getTags().stream().map(Tag::getName)
 			.sorted(String.CASE_INSENSITIVE_ORDER).toList();
 		List<CookView> cooks = cookLog.forRecipe(recipe.getId());
@@ -212,6 +220,6 @@ public class RecipeService {
 				recipe.getServings(), recipe.getPrepMinutes(), recipe.getCookMinutes(), recipe.getVersion(), tagNames,
 				lines, recipe.getSteps().stream().map(RecipeStep::getText).toList(), cooks.size(),
 				cooks.stream().map(CookView::cookedOn).max(LocalDate::compareTo).orElse(null), cooks,
-				CookLog.latestNote(cooks), picked != null ? picked : CookLog.newestPhoto(cooks), picked != null);
+				CookLog.latestNote(cooks), picked != null ? picked : CookLog.newestPhoto(cooks), picked != null, toBuy, onList);
 	}
 }

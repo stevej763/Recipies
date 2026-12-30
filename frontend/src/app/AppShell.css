@@ -175,3 +175,37 @@
     letter-spacing: -0.02em;
   }
 }
+
+/* The List tab's count: on the icon's corner on phones and the rail, at the end of the row in the sidebar. */
+.nav-icon {
+  position: relative;
+  display: inline-flex;
+}
+
+.nav-count {
+  position: absolute;
+  top: -8px;
+  left: 16px;
+  min-width: 24px;
+  height: 24px;
+  padding: 0 6px;
+  border-radius: 12px;
+  background: var(--ink);
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 24px;
+  text-align: center;
+}
+
+@media (min-width: 1080px) {
+  .side-nav .nav-icon {
+    display: contents;
+  }
+
+  .side-nav .nav-count {
+    position: static;
+    order: 3;
+    margin-left: auto;
+  }
+}

@@ -4,6 +4,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { Field, FormError } from '../../components/forms';
 import { changePassword, signOut, useMe } from '../auth/session';
 import { useFormErrors } from '../auth/useFormErrors';
+import { YourShops } from './YourShops';
 import './SettingsPage.css';
 
 export function SettingsPage() {
@@ -11,6 +12,7 @@ export function SettingsPage() {
   return (
     <div className="settings">
       <h1 className="page-title">Settings</h1>
+      <YourShops />
       <section className="settings-section" aria-labelledby="account-title">
         <h2 id="account-title" className="section-title">
           Account

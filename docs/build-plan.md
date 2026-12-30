@@ -188,6 +188,8 @@ Build one repository with two containers: the main app, and a small text-recogni
 | AI | Claude through the official Java SDK, `com.anthropic:anthropic-java` | Called only from the backend |
 | Tests | JUnit with Testcontainers, Vitest, Playwright | Playwright runs at all three widths |
 
+Hosting: Steve’s own home web server (decided 29 December 2026). The details are settled at milestone 12.
+
 Link import uses jsoup in the Java backend. Photo import uses RapidOCR in a small Python service with its models built into the image, behind a `TextReader` interface in Java so the engine can be swapped. RapidOCR and its models are under the Apache 2.0 licence. Python is there only because the recognition library is written for it; all app logic stays in Java.
 
 ### Repository layout
@@ -340,4 +342,5 @@ Photo import is the least certain part. If the real-photo test in milestone 10 g
 
 Milestones 1 to 11 can be built without this answer.
 
-- [ ] Where should it be hosted, and which email service should send password resets?
+- [x] Where should it be hosted? Decided by Steve on 29 December 2026: on his own home web server.
+- [ ] Which email service should send password resets? Reset by email is postponed (see milestone 2).

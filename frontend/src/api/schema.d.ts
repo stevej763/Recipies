@@ -69,6 +69,43 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/cupboard": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["cupboard"];
+        put?: never;
+        post: operations["addToCupboard"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/cupboard/{ingredientId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Mark as always have, or not */
+        put: operations["updateCupboard"];
+        post?: never;
+        /**
+         * Take out of the cupboard
+         * @description With addToList, “Run out”: it goes on the list too.
+         */
+        delete: operations["removeFromCupboard"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/imports/link": {
         parameters: {
             query?: never;
@@ -143,6 +180,136 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["parse"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/list": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["list_1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/list/batches/{batchId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Change which of a recipe's lines a batch puts on the list */
+        put: operations["changeBatch"];
+        post?: never;
+        /**
+         * Take one recipe off the list
+         * @description Other recipes’ amounts stay.
+         */
+        delete: operations["removeBatch"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/list/finish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Finish shop
+         * @description Clears ticked items and puts those that keep in the cupboard.
+         */
+        post: operations["finish"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/list/items": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["addItem"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/list/items/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["removeItem"];
+        options?: never;
+        head?: never;
+        /** Tick, untick, move to a shop, or say whether it keeps */
+        patch: operations["updateItem"];
+        trace?: never;
+    };
+    "/api/list/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * What adding a recipe would put on the list
+         * @description Saves nothing.
+         */
+        post: operations["preview"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/list/recipes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Add a recipe to the list
+         * @description With no lineIds, adds everything not optional and not in the cupboard.
+         */
+        post: operations["addRecipe"];
         delete?: never;
         options?: never;
         head?: never;
@@ -281,10 +448,96 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/shops": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Your shops, main shop first */
+        get: operations["shops"];
+        put?: never;
+        /**
+         * Add a shop
+         * @description A big chain's name uses the chain; any other is a local shop.
+         */
+        post: operations["addShop"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/shops/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["removeShop"];
+        options?: never;
+        head?: never;
+        patch: operations["moveShop"];
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        AddItemRequest: {
+            /**
+             * Format: uuid
+             * @description Instead of text, an ingredient the app already knows, such as one from the cupboard
+             */
+            ingredientId?: string;
+            /** @description As typed, such as “2 lemons”. An amount at the start is kept */
+            text?: string;
+        };
+        AddRecipeRequest: {
+            /** @description Needed when the recipe is already on the list. Without it the answer is 409 */
+            anotherBatch?: boolean;
+            /** @description The lines to add. Leave out for one tap: every line not optional and not in the cupboard */
+            lineIds?: string[];
+            /** Format: uuid */
+            recipeId: string;
+            /** Format: int32 */
+            servings?: number;
+        };
+        AddRecipeResult: {
+            /**
+             * Format: int32
+             * @description How many rows were added to or topped up
+             */
+            added: number;
+            /** Format: uuid */
+            batchId: string;
+            list: components["schemas"]["ListView"];
+            /** @description Names left off because they're in the cupboard */
+            skipped: string[];
+        };
+        /** @description An amount on the list, added up. Quantity is a plain number; the app rounds it for showing */
+        AmountView: {
+            /** Format: double */
+            quantity: number;
+            unit?: string;
+        };
+        BatchLinesRequest: {
+            lineIds: string[];
+        };
+        BatchView: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            recipeId: string;
+            /** Format: int32 */
+            servings?: number;
+            title: string;
+        };
         ChangePasswordRequest: {
             currentPassword: string;
             newPassword: string;
@@ -325,6 +578,18 @@ export interface components {
             /** Format: uuid */
             photoId?: string;
         };
+        CupboardAdd: {
+            name?: string;
+        };
+        CupboardItemView: {
+            alwaysHave: boolean;
+            /** Format: uuid */
+            ingredientId: string;
+            name: string;
+        };
+        CupboardUpdate: {
+            alwaysHave: boolean;
+        };
         DraftLine: {
             /** @description Show “Check this one”: the line couldn’t be read */
             needsCheck: boolean;
@@ -343,6 +608,13 @@ export interface components {
             steps: string[];
             title?: string;
         };
+        FinishResult: {
+            /** Format: int32 */
+            cleared: number;
+            list: components["schemas"]["ListView"];
+            /** @description Names put in the cupboard */
+            toCupboard: string[];
+        };
         ImportView: {
             /** Format: date-time */
             createdAt: string;
@@ -359,6 +631,7 @@ export interface components {
         IngredientLine: {
             /** Format: uuid */
             id: string;
+            inCupboard: boolean;
             /** @description The ingredient as written in this line, e.g. "chicken thighs" */
             name?: string;
             /** @description The line couldn't be read; show it as typed and don't scale it */
@@ -374,6 +647,37 @@ export interface components {
             /** @description The line exactly as typed */
             text: string;
             unit?: string;
+        };
+        ItemUpdate: {
+            checked?: boolean;
+            /** @description Whether Finish shop puts this ingredient in the cupboard, from now on */
+            keeps?: boolean;
+            /**
+             * Format: uuid
+             * @description Moves it under this shop. Doesn't pin it
+             */
+            shopId?: string;
+            /** Format: int64 */
+            version: number;
+        };
+        ItemView: {
+            /** @description Totals that can't be added together, such as 1 and 100 g, in the order they were added. Empty for “some” */
+            amounts: components["schemas"]["AmountView"][];
+            checked: boolean;
+            /** @description Titles of the recipes it is for. Empty when it was added by hand */
+            forRecipes: string[];
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            ingredientId?: string;
+            /** @description Finish shop puts it in the cupboard */
+            keeps: boolean;
+            name: string;
+            /** Format: uuid */
+            shopId?: string;
+            shopName?: string;
+            /** Format: int64 */
+            version: number;
         };
         LineView: {
             name?: string;
@@ -392,6 +696,12 @@ export interface components {
         };
         LinkRequest: {
             url: string;
+        };
+        ListView: {
+            /** @description Each time a recipe was added, oldest first */
+            batches: components["schemas"]["BatchView"][];
+            /** @description Oldest first */
+            items: components["schemas"]["ItemView"][];
         };
         Me: {
             displayName?: string;
@@ -415,6 +725,46 @@ export interface components {
             id: string;
             /** Format: int32 */
             width: number;
+        };
+        PreviewLine: {
+            /** @description Ticked: on the list for this batch, or added by one tap */
+            chosen: boolean;
+            inCupboard: boolean;
+            /** Format: uuid */
+            lineId: string;
+            name?: string;
+            /** @description It couldn't be read, so it is added as typed and not scaled */
+            needsCheck: boolean;
+            optional: boolean;
+            /**
+             * Format: double
+             * @description Already scaled to the servings asked for
+             */
+            quantity?: number;
+            /** @description The line as typed */
+            text: string;
+            unit?: string;
+        };
+        PreviewRequest: {
+            /**
+             * Format: uuid
+             * @description Show which lines this batch has, rather than the lines one tap would add
+             */
+            batchId?: string;
+            /** Format: uuid */
+            recipeId: string;
+            /** Format: int32 */
+            servings?: number;
+        };
+        PreviewView: {
+            lines: components["schemas"]["PreviewLine"][];
+            /** @description The recipe already has a batch on the list */
+            onList: boolean;
+            /** Format: uuid */
+            recipeId: string;
+            /** Format: int32 */
+            servings?: number;
+            title: string;
         };
         RecipeRequest: {
             /** Format: int32 */
@@ -447,6 +797,8 @@ export interface components {
             id: string;
             /** Format: date */
             lastMadeOn?: string;
+            /** @description Some of it is on the shopping list */
+            onList: boolean;
             /** Format: int32 */
             prepMinutes?: number;
             tags: string[];
@@ -479,6 +831,8 @@ export interface components {
             lastMadeOn?: string;
             /** @description The newest note for next time */
             nextTime?: components["schemas"]["NextTimeNote"];
+            /** @description Some of it is on the shopping list */
+            onList: boolean;
             /** Format: int32 */
             prepMinutes?: number;
             /** Format: int32 */
@@ -492,8 +846,25 @@ export interface components {
              */
             timesMade: number;
             title: string;
+            /**
+             * Format: int32
+             * @description Lines one tap would add: not optional and not in the cupboard
+             */
+            toBuy: number;
             /** Format: int64 */
             version: number;
+        };
+        ShopMove: {
+            /** Format: int32 */
+            position: number;
+        };
+        ShopRequest: {
+            name?: string;
+        };
+        ShopView: {
+            /** Format: uuid */
+            id: string;
+            name: string;
         };
         SignInRequest: {
             email: string;
@@ -640,6 +1011,100 @@ export interface operations {
             };
         };
     };
+    cupboard: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CupboardItemView"][];
+                };
+            };
+        };
+    };
+    addToCupboard: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CupboardAdd"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CupboardItemView"][];
+                };
+            };
+        };
+    };
+    updateCupboard: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                ingredientId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CupboardUpdate"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CupboardItemView"][];
+                };
+            };
+        };
+    };
+    removeFromCupboard: {
+        parameters: {
+            query?: {
+                addToList?: boolean;
+            };
+            header?: never;
+            path: {
+                ingredientId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CupboardItemView"][];
+                };
+            };
+        };
+    };
     link: {
         parameters: {
             query?: never;
@@ -776,6 +1241,214 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ParseResponse"];
+                };
+            };
+        };
+    };
+    list_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ListView"];
+                };
+            };
+        };
+    };
+    changeBatch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                batchId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BatchLinesRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ListView"];
+                };
+            };
+        };
+    };
+    removeBatch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                batchId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ListView"];
+                };
+            };
+        };
+    };
+    finish: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["FinishResult"];
+                };
+            };
+        };
+    };
+    addItem: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AddItemRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ListView"];
+                };
+            };
+        };
+    };
+    removeItem: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ListView"];
+                };
+            };
+        };
+    };
+    updateItem: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ItemUpdate"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ListView"];
+                };
+            };
+        };
+    };
+    preview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PreviewRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PreviewView"];
+                };
+            };
+        };
+    };
+    addRecipe: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AddRecipeRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AddRecipeResult"];
                 };
             };
         };
@@ -1052,6 +1725,98 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["RecipeView"];
+                };
+            };
+        };
+    };
+    shops: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ShopView"][];
+                };
+            };
+        };
+    };
+    addShop: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ShopRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ShopView"][];
+                };
+            };
+        };
+    };
+    removeShop: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ShopView"][];
+                };
+            };
+        };
+    };
+    moveShop: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ShopMove"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ShopView"][];
                 };
             };
         };

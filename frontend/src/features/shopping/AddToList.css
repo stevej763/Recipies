@@ -1,0 +1,24 @@
+.what-to-buy {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+}
+
+.what-to-buy li {
+  border-top: 1px solid var(--hairline);
+  display: flex;
+}
+
+.what-to-buy .tick-row {
+  min-height: 50px;
+}
+
+.what-to-buy-text {
+  flex: 1;
+}
+
+.what-to-buy-sub {
+  font-size: 14px;
+  color: var(--muted);
+}

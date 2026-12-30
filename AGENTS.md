@@ -38,7 +38,9 @@ Build these in the same style, and show Steve the result:
 
 ## Not decided
 
-Hosting and the email service for password resets. Ask Steve before release; milestones 1 to 11 don’t need them.
+The email service for password resets, which are postponed for now. Ask Steve before release; milestones 1 to 11 don’t need it.
+
+Hosting is decided: Steve’s own home web server. Settle the details with him at milestone 12.
 
 ## Starting
 

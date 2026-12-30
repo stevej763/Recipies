@@ -26,6 +26,9 @@ spring:
 
 server:
   port: ${PORT:8080}
+  # Behind a reverse proxy, set FORWARD_HEADERS_STRATEGY=native so the app sees each visitor's own address
+  # (for the sign-in limits) and https. Tomcat then trusts X-Forwarded-* only from private-network addresses.
+  forward-headers-strategy: ${FORWARD_HEADERS_STRATEGY:none}
   shutdown: graceful
   tomcat:
     # Reads and drops the rest of an upload over the limit, so the app gets the 413 and its message

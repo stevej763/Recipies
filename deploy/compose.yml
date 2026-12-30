@@ -1,0 +1,80 @@
+# The app on Steve's home server, behind his reverse proxy.
+#   cd deploy && cp .env.example .env   # then fill in every value
+#   docker compose up -d --build
+# Only the app has a port, and by default only the server itself can reach it: point the proxy at it.
+# The development setup is ../compose.yml; this file shares nothing with it.
+name: recipes-home
+
+services:
+  postgres:
+    image: postgres:18.7
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: recipes
+      POSTGRES_USER: recipes
+      POSTGRES_PASSWORD: ${DATABASE_PASSWORD:?set DATABASE_PASSWORD in deploy/.env}
+    volumes:
+      - postgres-data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U recipes -d recipes"]
+      interval: 10s
+      timeout: 3s
+      retries: 10
+
+  # Photo storage. On first start it creates the bucket and the access key from .env.
+  garage:
+    image: dxflrs/garage:v2.6.0
+    restart: unless-stopped
+    command: ["/garage", "server", "--single-node", "--default-bucket"]
+    environment:
+      GARAGE_RPC_SECRET: ${GARAGE_RPC_SECRET:?set GARAGE_RPC_SECRET in deploy/.env}
+      GARAGE_DEFAULT_BUCKET: recipes-photos
+      GARAGE_DEFAULT_ACCESS_KEY: ${S3_ACCESS_KEY:?set S3_ACCESS_KEY in deploy/.env}
+      GARAGE_DEFAULT_SECRET_KEY: ${S3_SECRET_KEY:?set S3_SECRET_KEY in deploy/.env}
+    volumes:
+      - ./garage.toml:/etc/garage.toml:ro
+      - garage-meta:/var/lib/garage/meta
+      - garage-data:/var/lib/garage/data
+    healthcheck:
+      test: ["CMD", "/garage", "status"]
+      interval: 10s
+      timeout: 3s
+      retries: 10
+
+  # Text recognition, reached only by the app. Used from milestone 10.
+  ocr:
+    build: ../ocr
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8090/health')"]
+      interval: 10s
+      timeout: 3s
+      retries: 10
+
+  app:
+    build: ..
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: jdbc:postgresql://postgres:5432/recipes
+      DATABASE_USER: recipes
+      DATABASE_PASSWORD: ${DATABASE_PASSWORD}
+      COOKIE_SECURE: "true"
+      # The proxy sends X-Forwarded-For and X-Forwarded-Proto; the app trusts them only from private addresses.
+      FORWARD_HEADERS_STRATEGY: native
+      S3_ENDPOINT: http://garage:3900
+      S3_REGION: garage
+      S3_BUCKET: recipes-photos
+      S3_ACCESS_KEY: ${S3_ACCESS_KEY}
+      S3_SECRET_KEY: ${S3_SECRET_KEY}
+    ports:
+      - "${APP_BIND:-127.0.0.1}:${APP_PORT:-8080}:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      garage:
+        condition: service_healthy
+
+volumes:
+  postgres-data:
+  garage-meta:
+  garage-data:

@@ -44,6 +44,8 @@ const saved: Recipe = {
   timesMade: 0,
   cooks: [],
   coverPicked: false,
+  toBuy: 0,
+  onList: false,
 };
 
 describe('Importing', () => {

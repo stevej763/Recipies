@@ -52,6 +52,7 @@
 }
 
 .recipe-card {
+  position: relative;
   border-bottom: 1px solid var(--hairline);
   display: flex;
 }
@@ -79,7 +80,37 @@
   display: flex;
   flex-direction: column;
   gap: 4px;
-  padding: 6px 16px 14px;
+  padding: 6px 52px 14px 16px;
+}
+
+.recipe-card-need {
+  margin-top: auto;
+  padding-top: 4px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--damson);
+}
+
+/* The quick "add to list" button in the card's corner. Damson once the recipe is on the list. */
+.recipe-card-add {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: var(--damson-tint);
+  color: var(--damson);
+  cursor: pointer;
+}
+
+.recipe-card-add-on {
+  background: var(--damson);
+  color: #ffffff;
 }
 
 .recipe-card-title {
@@ -150,7 +181,7 @@
   }
 
   .recipe-card-text {
-    padding: 14px 0;
+    padding: 14px 56px 14px 0;
   }
 }
 

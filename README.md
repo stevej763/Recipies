@@ -24,6 +24,28 @@ cd frontend && npm install && npm run dev  # app on http://localhost:5173, /api 
 To run the whole app as one container, as CI does: `docker compose --profile app up -d --build`,
 then open http://localhost:8080.
 
+## Run it on the home server
+
+`deploy/` holds a separate setup for the home server: Postgres, Garage, OCR and the app, with
+secrets from `deploy/.env` and only the app's port published. It doesn't include Mailpit and shares
+nothing with the development `compose.yml`.
+
+```sh
+cd deploy
+cp .env.example .env        # fill in each value with the command shown above it
+docker compose up -d --build
+```
+
+The app listens on `127.0.0.1:8080` by default (`APP_BIND` and `APP_PORT` change this).
+Point the reverse proxy at it and have the proxy:
+
+- serve HTTPS. Sign-in cookies are `Secure`, and installing to a phone's home screen needs HTTPS
+- send `X-Forwarded-For`, `X-Forwarded-Proto` and `Host`. The app trusts these only from
+  private-network addresses, which covers a proxy on the same server or the same home network
+- allow request bodies of at least 11 MB, for photos
+
+Data is kept in the `recipes-home` Docker volumes. Backups are set up at milestone 12.
+
 ## Tests
 
 ```sh
