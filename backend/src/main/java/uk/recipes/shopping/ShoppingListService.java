@@ -204,6 +204,16 @@ public class ShoppingListService {
 
 	/** Typed by hand, such as "2 lemons", or an ingredient by id, such as one run out of in the cupboard. */
 	public ListView addItem(UUID householdId, AddItemRequest input) {
+		addRow(householdId, input, null);
+		return view(householdId, activeList(householdId));
+	}
+
+	/** Where an item typed by hand went: a new row, or one already there for the same ingredient. */
+	record AddedRow(UUID itemId, UUID amountId) {
+	}
+
+	/** As {@link #addItem}. A new row takes the id wanted, if given and not taken. */
+	AddedRow addRow(UUID householdId, AddItemRequest input, UUID wantedId) {
 		UUID ingredientId;
 		BigDecimal quantity = null;
 		String unit = null;
@@ -232,12 +242,20 @@ public class ShoppingListService {
 			}
 		}
 		UUID listId = activeList(householdId);
-		UUID itemId = item(householdId, listId, ingredientId, ingredientName(ingredientId));
-		insertAmount(itemId, null, null, null, quantity, unit);
-		return view(householdId, listId);
+		UUID itemId = item(householdId, listId, ingredientId, ingredientName(ingredientId), wantedId);
+		return new AddedRow(itemId, insertAmount(itemId, null, null, null, quantity, unit));
 	}
 
 	ListView updateItem(UUID householdId, UUID itemId, ItemUpdate input) {
+		changeItem(householdId, itemId, input, clock.instant());
+		return view(householdId, existingList(householdId));
+	}
+
+	/**
+	 * A tick, a move or "keeps" on one item. With no version, as from a phone that had no signal, the change
+	 * applies whatever else changed it: the last to arrive wins. A tick's purchase has the time tickedAt.
+	 */
+	void changeItem(UUID householdId, UUID itemId, ItemUpdate input, java.time.Instant tickedAt) {
 		UUID listId = existingList(householdId);
 		UUID ingredientId = itemIngredient(listId, itemId);
 		if (input.shopId() != null && !shops.usable(householdId, input.shopId())) {
@@ -248,12 +266,12 @@ public class ShoppingListService {
 		}
 		int changed = jdbc.sql("""
 				update shopping_item set version = version + 1,
-				  checked_at = case when :setChecked then (case when :checked then coalesce(checked_at, :now) end) else checked_at end,
+				  checked_at = case when :setChecked then (case when :checked then coalesce(checked_at, :tickedAt) end) else checked_at end,
 				  shop_id = coalesce(cast(:shop as uuid), shop_id),
 				  shop_source = case when cast(:shop as uuid) is null then shop_source else 'chosen' end
-				where id = :id and list_id = :list and version = :version
+				where id = :id and list_id = :list and (cast(:version as bigint) is null or version = :version)
 				""").param("setChecked", input.checked() != null).param("checked", Boolean.TRUE.equals(input.checked()))
-			.param("now", now()).param("shop", input.shopId()).param("id", itemId).param("list", listId)
+			.param("tickedAt", Timestamp.from(tickedAt)).param("shop", input.shopId()).param("id", itemId).param("list", listId)
 			.param("version", input.version()).update();
 		if (changed == 0) {
 			throw new ProblemException(HttpStatus.CONFLICT, STALE);
@@ -268,7 +286,6 @@ public class ShoppingListService {
 					on conflict (household_id, ingredient_id) do update set keeps = excluded.keeps
 					""").param("household", householdId).param("ingredient", ingredientId).param("keeps", input.keeps()).update();
 		}
-		return view(householdId, listId);
 	}
 
 	/**
@@ -297,11 +314,25 @@ public class ShoppingListService {
 	}
 
 	ListView removeItem(UUID householdId, UUID itemId) {
+		removeRow(householdId, itemId);
+		return view(householdId, existingList(householdId));
+	}
+
+	void removeRow(UUID householdId, UUID itemId) {
 		UUID listId = existingList(householdId);
 		itemIngredient(listId, itemId);
 		jdbc.sql("delete from shopping_item where id = :id").param("id", itemId).update();
 		dropEmptyBatches(listId);
-		return view(householdId, listId);
+	}
+
+	/** Takes off one amount typed by hand, such as what a phone added to a row already there. */
+	void removeAmount(UUID householdId, UUID itemId, UUID amountId) {
+		UUID listId = existingList(householdId);
+		itemIngredient(listId, itemId);
+		jdbc.sql("delete from shopping_item_amount where id = :amount and item_id = :item")
+			.param("amount", amountId).param("item", itemId).update();
+		dropEmptyItems(listId);
+		dropEmptyBatches(listId);
 	}
 
 	/**
@@ -309,6 +340,14 @@ public class ShoppingListService {
 	 * no shop, are recorded at the shop given for them: the answer to "Where did you get these?".
 	 */
 	FinishResult finish(UUID householdId, Map<UUID, UUID> shopsForItems) {
+		return finish(householdId, shopsForItems, null);
+	}
+
+	/**
+	 * With only, clears just those of them still ticked: a phone that finished with no signal clears what was
+	 * ticked on it, not what another device ticked since.
+	 */
+	FinishResult finish(UUID householdId, Map<UUID, UUID> shopsForItems, Set<UUID> only) {
 		UUID listId = existingList(householdId);
 		if (listId == null) {
 			return new FinishResult(new ListView(List.of(), List.of()), 0, List.of());
@@ -320,6 +359,9 @@ public class ShoppingListService {
 			if (!shops.usable(householdId, given.getValue())) {
 				throw ProblemException.field("shops", "Choose one of your shops.");
 			}
+			if (only != null && !only.contains(given.getKey())) {
+				continue;
+			}
 			UUID ingredientId = itemIngredient(listId, given.getKey());
 			boolean recorded = jdbc.sql("select exists (select 1 from purchase where shopping_item_id = :item)")
 				.param("item", given.getKey()).query(Boolean.class).single();
@@ -330,12 +372,13 @@ public class ShoppingListService {
 		List<String> toCupboard = jdbc.sql("""
 				insert into cupboard_item (household_id, ingredient_id)
 				select :household, g.id from shopping_item i join ingredient g on g.id = i.ingredient_id
-				where i.list_id = :list and i.checked_at is not null and %s
+				where i.list_id = :list and i.checked_at is not null and %s and (:all or i.id in (:only))
 				on conflict do nothing
 				returning (select name from ingredient where id = ingredient_id)
-				""".formatted(KEEPS)).param("household", householdId).param("list", listId).query(String.class).list();
-		int cleared = jdbc.sql("delete from shopping_item where list_id = :list and checked_at is not null")
-			.param("list", listId).update();
+				""".formatted(KEEPS)).param("household", householdId).param("list", listId)
+			.param("all", only == null).param("only", onlyIds(only)).query(String.class).list();
+		int cleared = jdbc.sql("delete from shopping_item i where list_id = :list and checked_at is not null and (:all or i.id in (:only))")
+			.param("list", listId).param("all", only == null).param("only", onlyIds(only)).update();
 		dropEmptyBatches(listId);
 		return new FinishResult(view(householdId, listId), cleared, toCupboard.stream().sorted(String.CASE_INSENSITIVE_ORDER).toList());
 	}
@@ -404,6 +447,10 @@ public class ShoppingListService {
 
 	/** The row for an ingredient, made if needed. Adding more to a ticked row unticks it: there's more to buy. */
 	private UUID item(UUID householdId, UUID listId, UUID ingredientId, String name) {
+		return item(householdId, listId, ingredientId, name, null);
+	}
+
+	private UUID item(UUID householdId, UUID listId, UUID ingredientId, String name, UUID wantedId) {
 		UUID existing = jdbc.sql("select id from shopping_item where list_id = :list and ingredient_id = :ingredient")
 			.param("list", listId).param("ingredient", ingredientId).query(UUID.class).optional().orElse(null);
 		if (existing != null) {
@@ -416,12 +463,19 @@ public class ShoppingListService {
 			}
 			return existing;
 		}
-		return newItem(householdId, listId, ingredientId, name);
+		return newItem(householdId, listId, ingredientId, name, wantedId);
 	}
 
 	/** A new row goes under the shop the app has learned for it, or the one pinned. */
 	private UUID newItem(UUID householdId, UUID listId, UUID ingredientId, String name) {
-		UUID id = UUID.randomUUID();
+		return newItem(householdId, listId, ingredientId, name, null);
+	}
+
+	/** wantedId is the phone's id for an item added with no signal. Any household could send it, so a taken id isn't used. */
+	private UUID newItem(UUID householdId, UUID listId, UUID ingredientId, String name, UUID wantedId) {
+		boolean free = wantedId != null && !jdbc.sql("select exists (select 1 from shopping_item where id = :id)")
+			.param("id", wantedId).query(Boolean.class).single();
+		UUID id = free ? wantedId : UUID.randomUUID();
 		var suggestion = ingredientId == null ? java.util.Optional.<ShopScores.Suggestion>empty()
 				: learning.suggest(householdId, ingredientId);
 		jdbc.sql("""
@@ -434,12 +488,19 @@ public class ShoppingListService {
 		return id;
 	}
 
-	private void insertAmount(UUID itemId, UUID batchId, UUID recipeId, UUID lineId, BigDecimal quantity, String unit) {
+	private UUID insertAmount(UUID itemId, UUID batchId, UUID recipeId, UUID lineId, BigDecimal quantity, String unit) {
+		UUID id = UUID.randomUUID();
 		jdbc.sql("""
 				insert into shopping_item_amount (id, item_id, batch_id, recipe_id, line_id, quantity, unit, created_at)
 				values (:id, :item, :batch, :recipe, :line, :quantity, :unit, :now)
-				""").param("id", UUID.randomUUID()).param("item", itemId).param("batch", batchId).param("recipe", recipeId)
+				""").param("id", id).param("item", itemId).param("batch", batchId).param("recipe", recipeId)
 			.param("line", lineId).param("quantity", quantity).param("unit", unit).param("now", now()).update();
+		return id;
+	}
+
+	/** "in (:only)" needs at least one value; with all items, or none, it isn't used. */
+	private static List<UUID> onlyIds(Set<UUID> only) {
+		return only == null || only.isEmpty() ? List.of(new UUID(0, 0)) : List.copyOf(only);
 	}
 
 	private void dropEmptyItems(UUID listId) {

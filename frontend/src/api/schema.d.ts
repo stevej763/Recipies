@@ -304,6 +304,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/list/changes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Send changes made with poor signal
+         * @description Applies each change once, in order, and returns the list. A change sent again has no effect; one that can't apply, such as to an item since deleted, is skipped.
+         */
+        post: operations["changes"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/list/finish": {
         parameters: {
             query?: never;
@@ -674,6 +694,15 @@ export interface components {
             currentPassword: string;
             newPassword: string;
         };
+        ChangesRequest: {
+            /** @description In the order they were made */
+            changes: components["schemas"]["ListChange"][];
+        };
+        ChangesResult: {
+            finished: components["schemas"]["Finished"][];
+            /** @description The list after every change */
+            list: components["schemas"]["ListView"];
+        };
         CookRequest: {
             /**
              * Format: date
@@ -750,6 +779,15 @@ export interface components {
             /** Format: int32 */
             cleared: number;
             list: components["schemas"]["ListView"];
+            /** @description Names put in the cupboard */
+            toCupboard: string[];
+        };
+        /** @description What a finish change sent this time did. A finish already applied before isn't listed */
+        Finished: {
+            /** Format: uuid */
+            changeId: string;
+            /** Format: int32 */
+            cleared: number;
             /** @description Names put in the cupboard */
             toCupboard: string[];
         };
@@ -904,6 +942,32 @@ export interface components {
         LinkView: {
             shopName: string;
             url: string;
+        };
+        /** @description One change made on the phone. It carries no version: the last change to reach the server wins, and a change to an item that has gone is ignored. tick: itemId, checked, and boughtAt for the shop being shopped at. move: itemId, shopId. keeps: itemId, keeps. add: text, and itemId, the phone's id for the new row. remove: itemId. finish: itemIds, the items ticked on the phone, and shops for “Where did you get these?” */
+        ListChange: {
+            /**
+             * Format: date-time
+             * @description When it was made on the phone. A tick's purchase has this time. Later than now counts as now
+             */
+            at?: string;
+            /** Format: uuid */
+            boughtAt?: string;
+            /**
+             * Format: uuid
+             * @description Made on the phone. A change sent again with the same id has no effect
+             */
+            changeId: string;
+            checked?: boolean;
+            /** Format: uuid */
+            itemId?: string;
+            itemIds?: string[];
+            keeps?: boolean;
+            /** Format: uuid */
+            shopId?: string;
+            shops?: components["schemas"]["ItemShop"][];
+            text?: string;
+            /** @enum {string} */
+            type: "tick" | "move" | "keeps" | "add" | "remove" | "finish";
         };
         ListView: {
             /** @description Each time a recipe was added, oldest first */
@@ -1694,6 +1758,30 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ListView"];
+                };
+            };
+        };
+    };
+    changes: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChangesRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ChangesResult"];
                 };
             };
         };

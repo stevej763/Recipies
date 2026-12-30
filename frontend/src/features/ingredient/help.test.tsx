@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { screen, within } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { fakeApi, signedIn } from '../../test/fakeApi';
+import { fakeApi, listServer, sentChanges, signedIn } from '../../test/fakeApi';
 import { renderApp } from '../../test/render';
 import type { IngredientLine, Recipe } from '../recipe/api';
 import type { Item, Shop, ShoppingList } from '../shopping/api';
@@ -215,7 +215,7 @@ describe('Shop learning on the list', () => {
       ...signedIn,
       'GET /api/list': { status: 200, body: current },
       'GET /api/shops': { status: 200, body: shops },
-      'PATCH /api/list/items/spinach': { status: 200, body: current },
+      ...listServer(current, shops).handlers,
     });
     renderApp('/list');
 
@@ -223,26 +223,19 @@ describe('Shop learning on the list', () => {
     await userEvent.click(within(at).getByRole('button', { name: 'Lidl' }));
     expect(within(at).getByRole('button', { name: 'Lidl' })).toHaveAttribute('aria-pressed', 'true');
     await userEvent.click(screen.getByRole('checkbox', { name: /Spinach/ }));
-    expect(calls.find((c) => c.key === 'PATCH /api/list/items/spinach')?.body).toEqual({
-      version: 0,
-      checked: true,
-      boughtAt: 'lidl',
-    });
+    expect(sentChanges(calls)).toEqual([{ type: 'tick', itemId: 'spinach', checked: true, boughtAt: 'lidl' }]);
   });
 
   it('suggests chains for something not bought before, and asks where at Finish shop', async () => {
-    let current: ShoppingList = {
+    const current: ShoppingList = {
       items: [item('doubanjiang', { tryAt: ['Tesco', 'Waitrose'], checked: true }), item('spinach', { shopId: 'aldi', shopName: 'Aldi' })],
       batches: [],
     };
     const calls = fakeApi({
       ...signedIn,
-      'GET /api/list': () => ({ status: 200, body: current }),
       'GET /api/shops': { status: 200, body: shops },
-      'POST /api/list/finish': () => {
-        current = { items: current.items.filter((i) => !i.checked), batches: [] };
-        return { status: 200, body: { list: current, cleared: 1, toCupboard: [] } };
-      },
+      'GET /api/cupboard': { status: 200, body: [] },
+      ...listServer(current, shops).handlers,
     });
     renderApp('/list');
 
@@ -252,9 +245,11 @@ describe('Shop learning on the list', () => {
     expect(within(ask).getByText('Doubanjiang. They’ll be under that shop next time.')).toBeInTheDocument();
     await userEvent.click(within(ask).getByRole('button', { name: 'Tesco' }));
 
-    expect(calls.find((c) => c.key === 'POST /api/list/finish')?.body).toEqual({
-      shops: [{ itemId: 'doubanjiang', shopId: 'tesco' }],
-    });
+    await waitFor(() =>
+      expect(sentChanges(calls)).toEqual([
+        { type: 'finish', itemIds: ['doubanjiang'], shops: [{ itemId: 'doubanjiang', shopId: 'tesco' }] },
+      ]),
+    );
     expect(await screen.findByText('1 thing cleared.')).toBeInTheDocument();
   });
 });

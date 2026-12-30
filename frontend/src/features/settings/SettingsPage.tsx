@@ -1,7 +1,9 @@
 import { useRef, useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router';
 import { useQueryClient } from '@tanstack/react-query';
+import { Dialog } from '../../components/dialog';
 import { Field, FormError } from '../../components/forms';
+import { sendWaiting, waitingCount } from '../shopping/sync';
 import { changePassword, signOut, useMe } from '../auth/session';
 import { useFormErrors } from '../auth/useFormErrors';
 import { YourShops } from './YourShops';
@@ -111,13 +113,22 @@ function ChangePassword() {
   );
 }
 
+/** Signing out clears the phone's copy of the list, so it warns first if changes to it haven't been sent. */
 function SignOutButton() {
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const [error, setError] = useState<string>();
+  const [unsent, setUnsent] = useState(0);
 
   async function onClick() {
     setError(undefined);
+    await sendWaiting(queryClient);
+    if (waitingCount() > 0) setUnsent(waitingCount());
+    else await signOutNow();
+  }
+
+  async function signOutNow() {
+    setUnsent(0);
     try {
       await signOut(queryClient);
       navigate('/signin', { replace: true });
@@ -136,6 +147,22 @@ function SignOutButton() {
         </svg>
         Sign out
       </button>
+      {unsent > 0 && (
+        <Dialog title="Sign out and lose your changes?" onClose={() => setUnsent(0)}>
+          <p>
+            {unsent === 1 ? '1 change to your list hasn’t been sent' : `${unsent} changes to your list haven’t been sent`}, because
+            there’s no signal. Signing out clears them from this phone.
+          </p>
+          <div className="dialog-actions">
+            <button type="button" className="button button-primary" onClick={() => setUnsent(0)}>
+              Stay signed in
+            </button>
+            <button type="button" className="button button-secondary" onClick={() => void signOutNow()}>
+              Sign out anyway
+            </button>
+          </div>
+        </Dialog>
+      )}
     </>
   );
 }

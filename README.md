@@ -77,6 +77,17 @@ a person checked it (`"reviewed": "2027-01-15"`).
 Shop search links are in `shop.search_url_template`, with `{query}` where the ingredient goes. Add one only
 after opening it by hand.
 
+## The list with poor signal
+
+The built app has a service worker (`vite-plugin-pwa`) that keeps the app's own files, never `/api`
+answers. The phone's copy of the list, the shops and who is signed in are kept in IndexedDB
+(`frontend/src/offline/phone.ts`). Every change to the list (tick, move, keeps, add, remove, Finish shop)
+shows at once, waits in a queue there, and goes to `POST /api/list/changes` straight away, when the app opens,
+comes back to the front or reconnects (`frontend/src/features/shopping/sync.ts`). Each change has an id made on
+the phone, recorded in `list_change`, so a change sent twice applies once. Signing out clears the phone's
+copy, after a warning if changes are still waiting. The service worker isn't used by `npm run dev`; try it
+with the app container.
+
 ## Accounts
 
 Anyone can create an account for now, and passwords are changed in Settings. There are no reset

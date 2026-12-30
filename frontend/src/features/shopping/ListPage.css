@@ -208,3 +208,13 @@
     flex-wrap: wrap;
   }
 }
+
+/* Not in the prototype: the design notes' "No signal" state, above the list until it syncs. Square, in ink
+   like the app's other messages, so it reads as a message and not as a place to look. */
+.no-signal {
+  margin: 12px 0 0;
+  padding: 12px 16px;
+  background: var(--ink);
+  color: #ffffff;
+  line-height: 1.4;
+}

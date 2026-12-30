@@ -158,6 +158,37 @@
         "required" : [ "currentPassword", "newPassword" ],
         "type" : "object"
       },
+      "ChangesRequest" : {
+        "properties" : {
+          "changes" : {
+            "description" : "In the order they were made",
+            "items" : {
+              "$ref" : "#/components/schemas/ListChange"
+            },
+            "maxItems" : 500,
+            "minItems" : 0,
+            "type" : "array"
+          }
+        },
+        "required" : [ "changes" ],
+        "type" : "object"
+      },
+      "ChangesResult" : {
+        "properties" : {
+          "finished" : {
+            "items" : {
+              "$ref" : "#/components/schemas/Finished"
+            },
+            "type" : "array"
+          },
+          "list" : {
+            "$ref" : "#/components/schemas/ListView",
+            "description" : "The list after every change"
+          }
+        },
+        "required" : [ "finished", "list" ],
+        "type" : "object"
+      },
       "CookRequest" : {
         "properties" : {
           "cookedOn" : {
@@ -362,6 +393,28 @@
           }
         },
         "required" : [ "cleared", "list", "toCupboard" ],
+        "type" : "object"
+      },
+      "Finished" : {
+        "description" : "What a finish change sent this time did. A finish already applied before isn't listed",
+        "properties" : {
+          "changeId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "cleared" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "toCupboard" : {
+            "description" : "Names put in the cupboard",
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          }
+        },
+        "required" : [ "changeId", "cleared", "toCupboard" ],
         "type" : "object"
       },
       "HelpView" : {
@@ -713,6 +766,68 @@
           }
         },
         "required" : [ "shopName", "url" ],
+        "type" : "object"
+      },
+      "ListChange" : {
+        "description" : "One change made on the phone. It carries no version: the last change to reach the server wins, and a change to an item that has gone is ignored. tick: itemId, checked, and boughtAt for the shop being shopped at. move: itemId, shopId. keeps: itemId, keeps. add: text, and itemId, the phone's id for the new row. remove: itemId. finish: itemIds, the items ticked on the phone, and shops for “Where did you get these?”",
+        "properties" : {
+          "at" : {
+            "description" : "When it was made on the phone. A tick's purchase has this time. Later than now counts as now",
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "boughtAt" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "changeId" : {
+            "description" : "Made on the phone. A change sent again with the same id has no effect",
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "checked" : {
+            "type" : "boolean"
+          },
+          "itemId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "itemIds" : {
+            "items" : {
+              "format" : "uuid",
+              "type" : "string"
+            },
+            "maxItems" : 300,
+            "minItems" : 0,
+            "type" : "array"
+          },
+          "keeps" : {
+            "type" : "boolean"
+          },
+          "shopId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "shops" : {
+            "items" : {
+              "$ref" : "#/components/schemas/ItemShop"
+            },
+            "maxItems" : 300,
+            "minItems" : 0,
+            "type" : "array"
+          },
+          "text" : {
+            "maxLength" : 200,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "type" : {
+            "enum" : [ "tick", "move", "keeps", "add", "remove", "finish" ],
+            "pattern" : "tick|move|keeps|add|remove|finish",
+            "type" : "string"
+          }
+        },
+        "required" : [ "changeId", "type" ],
         "type" : "object"
       },
       "ListView" : {
@@ -2028,6 +2143,36 @@
           }
         },
         "summary" : "Change which of a recipe's lines a batch puts on the list",
+        "tags" : [ "shopping-controller" ]
+      }
+    },
+    "/api/list/changes" : {
+      "post" : {
+        "description" : "Applies each change once, in order, and returns the list. A change sent again has no effect; one that can't apply, such as to an item since deleted, is skipped.",
+        "operationId" : "changes",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ChangesRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ChangesResult"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Send changes made with poor signal",
         "tags" : [ "shopping-controller" ]
       }
     },

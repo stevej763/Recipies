@@ -1,9 +1,12 @@
 import '@testing-library/jest-dom/vitest';
+import 'fake-indexeddb/auto';
 import { cleanup } from '@testing-library/react';
 import { afterEach, vi } from 'vitest';
+import { forgetPhoneCopy } from '../offline/phone';
 
-afterEach(() => {
+afterEach(async () => {
   cleanup();
+  await forgetPhoneCopy();
   vi.unstubAllGlobals();
   sessionStorage.clear();
   document.cookie.split('; ').forEach((c) => {

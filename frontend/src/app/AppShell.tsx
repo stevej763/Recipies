@@ -1,7 +1,10 @@
+import { useEffect } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import { Link, NavLink, Outlet, useLocation } from 'react-router';
 import { ToastProvider } from '../components/toast';
 import { Icon, type IconName } from './icons';
 import { thingsLeft, useList } from '../features/shopping/api';
+import { startSync } from '../features/shopping/sync';
 import './AppShell.css';
 
 type Place = { to: string; icon: IconName; label: string; shortLabel?: string; also?: string[] };
@@ -14,6 +17,9 @@ const places: Place[] = [
 
 export function AppShell() {
   const { pathname } = useLocation();
+  const queryClient = useQueryClient();
+  // Shopping list changes made with no signal are sent when the app opens, comes back to the front or reconnects.
+  useEffect(() => startSync(queryClient), [queryClient]);
   const left = thingsLeft(useList().data);
   // The count of things left to buy sits on the List tab, as in the design.
   const badge = (p: Place) =>

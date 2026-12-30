@@ -3,26 +3,21 @@ import { Dialog } from '../../components/dialog';
 import { useQueryClient } from '@tanstack/react-query';
 import { Link } from 'react-router';
 import { Icon } from '../../app/icons';
-import { ApiError } from '../../api/client';
 import { useToast } from '../../components/toast';
 import {
-  addItem,
   andList,
   capitalise,
-  finishShop,
   itemAmount,
   plural,
   removeBatch,
-  removeItem,
   thingsLeft,
-  updateItem,
   useList,
   useShops,
   type Batch,
   type Item,
   type Shop,
-  type ShoppingList,
 } from './api';
+import { addedHere, changeList, finishedFor, sendWaiting, useNoSignal } from './sync';
 import './ListPage.css';
 
 const NOT_BOUGHT = 'Not bought before';
@@ -47,28 +42,41 @@ export function ListPage() {
   const [finishing, setFinishing] = useState(false);
   const [asking, setAsking] = useState(false);
   const [at, setAt] = useShoppingAt(shops.data ?? []);
+  const noSignal = useNoSignal();
 
   const left = thingsLeft(list.data);
   const items = list.data?.items ?? [];
   const anyTicked = items.some((i) => i.checked);
   // Ticked with no purchase recorded, because there was no shop: asked about once, at Finish shop.
-  const unknown = items.filter((i) => i.checked && !i.recorded && i.ingredientId);
+  const unknown = items.filter((i) => i.checked && !i.recorded && (i.ingredientId || addedHere(i.id)));
 
   function startFinish() {
     if (unknown.length && !at) setAsking(true);
     else void finish(at?.id);
   }
 
+  /** Works with no signal: the phone clears what it ticked, and the server does the same when it can. */
   async function finish(shopId?: string) {
     setAsking(false);
     setFinishing(true);
     try {
+      const ticked = items.filter((i) => i.checked);
       const answers = shopId ? unknown.map((i) => ({ itemId: i.id, shopId })) : [];
-      const result = await finishShop(queryClient, answers);
-      const kept = result.toCupboard.length ? ` ${capitalise(andList(result.toCupboard))} added to your cupboard.` : '';
-      toast(`${plural(result.cleared, 'thing')} cleared.${kept}`);
-    } catch (error) {
-      toast(error instanceof Error ? error.message : 'Couldn’t finish. Try again.');
+      const change = await changeList(queryClient, {
+        type: 'finish',
+        itemIds: ticked.map((i) => i.id),
+        shops: answers.length ? answers : undefined,
+      });
+      await sendWaiting(queryClient);
+      const done = finishedFor(change.changeId);
+      if (done) {
+        const kept = done.toCupboard.length ? ` ${capitalise(andList(done.toCupboard))} added to your cupboard.` : '';
+        toast(`${plural(done.cleared, 'thing')} cleared.${kept}`);
+      } else {
+        const keeps = ticked.filter((i) => i.keeps).map((i) => i.name);
+        const kept = keeps.length ? ` ${capitalise(andList(keeps))} will go in your cupboard when there’s signal.` : '';
+        toast(`${plural(ticked.length, 'thing')} cleared.${kept}`);
+      }
     } finally {
       setFinishing(false);
     }
@@ -89,6 +97,12 @@ export function ListPage() {
           </button>
         )}
       </div>
+
+      {noSignal && (
+        <p className="no-signal" role="status">
+          No signal. Your ticks are saved on this phone.
+        </p>
+      )}
 
       {items.length > 0 && shops.data && <ShoppingAt shops={shops.data} at={at} onChoose={setAt} />}
 
@@ -173,28 +187,20 @@ function groups(items: Item[], shops: Shop[]) {
     .map(([name, items]) => ({ name, items }));
 }
 
+/** Works with no signal. It shows as typed until the server reads it, such as “2 lemons” becoming Lemons, 2. */
 function AddSomethingElse() {
   const queryClient = useQueryClient();
-  const toast = useToast();
   const [text, setText] = useState('');
-  const [busy, setBusy] = useState(false);
 
-  async function submit(event: FormEvent) {
+  function submit(event: FormEvent) {
     event.preventDefault();
     if (!text.trim()) return;
-    setBusy(true);
-    try {
-      await addItem(queryClient, text.trim());
-      setText('');
-    } catch (error) {
-      toast(error instanceof Error ? error.message : 'Couldn’t add that. Try again.');
-    } finally {
-      setBusy(false);
-    }
+    void changeList(queryClient, { type: 'add', itemId: crypto.randomUUID(), text: text.trim() });
+    setText('');
   }
 
   return (
-    <form className="inline-form" onSubmit={(e) => void submit(e)}>
+    <form className="inline-form" onSubmit={submit}>
       <input
         className="input"
         aria-label="Add something else"
@@ -202,7 +208,7 @@ function AddSomethingElse() {
         value={text}
         onChange={(e) => setText(e.target.value)}
       />
-      <button type="submit" className="button button-secondary" disabled={busy}>
+      <button type="submit" className="button button-secondary">
         Add
       </button>
     </form>
@@ -232,11 +238,11 @@ function ShopGroup({ name, items, shops, at }: { name: string; items: Item[]; sh
   );
 }
 
+/** Each change shows at once and works with no signal; it is sent when it can be. */
 function ListRow({ item, shops, at }: { item: Item; shops: Shop[]; at: Shop | null }) {
   const queryClient = useQueryClient();
   const toast = useToast();
   const [open, setOpen] = useState(false);
-  const [busy, setBusy] = useState(false);
   const amount = itemAmount(item);
   const sub =
     !item.shopId && item.tryAt.length
@@ -246,38 +252,15 @@ function ListRow({ item, shops, at }: { item: Item; shops: Shop[]; at: Shop | nu
         : 'Added by you';
   const name = capitalise(item.name);
 
-  async function change(run: () => Promise<ShoppingList>, after?: () => void) {
-    setBusy(true);
-    try {
-      await run();
-      after?.();
-    } catch (error) {
-      if (error instanceof ApiError && error.status === 409) {
-        await queryClient.invalidateQueries({ queryKey: ['list'] });
-      }
-      toast(error instanceof Error ? error.message : 'Couldn’t save that. Try again.');
-    } finally {
-      setBusy(false);
-    }
-  }
-
   function tick() {
-    // Show the tick at once; the server's answer replaces it.
-    queryClient.setQueryData<ShoppingList>(['list'], (list) =>
-      list && { ...list, items: list.items.map((i) => (i.id === item.id ? { ...i, checked: !i.checked } : i)) },
-    );
     const checked = !item.checked;
-    void change(() => updateItem(queryClient, item, { checked, boughtAt: checked ? at?.id : undefined }));
+    void changeList(queryClient, { type: 'tick', itemId: item.id, checked, boughtAt: checked ? at?.id : undefined });
   }
 
   function move(shop: Shop) {
-    void change(
-      () => updateItem(queryClient, item, { shopId: shop.id }),
-      () => {
-        setOpen(false);
-        toast(`Moved to ${shop.name}. Tick it off there and it’ll stay under ${shop.name}.`);
-      },
-    );
+    void changeList(queryClient, { type: 'move', itemId: item.id, shopId: shop.id });
+    setOpen(false);
+    toast(`Moved to ${shop.name}. Tick it off there and it’ll stay under ${shop.name}.`);
   }
 
   return (
@@ -288,7 +271,6 @@ function ListRow({ item, shops, at }: { item: Item; shops: Shop[]; at: Shop | nu
           role="checkbox"
           aria-checked={item.checked}
           className="tick-row"
-          disabled={busy}
           onClick={tick}
         >
           <span className="tick-box">
@@ -320,7 +302,6 @@ function ListRow({ item, shops, at }: { item: Item; shops: Shop[]; at: Shop | nu
                 type="button"
                 className="shop-choice"
                 aria-pressed={shop.id === item.shopId}
-                disabled={busy}
                 onClick={() => move(shop)}
               >
                 {shop.name}
@@ -333,8 +314,7 @@ function ListRow({ item, shops, at }: { item: Item; shops: Shop[]; at: Shop | nu
               role="checkbox"
               aria-checked={item.keeps}
               className="tick-row keeps-row"
-              disabled={busy}
-              onClick={() => void change(() => updateItem(queryClient, item, { keeps: !item.keeps }))}
+              onClick={() => void changeList(queryClient, { type: 'keeps', itemId: item.id, keeps: !item.keeps })}
             >
               <span className="tick-box">
                 <Icon name="tick" size={18} />
@@ -345,8 +325,7 @@ function ListRow({ item, shops, at }: { item: Item; shops: Shop[]; at: Shop | nu
           <button
             type="button"
             className="link-button"
-            disabled={busy}
-            onClick={() => void change(() => removeItem(queryClient, item))}
+            onClick={() => void changeList(queryClient, { type: 'remove', itemId: item.id })}
           >
             Remove from list
           </button>

@@ -42,12 +42,15 @@ class ShoppingController {
 	private final ShopService shops;
 	private final CupboardService cupboard;
 	private final ShopLearning learning;
+	private final ListChanges changes;
 
-	ShoppingController(ShoppingListService list, ShopService shops, CupboardService cupboard, ShopLearning learning) {
+	ShoppingController(ShoppingListService list, ShopService shops, CupboardService cupboard, ShopLearning learning,
+			ListChanges changes) {
 		this.list = list;
 		this.shops = shops;
 		this.cupboard = cupboard;
 		this.learning = learning;
+		this.changes = changes;
 	}
 
 	// --- the list
@@ -110,6 +113,15 @@ class ShoppingController {
 			body.shops().forEach(s -> given.put(s.itemId(), s.shopId()));
 		}
 		return list.finish(user.householdId(), given);
+	}
+
+	@Operation(summary = "Send changes made with poor signal", description = """
+			Applies each change once, in order, and returns the list. A change sent again has no effect; one that \
+			can't apply, such as to an item since deleted, is skipped.""")
+	@PostMapping("/api/list/changes")
+	ShoppingApi.ChangesResult changes(@AuthenticationPrincipal SignedInUser user,
+			@Valid @RequestBody ShoppingApi.ChangesRequest body) {
+		return changes.apply(user.householdId(), body.changes());
 	}
 
 	// --- shops

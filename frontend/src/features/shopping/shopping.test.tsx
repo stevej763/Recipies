@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { fakeApi, signedIn } from '../../test/fakeApi';
+import { fakeApi, listServer, sentChanges, signedIn } from '../../test/fakeApi';
 import { renderApp } from '../../test/render';
 import type { Recipe } from '../recipe/api';
 import type { CupboardItem, Item, Preview, Shop, ShoppingList } from './api';
@@ -94,26 +94,19 @@ describe('Shopping list', () => {
     expect(within(nav).getByText('6')).toBeInTheDocument();
   });
 
-  it('ticks an item with its version, then finishes the shop', async () => {
-    let current = curryList;
+  it('ticks an item, then finishes the shop', async () => {
+    const server = listServer(curryList, shops);
     const calls = fakeApi({
       ...signedIn,
-      'GET /api/list': () => ({ status: 200, body: current }),
+      ...server.handlers,
       'GET /api/shops': { status: 200, body: shops },
-      'PATCH /api/list/items/chickpeas': () => {
-        current = list(current.items.map((i) => (i.id === 'chickpeas' ? { ...i, checked: true, recorded: true, version: 1 } : i)), current.batches);
-        return { status: 200, body: current };
-      },
-      'POST /api/list/finish': () => {
-        current = list(current.items.filter((i) => !i.checked), current.batches);
-        return { status: 200, body: { list: current, cleared: 1, toCupboard: ['chickpeas'] } };
-      },
+      'GET /api/cupboard': { status: 200, body: [] },
     });
     renderApp('/list');
 
     const chickpeas = await screen.findByRole('checkbox', { name: /Chickpeas/ });
     await userEvent.click(chickpeas);
-    expect(calls.find((c) => c.key === 'PATCH /api/list/items/chickpeas')?.body).toEqual({ version: 0, checked: true });
+    expect(sentChanges(calls)).toEqual([{ type: 'tick', itemId: 'chickpeas', checked: true }]);
     await waitFor(() => expect(screen.getByRole('checkbox', { name: /Chickpeas/ })).toHaveAttribute('aria-checked', 'true'));
     expect(screen.getByText('5 things left')).toBeInTheDocument();
 
@@ -123,49 +116,45 @@ describe('Shopping list', () => {
   });
 
   it('moves an item to a shop, says whether it keeps, and removes it', async () => {
-    let current = curryList;
+    const server = listServer(curryList, shops);
     const calls = fakeApi({
       ...signedIn,
-      'GET /api/list': () => ({ status: 200, body: current }),
+      ...server.handlers,
       'GET /api/shops': { status: 200, body: shops },
-      'PATCH /api/list/items/doubanjiang': () => ({ status: 200, body: current }),
-      'DELETE /api/list/items/doubanjiang': () => {
-        current = list(current.items.filter((i) => i.id !== 'doubanjiang'), current.batches);
-        return { status: 200, body: current };
-      },
+      'GET /api/cupboard': { status: 200, body: [] },
     });
     renderApp('/list');
 
     await userEvent.click(await screen.findByRole('button', { name: 'Set shop for doubanjiang' }));
     expect(screen.getByText('Where will you get it?')).toBeInTheDocument();
     await userEvent.click(screen.getByRole('checkbox', { name: 'Put in the cupboard after Finish shop' }));
-    expect(calls.at(-1)?.body).toEqual({ version: 0, keeps: true });
+    await waitFor(() => expect(sentChanges(calls).at(-1)).toEqual({ type: 'keeps', itemId: 'doubanjiang', keeps: true }));
     const panel = document.querySelector<HTMLElement>('.list-row-panel')!;
     await userEvent.click(within(panel).getByRole('button', { name: 'Lidl' }));
-    expect(calls.at(-1)?.body).toEqual({ version: 0, shopId: 'lidl' });
+    await waitFor(() => expect(sentChanges(calls).at(-1)).toEqual({ type: 'move', itemId: 'doubanjiang', shopId: 'lidl' }));
     expect(await screen.findByText('Moved to Lidl. Tick it off there and it’ll stay under Lidl.')).toBeInTheDocument();
 
-    await userEvent.click(screen.getByRole('button', { name: 'Set shop for doubanjiang' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Move doubanjiang' }));
     await userEvent.click(screen.getByRole('button', { name: 'Remove from list' }));
     await waitFor(() => expect(screen.queryByRole('checkbox', { name: /Doubanjiang/ })).not.toBeInTheDocument());
   });
 
   it('adds something typed by hand', async () => {
-    let current = list([]);
+    // The server reads "2 lemons" as two of the ingredient lemons, on a row with the phone's id.
+    const server = listServer(list([]), shops, (change, current) =>
+      change.type === 'add' ? list([...current.items, item('lemons', { id: change.itemId!, amounts: [{ quantity: 2 }] })]) : undefined,
+    );
     const calls = fakeApi({
       ...signedIn,
-      'GET /api/list': () => ({ status: 200, body: current }),
+      ...server.handlers,
       'GET /api/shops': { status: 200, body: shops },
-      'POST /api/list/items': () => {
-        current = list([item('lemons', { amounts: [{ quantity: 2 }] })]);
-        return { status: 201, body: current };
-      },
+      'GET /api/cupboard': { status: 200, body: [] },
     });
     renderApp('/list');
     expect(await screen.findByText('Your list is empty. Pick a recipe and add everything it needs in one go.')).toBeInTheDocument();
 
     await userEvent.type(screen.getByRole('textbox', { name: 'Add something else' }), '2 lemons{Enter}');
-    expect(calls.find((c) => c.key === 'POST /api/list/items')?.body).toEqual({ text: '2 lemons' });
+    expect(sentChanges(calls)).toEqual([{ type: 'add', itemId: expect.any(String), text: '2 lemons' }]);
     expect(await screen.findByRole('checkbox', { name: /Lemons/ })).toHaveTextContent('Lemons 2');
     expect(screen.getByRole('textbox', { name: 'Add something else' })).toHaveValue('');
   });

@@ -128,6 +128,45 @@ public final class ShoppingApi {
 			@Schema(requiredMode = Schema.RequiredMode.REQUIRED, description = "Names put in the cupboard") List<String> toCupboard) {
 	}
 
+	// --- changes made with poor signal, sent later
+
+	@Schema(description = """
+			One change made on the phone. It carries no version: the last change to reach the server wins, and a \
+			change to an item that has gone is ignored. tick: itemId, checked, and boughtAt for the shop being shopped \
+			at. move: itemId, shopId. keeps: itemId, keeps. add: text, and itemId, the phone's id for the new row. \
+			remove: itemId. finish: itemIds, the items ticked on the phone, and shops for “Where did you get these?”""")
+	public record ListChange(
+			@Schema(requiredMode = Schema.RequiredMode.REQUIRED, description = "Made on the phone. A change sent again with the same id has no effect") @NotNull(message = "Give each change an id.") UUID changeId,
+			@Schema(requiredMode = Schema.RequiredMode.REQUIRED, allowableValues = { "tick", "move", "keeps", "add", "remove", "finish" })
+			@NotNull(message = "Say what changed.") @jakarta.validation.constraints.Pattern(regexp = "tick|move|keeps|add|remove|finish", message = "Say what changed.") String type,
+			@Schema(description = "When it was made on the phone. A tick's purchase has this time. Later than now counts as now") java.time.Instant at,
+			UUID itemId,
+			Boolean checked,
+			UUID boughtAt,
+			UUID shopId,
+			Boolean keeps,
+			@Size(max = 200, message = "Use up to 200 characters.") String text,
+			@Size(max = 300) List<UUID> itemIds,
+			@Size(max = 300) List<@jakarta.validation.Valid ItemShop> shops) {
+	}
+
+	public record ChangesRequest(
+			@Schema(requiredMode = Schema.RequiredMode.REQUIRED, description = "In the order they were made")
+			@NotNull(message = "Send the changes.") @Size(max = 500, message = "Send up to 500 changes at a time.") List<@NotNull @jakarta.validation.Valid ListChange> changes) {
+	}
+
+	@Schema(description = "What a finish change sent this time did. A finish already applied before isn't listed")
+	public record Finished(
+			@Schema(requiredMode = Schema.RequiredMode.REQUIRED) UUID changeId,
+			@Schema(requiredMode = Schema.RequiredMode.REQUIRED) int cleared,
+			@Schema(requiredMode = Schema.RequiredMode.REQUIRED, description = "Names put in the cupboard") List<String> toCupboard) {
+	}
+
+	public record ChangesResult(
+			@Schema(requiredMode = Schema.RequiredMode.REQUIRED, description = "The list after every change") ListView list,
+			@Schema(requiredMode = Schema.RequiredMode.REQUIRED) List<Finished> finished) {
+	}
+
 	public record CupboardItemView(
 			@Schema(requiredMode = Schema.RequiredMode.REQUIRED) UUID ingredientId,
 			@Schema(requiredMode = Schema.RequiredMode.REQUIRED) String name,

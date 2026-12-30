@@ -1,6 +1,7 @@
-import { useQuery, type QueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { api, type Schemas } from '../../api/client';
 import { formatAmount } from '../recipe/amounts';
+import { fetchList, fetchShops, LIST_KEY, serverList, serverShops, SHOPS_KEY } from './sync';
 
 export type ShoppingList = Schemas['ListView'];
 export type Item = Schemas['ItemView'];
@@ -12,16 +13,17 @@ export type AddResult = Schemas['AddRecipeResult'];
 export type FinishResult = Schemas['FinishResult'];
 export type CupboardItem = Schemas['CupboardItemView'];
 
-const LIST = ['list'] as const;
-const SHOPS = ['shops'] as const;
+const LIST = LIST_KEY;
 const CUPBOARD = ['cupboard'] as const;
 
+/** Opens from the phone's copy when there is no signal. Changes are made through changeList in sync.ts. */
 export function useList() {
-  return useQuery({ queryKey: LIST, queryFn: () => api<ShoppingList>('GET', '/api/list') });
+  const queryClient = useQueryClient();
+  return useQuery({ queryKey: LIST, queryFn: () => fetchList(queryClient) });
 }
 
 export function useShops() {
-  return useQuery({ queryKey: SHOPS, queryFn: () => api<Shop[]>('GET', '/api/shops') });
+  return useQuery({ queryKey: SHOPS_KEY, queryFn: fetchShops });
 }
 
 export function useCupboard() {
@@ -30,7 +32,7 @@ export function useCupboard() {
 
 /** Recipes show what's on the list and in the cupboard, so they refresh after either changes. */
 async function listChanged(queryClient: QueryClient, list: ShoppingList) {
-  queryClient.setQueryData(LIST, list);
+  serverList(queryClient, list);
   await Promise.all([
     queryClient.invalidateQueries({ queryKey: ['recipes'] }),
     queryClient.invalidateQueries({ queryKey: ['recipe'] }),
@@ -72,58 +74,23 @@ export async function removeBatch(queryClient: QueryClient, batchId: string) {
   return list;
 }
 
-export async function addItem(queryClient: QueryClient, text: string) {
-  const list = await api<ShoppingList>('POST', '/api/list/items', { text });
-  await listChanged(queryClient, list);
-  return list;
-}
-
-export async function updateItem(
-  queryClient: QueryClient,
-  item: Item,
-  change: { checked?: boolean; shopId?: string; keeps?: boolean; boughtAt?: string },
-) {
-  const list = await api<ShoppingList>('PATCH', `/api/list/items/${encodeURIComponent(item.id)}`, {
-    version: item.version,
-    ...change,
-  });
-  // Ticking doesn't change recipes, so only the list is replaced.
-  queryClient.setQueryData(LIST, list);
-  return list;
-}
-
-export async function removeItem(queryClient: QueryClient, item: Item) {
-  const list = await api<ShoppingList>('DELETE', `/api/list/items/${encodeURIComponent(item.id)}`);
-  await listChanged(queryClient, list);
-  return list;
-}
-
-/** `shops`: the answer to “Where did you get these?”, for ticked items that had no shop. */
-export async function finishShop(queryClient: QueryClient, shops: { itemId: string; shopId: string }[] = []) {
-  const result = await api<FinishResult>('POST', '/api/list/finish', shops.length ? { shops } : undefined);
-  await listChanged(queryClient, result.list);
-  await queryClient.invalidateQueries({ queryKey: CUPBOARD });
-  await queryClient.invalidateQueries({ queryKey: ['help'] });
-  return result;
-}
-
 // --- shops
 
 export async function addShop(queryClient: QueryClient, name: string) {
   const shops = await api<Shop[]>('POST', '/api/shops', { name });
-  queryClient.setQueryData(SHOPS, shops);
+  serverShops(queryClient, shops);
   return shops;
 }
 
 export async function moveShop(queryClient: QueryClient, shopId: string, position: number) {
   const shops = await api<Shop[]>('PATCH', `/api/shops/${encodeURIComponent(shopId)}`, { position });
-  queryClient.setQueryData(SHOPS, shops);
+  serverShops(queryClient, shops);
   return shops;
 }
 
 export async function removeShop(queryClient: QueryClient, shopId: string) {
   const shops = await api<Shop[]>('DELETE', `/api/shops/${encodeURIComponent(shopId)}`);
-  queryClient.setQueryData(SHOPS, shops);
+  serverShops(queryClient, shops);
   return shops;
 }
 
