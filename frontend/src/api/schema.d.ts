@@ -4,6 +4,23 @@
  */
 
 export interface paths {
+    "/api/ai": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Whether AI ideas and photo reading can be used now */
+        get: operations["status"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/auth/login": {
         parameters: {
             query?: never;
@@ -122,6 +139,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/imports/photo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description A photo of a recipe page: a JPEG, PNG or WebP of up to 10 MB, as the multipart field "file". It is kept as a re-encoded JPEG with no location data. Read it with /read, which sends it to the AI service. 409 with aiOff or aiLimit when AI can't read photos now. */
+        post: operations["photo"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/imports/text": {
         parameters: {
             query?: never;
@@ -149,6 +183,38 @@ export interface paths {
         put?: never;
         post?: never;
         delete: operations["discard"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/imports/{id}/photo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["photo_1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/imports/{id}/read": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["read"];
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -226,6 +292,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/ingredients/{id}/ideas": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ask for more ideas
+         * @description Swaps from AI, only when the user taps. Sends the ingredient, its line and title in recipeId's recipe, and the cupboard's ingredient names. Asked again within 90 days, the same answer comes back without a new call. 409 with aiOff or aiLimit when AI can't be asked; 503 when it gave no usable answer.
+         */
+        post: operations["ideas"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/ingredients/{id}/merge": {
         parameters: {
             query?: never;
@@ -240,6 +326,26 @@ export interface paths {
          * @description This one goes, and its recipes, list items, purchases and cupboard move to keepId. Only your own ingredients can go.
          */
         post: operations["merge"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/ingredients/{id}/places": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Look on the web for places to buy it
+         * @description Up to two web searches, located in Great Britain, skipping the big supermarkets' own sites. Sends only the ingredient's name. Reused for 90 days; errors as for ideas.
+         */
+        post: operations["places"];
         delete?: never;
         options?: never;
         head?: never;
@@ -662,6 +768,31 @@ export interface components {
             /** @description Names left off because they're in the cupboard */
             skipped: string[];
         };
+        /** @description A place AI found on the web. Always shown as “AI suggestion, not checked” */
+        AiPlaceView: {
+            name: string;
+            /** @description The page it was found on */
+            url: string;
+            where?: string;
+        };
+        /** @description Places to buy it that AI found on the web, with every page the search returned */
+        AiPlacesView: {
+            /** Format: date */
+            askedOn: string;
+            places: components["schemas"]["AiPlaceView"][];
+            sources: components["schemas"]["SourceView"][];
+        };
+        AiStatusView: {
+            /** @description This month's spending has reached the limit */
+            limitReached: boolean;
+            /** @description An API key is set. Without one, hide AI and photo reading */
+            on: boolean;
+            /**
+             * Format: date
+             * @description When the monthly limit starts again
+             */
+            resetsOn: string;
+        };
         /** @description An amount on the list, added up. Quantity is a plain number; the app rounds it for showing */
         AmountView: {
             /** Format: double */
@@ -689,6 +820,16 @@ export interface components {
             shopName: string;
             /** Format: int32 */
             times: number;
+        };
+        BoxRequest: {
+            /** Format: double */
+            height: number;
+            /** Format: double */
+            width: number;
+            /** Format: double */
+            x: number;
+            /** Format: double */
+            y: number;
         };
         ChangePasswordRequest: {
             currentPassword: string;
@@ -765,6 +906,8 @@ export interface components {
             ingredients: components["schemas"]["DraftLine"][];
             /** Format: int32 */
             prepMinutes?: number;
+            /** @description From a photo: no ingredient lines were found, or at least half are doubtful, so typing is offered */
+            readBadly?: boolean;
             /** Format: int32 */
             servings?: number;
             sourceUrl?: string;
@@ -792,6 +935,8 @@ export interface components {
             toCupboard: string[];
         };
         HelpView: {
+            /** @description What AI found on the web, if asked within 90 days */
+            aiPlaces?: components["schemas"]["AiPlacesView"];
             /** @description The likely aisle, from the guide */
             aisle?: string;
             /** @description Most recent first */
@@ -800,6 +945,11 @@ export interface components {
             builtIn: boolean;
             /** @description What it is, from the guide */
             description?: string;
+            /**
+             * Format: date
+             * @description When AI was last asked for swaps, if within 90 days. Asking again reuses that answer
+             */
+            ideasAskedOn?: string;
             inCupboard: boolean;
             /** @description The built-in guide covers it */
             inGuide: boolean;
@@ -824,6 +974,10 @@ export interface components {
             id: string;
             /** @enum {string} */
             kind: "link" | "text" | "photo";
+            /** @description A photo draft's photo, served at /api/imports/{id}/photo */
+            photo?: components["schemas"]["PhotoView"];
+            /** @description A photo draft has been read */
+            read?: boolean;
             recipe: components["schemas"]["DraftRecipe"];
             /** @description The text that was pasted */
             sourceText?: string;
@@ -1048,6 +1202,10 @@ export interface components {
             servings?: number;
             title: string;
         };
+        ReadRequest: {
+            ingredients?: components["schemas"]["BoxRequest"];
+            method?: components["schemas"]["BoxRequest"];
+        };
         RecipeRequest: {
             /** Format: int32 */
             cookMinutes?: number;
@@ -1119,6 +1277,11 @@ export interface components {
             prepMinutes?: number;
             /** Format: int32 */
             servings?: number;
+            /**
+             * Format: uuid
+             * @description The photo of the page it was read from, served at /api/photos/{id}
+             */
+            sourcePhotoId?: string;
             sourceUrl?: string;
             steps: string[];
             tags: string[];
@@ -1157,6 +1320,11 @@ export interface components {
             /** Format: email */
             email: string;
             password: string;
+        };
+        /** @description A page the web search returned */
+        SourceView: {
+            title: string;
+            url: string;
         };
         /** @description Commonly stocked here, from the built-in guide. Never live stock */
         StockedView: {
@@ -1221,6 +1389,26 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    status: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AiStatusView"];
+                };
+            };
+        };
+    };
     signIn: {
         parameters: {
             query?: never;
@@ -1462,6 +1650,33 @@ export interface operations {
             };
         };
     };
+    photo: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "multipart/form-data": {
+                    /** Format: binary */
+                    file?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ImportView"];
+                };
+            };
+        };
+    };
     text: {
         parameters: {
             query?: never;
@@ -1525,6 +1740,54 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    photo_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "image/jpeg": string;
+                };
+            };
+        };
+    };
+    read: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["ReadRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ImportView"];
+                };
             };
         };
     };
@@ -1624,6 +1887,30 @@ export interface operations {
             };
         };
     };
+    ideas: {
+        parameters: {
+            query?: {
+                recipeId?: string;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["HelpView"];
+                };
+            };
+        };
+    };
     merge: {
         parameters: {
             query?: never;
@@ -1646,6 +1933,30 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["IngredientMatch"];
+                };
+            };
+        };
+    };
+    places: {
+        parameters: {
+            query?: {
+                recipeId?: string;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["HelpView"];
                 };
             };
         };

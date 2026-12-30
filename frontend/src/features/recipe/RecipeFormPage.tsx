@@ -6,7 +6,8 @@ import { ApiError } from '../../api/client';
 import { Field, FormError, TextAreaField } from '../../components/forms';
 import { useToast } from '../../components/toast';
 import { useFormErrors } from '../auth/useFormErrors';
-import { discardImport, saveImport, useImport, type ImportDraft } from '../importing/api';
+import { discardImport, draftPhotoUrl, saveImport, useImport, type ImportDraft } from '../importing/api';
+import { plural } from '../shopping/api';
 import { ImportChoices } from '../importing/ImportChoices';
 import { deleteRecipe, restoreRecipe, saveRecipe, useRecipe, type Recipe, type RecipeRequest } from './api';
 import { ingredientsToText, siteName, toLines, toTags } from './text';
@@ -62,6 +63,25 @@ export function CheckRecipePage() {
     );
   }
   const d = draft.data;
+  if (d.kind === 'photo') {
+    return (
+      <RecipeFormLayout title="Check the recipe" back={<BackLink to="/" label="All recipes" />}>
+        <RecipeForm
+          mode={{ kind: 'draft', draft: d }}
+          top={(toCheck) => (
+            <>
+              <p className="review-text">
+                {toCheck
+                  ? `Text from photos can have mistakes. ${plural(toCheck, 'line')} to check against your photo.`
+                  : 'All lines checked.'}
+              </p>
+              <img src={draftPhotoUrl(d.id)} alt="The photo you took of the recipe" className="review-photo" />
+            </>
+          )}
+        />
+      </RecipeFormLayout>
+    );
+  }
   const summary =
     d.kind === 'text'
       ? 'Sorted from the text you pasted. Check that each line landed in the right place.'
@@ -138,7 +158,7 @@ const numberText = (n?: number | null) => (n == null ? '' : String(n));
 const toNumber = (text: string) => (text.trim() === '' ? null : Number(text));
 
 /** Name, portions and times, ingredients, method, tags and link. Ingredients are one box, or one line each for a draft. */
-function RecipeForm({ mode }: { mode: Mode }) {
+function RecipeForm({ mode, top }: { mode: Mode; top?: (toCheck: number) => ReactNode }) {
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const toast = useToast();
@@ -161,6 +181,10 @@ function RecipeForm({ mode }: { mode: Mode }) {
   const [tags, setTags] = useState(recipe ? recipe.tags.join(', ') : '');
   const [sourceUrl, setSourceUrl] = useState(start?.sourceUrl ?? '');
   const linesBox = useRef<HTMLDivElement>(null);
+  // A photo that read badly offers typing the ingredients instead, beside the photo.
+  const readBadly = mode.kind === 'draft' && mode.draft.kind === 'photo' && (mode.draft.read === false || !!draft?.readBadly);
+  const [typing, setTyping] = useState(false);
+  const typedBox = useRef<HTMLTextAreaElement>(null);
 
   const field = (name: string) =>
     errors.fields[name] ?? Object.entries(errors.fields).find(([key]) => key.startsWith(`${name}[`))?.[1];
@@ -199,7 +223,7 @@ function RecipeForm({ mode }: { mode: Mode }) {
       servings: toNumber(servings) ?? undefined,
       prepMinutes: toNumber(prep) ?? undefined,
       cookMinutes: toNumber(cook) ?? undefined,
-      ingredients: draft ? lines.map((l) => l.text.trim()).filter(Boolean) : toLines(ingredients),
+      ingredients: draft && !typing ? lines.map((l) => l.text.trim()).filter(Boolean) : toLines(ingredients),
       steps: toLines(steps),
       tags: toTags(tags),
       version: recipe?.version,
@@ -265,6 +289,7 @@ function RecipeForm({ mode }: { mode: Mode }) {
 
   return (
     <>
+      {top?.(typing ? 0 : lines.filter((l) => l.check).length)}
       <form className="recipe-form" onSubmit={submit} noValidate>
         <Field
           label="Name"
@@ -309,11 +334,31 @@ function RecipeForm({ mode }: { mode: Mode }) {
           />
         </div>
 
-        {draft ? (
+        {draft && !typing ? (
           <div className="draft-lines" ref={linesBox} role="group" aria-labelledby="draft-lines-title">
             <span id="draft-lines-title" className="field-label">
               Ingredients
             </span>
+            {readBadly && (
+              <div className="read-badly">
+                <p>
+                  {lines.length
+                    ? 'This photo didn’t read well. Check each line against it, or type the ingredients in.'
+                    : 'We couldn’t find any ingredients on this photo. Type them in, looking at the photo.'}
+                </p>
+                <button
+                  type="button"
+                  className="button button-secondary"
+                  onClick={() => {
+                    setIngredients(lines.map((l) => l.text.trim()).filter(Boolean).join('\n'));
+                    setTyping(true);
+                    requestAnimationFrame(() => typedBox.current?.focus());
+                  }}
+                >
+                  Type them in instead
+                </button>
+              </div>
+            )}
             {field('ingredients') && <p className="field-error">{field('ingredients')}</p>}
             {lines.map((line, i) => (
               <div key={line.key} className={`draft-line${line.check ? ' draft-line-check' : ''}`}>
@@ -362,6 +407,7 @@ function RecipeForm({ mode }: { mode: Mode }) {
           </div>
         ) : (
           <TextAreaField
+            ref={typedBox}
             label="Ingredients, one per line"
             hint="A line ending in a colon, like “For the sauce:”, starts a section."
             rows={8}

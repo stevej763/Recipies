@@ -4,6 +4,9 @@ recipes:
     per-address: 10000
   photos:
     folder: target/test-photos
+  # Made-up AI answers: nothing is sent to Anthropic. Tests switch it off to see the app without a key.
+  ai:
+    fake: true
 springdoc:
   api-docs:
     enabled: true

@@ -9,28 +9,36 @@ export class PhotoProblem extends Error {}
  * leaves its EXIF data behind, though the server strips that too. Where the browser can't decode the
  * photo, the original goes as it is and the server decides.
  */
-export async function preparePhoto(file: File): Promise<Blob> {
-  const resized = await resize(file).catch(() => null);
+export async function preparePhoto(file: File, turns = 0): Promise<Blob> {
+  const resized = await resize(file, turns).catch(() => null);
   const photo = resized ?? file;
   if (photo.size > MAX_BYTES) throw new PhotoProblem('That photo is over 10 MB. Try a smaller one.');
   return photo;
 }
 
-async function resize(file: File): Promise<Blob | null> {
+/** Whether {@link preparePhoto} can turn a photo here. */
+export const canTurn = () => typeof createImageBitmap === 'function';
+
+/** `turns` is quarter turns clockwise, for straightening a photo of a recipe page. */
+async function resize(file: File, turns: number): Promise<Blob | null> {
   if (typeof createImageBitmap !== 'function') return null;
   const bitmap = await createImageBitmap(file, { imageOrientation: 'from-image' });
   try {
     const scale = Math.min(1, MAX_SIDE / Math.max(bitmap.width, bitmap.height));
     const width = Math.max(1, Math.round(bitmap.width * scale));
     const height = Math.max(1, Math.round(bitmap.height * scale));
+    const quarter = ((turns % 4) + 4) % 4;
+    const sideways = quarter % 2 === 1;
     const canvas = document.createElement('canvas');
-    canvas.width = width;
-    canvas.height = height;
+    canvas.width = sideways ? height : width;
+    canvas.height = sideways ? width : height;
     const context = canvas.getContext('2d');
     if (!context) return null;
     context.fillStyle = '#ffffff'; // see-through parts of a PNG would otherwise turn black
-    context.fillRect(0, 0, width, height);
-    context.drawImage(bitmap, 0, 0, width, height);
+    context.fillRect(0, 0, canvas.width, canvas.height);
+    context.translate(canvas.width / 2, canvas.height / 2);
+    context.rotate((quarter * Math.PI) / 2);
+    context.drawImage(bitmap, -width / 2, -height / 2, width, height);
     return await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.9));
   } finally {
     bitmap.close();

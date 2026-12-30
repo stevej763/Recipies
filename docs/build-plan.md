@@ -113,13 +113,13 @@ This was measured on 1,170 saved pages from 664 recipe sites, the test files of 
 
 **From a photo**
 
-1. The user takes or picks a photo, straightens it, and draws a box round the ingredients, then an optional one round the method. This stops two-column pages being mixed together. “Use the whole photo” skips the boxes, and the app then sorts the lines with the same fixed rules as pasted text.
-2. Text recognition runs on the app’s own server. The photo leaves it only if the user taps “Try reading with AI”.
-3. The review screen shows the photo beside the text. Highlight every fraction, and every amount that did not parse, for checking.
-4. If the photo read badly, offer typing and, when AI is on, “Try reading with AI”. Read badly means no ingredient lines were found, or at least half of them did not parse or had low reader confidence. Do not count lines marked only because they contain a fraction. Set the confidence cut-off from the real-photo test in milestone 10.
+1. The user takes or picks a photo, straightens it, and draws a box round the ingredients, then an optional one round the method. This stops two-column pages being mixed together. “Use the whole photo” skips the boxes.
+2. Changed at Steve’s request on 30 December 2026: AI (Claude Sonnet) is the only reader, so every photo read is sent to Anthropic. With boxes, it gets a smaller copy of the whole page plus each box cut out at full size. The on-server reader (RapidOCR) built in milestone 10 was removed the same day. With no API key, or once the monthly limit is reached, “Read from a photo” is hidden; paste or type instead. A refusal or bad answer says the photo couldn’t be read and keeps the draft.
+3. The review screen shows the photo beside the text. Highlight every fraction, every line the reader marked as unsure, and every amount that did not parse or looks misread, for checking.
+4. If the photo read badly, offer typing. Read badly means it isn’t a recipe, no ingredient lines were found, or at least half of them were marked unsure. Do not count lines marked only because they contain a fraction.
 5. Saving keeps the photo with the recipe as its source, never as a dish photo or cover. Discarding the draft, or leaving it for 7 days, deletes it.
 
-Expect printed pages to work and handwriting to need typing or AI. In a small trial on one made-up two-column page, [RapidOCR](https://github.com/RapidAI/RapidOCR) read all the text, including from a tilted, badly lit version, but misread ¼. Tesseract misread all three fractions and lost the method column on the harder version. Test real cookbook photos before settling on the engine.
+Expect printed pages to work and handwriting to need checking. Before AI was chosen, [RapidOCR](https://github.com/RapidAI/RapidOCR) and Tesseract were tried; the results on 14 real cookbook photos are in `docs/photo-import-test.md`.
 
 ### Adding a recipe to the list
 
@@ -175,7 +175,7 @@ Example: two Tesco purchases 180 days ago score 0.5 in total. One Lidl purchase 
 
 ## Architecture and stack
 
-Build one repository with two containers: the main app, and a small text-recognition service that only the main app can reach. Spring Boot serves the API under `/api` and the built React app from the same address, which keeps sign-in cookies simple.
+Build one repository with one app container. (Milestone 10 added a text-recognition container; it was removed with RapidOCR on 30 December 2026.) Spring Boot serves the API under `/api` and the built React app from the same address, which keeps sign-in cookies simple.
 
 | Part | Choice | Notes |
 | --- | --- | --- |
@@ -190,7 +190,7 @@ Build one repository with two containers: the main app, and a small text-recogni
 
 Hosting: Steve’s own home web server (decided 29 December 2026). The details are settled at milestone 12.
 
-Link import uses jsoup in the Java backend. Photo import uses RapidOCR in a small Python service with its models built into the image, behind a `TextReader` interface in Java so the engine can be swapped. RapidOCR and its models are under the Apache 2.0 licence. Python is there only because the recognition library is written for it; all app logic stays in Java.
+Link import uses jsoup in the Java backend. Photo import uses Claude Sonnet through the same `IdeasService` as the other AI calls.
 
 ### Repository layout
 
@@ -198,10 +198,10 @@ Link import uses jsoup in the Java backend. Photo import uses RapidOCR in a smal
 backend/    Spring Boot app, one package per feature:
             auth, recipe, importing, cooking, shopping, shop, ingredient, cupboard, ai, photo
 frontend/   React app, src/features/ mirrors the backend packages
-ocr/        text-recognition service, one endpoint: image in, lines with positions out
+tools/      the real-photo test set for photo reading (photos kept out of git)
 e2e/        Playwright tests
 docs/       this plan, exported as markdown, and the design hand-off
-compose.yaml      production on the home server: S3-compatible storage, OCR and the app, using a separate Postgres
+compose.yaml      production on the home server: S3-compatible storage and the app, using a separate Postgres
 compose.dev.yaml  development: the same plus its own Postgres and a mail catcher
 ```
 
@@ -221,14 +221,14 @@ Passkeys can come later: [Spring Security supports them](https://docs.spring.io/
 ### AI calls
 
 - Put all calls behind an `IdeasService` interface with a fake version for tests. With no API key, hide the button.
-- Default to `claude-opus-5-6`, with the model name in settings. This model requires Anthropic to retain data for 30 days.
-- Send only the ingredient, its recipe line, the recipe title and cupboard ingredient names. For “Try reading with AI”, send only the photo. Never send the email address or name.
+- Default to `claude-opus-5-6` for swaps and places and `claude-sonnet-5-6` for photos (checked against Anthropic’s model list on 30 December 2026), with both model names in settings. These models require Anthropic to retain data for 30 days.
+- Send only the ingredient, its recipe line, the recipe title and cupboard ingredient names. For photo reading, send only the photo. Never send the email address or name.
 - Use structured output for swaps and photo reading. Accept a result only when the stop reason is `end_turn`; otherwise show “No ideas right now” and keep the built-in results.
 - Save results as unconfirmed AI swaps and reuse them for 90 days.
 - Web lookup is a separate request for places to buy. Set the location to GB, allow at most two searches, and block supermarket domains. Show the answer with its source links, [as Anthropic requires](https://platform.claude.com/docs/en/agents-and-tools/tool-use/web-search-tool).
-- Record tokens, searches and cost for every call. Stop at a monthly limit, set to $5 by default.
+- Record tokens, searches and cost for every call. Stop at a monthly limit, set to $5 by default. The limit covers all households together and runs by calendar month in UTC.
 
-A rough estimate is $2 to $3 a month for 30 swap requests and 10 web lookups. It assumes about 3 cents a swap and 10 to 15 cents a lookup, at $4 per million input tokens, $20 per million output tokens and $10 per 1,000 searches. Reading a photo with AI should add about 6 cents each time. Measure real use before raising the limit.
+A rough estimate is $2 to $3 a month for 30 swap requests and 10 web lookups. It assumes about 3 cents a swap and 10 to 15 cents a lookup, at $4 per million input tokens, $20 per million output tokens and $10 per 1,000 searches. Reading a photo with Sonnet should cost about 2 cents each time. Measure real use before raising the limit.
 
 ## Data model
 
@@ -305,7 +305,7 @@ Build in this order, one pull request or more per milestone. A milestone is done
 
 | # | Milestone | Done when |
 | --- | --- | --- |
-| 1 | Skeleton | `docker compose -f compose.dev.yaml up` starts the dependencies. Backend and frontend run with one command each. CI builds, runs all tests and produces the containers |
+| 1 | Skeleton | `docker compose -f compose.dev.yaml up` starts the dependencies. Backend and frontend run with one command each. CI builds, runs all tests and produces the containers. Changed at Steve’s request on 30 December 2026: CI was removed; the tests run locally |
 | 2 | Sign-in | Anyone can sign up, sign in, change their password and sign out. A second user gets 404 for the first user’s data. Changed at Steve’s request on 29 December 2026: the allowed-address list and password reset by email are postponed |
 | 3 | Recipes | A recipe can be created from pasted ingredient lines, edited, searched, scaled and archived. A line that cannot be parsed is still saved |
 | 4 | Import from a link | Saved test pages with JSON-LD and microdata fill a draft correctly. A page without recipe data offers pasting. Private addresses, unsafe redirects and oversized pages are refused |
@@ -314,8 +314,8 @@ Build in this order, one pull request or more per milestone. A milestone is done
 | 7 | Shop learning and ingredient help | The Tesco and Lidl scoring example passes. A pin overrides it. Unticking removes a purchase. The guide shows labelled places and ranked swaps with no API key set |
 | 8 | List with poor signal | With the network off, the list opens and items can be ticked. On reconnecting, each change applies once, even if sent twice, with the original purchase time |
 | 9 | Cook mode | Steps, scaled amounts and the latest note show. The screen stays on where supported. The current step survives switching apps |
-| 10 | Import from a photo | A test set of at least 10 real cookbook photos has been tried and the results recorded. Reading works with no boxes, one or two. Every fraction is highlighted. No photo leaves the server without a tap on “Try reading with AI”, and discarding a draft deletes its photo |
-| 11 | AI ideas | Swaps, places and photo reading work through a fake in tests. Bad output, a refusal, no key and the monthly limit each leave everything else working |
+| 10 | Import from a photo | Skipped at Steve’s request on 30 December 2026. The photo flow, the on-server reader (RapidOCR) and a test set of 14 real cookbook photos were built and tried, with the results in `docs/photo-import-test.md`: 88% of ingredient lines read exactly with a box drawn, but curved pages lost whole lines and whole-photo reading was poor. Photo reading moves to AI as the main reader in milestone 11 |
+| 11 | AI ideas | Swaps, places and photo reading work through a fake in tests. Photo reading uses Claude Sonnet as the main reader, with no tap needed (decided by Steve on 30 December 2026); rerun the 14-photo test set against it and record the results. Bad output, a refusal, no key and the monthly limit each leave everything else working |
 | 12 | Release | Installs to a home screen on iPhone and Android. All screens work at three widths with no serious accessibility failures. A backup has been restored successfully |
 
 Milestones 1 to 7 cover Steve’s first request plus link import and the cooking log, so the app is worth using from there.
@@ -337,7 +337,7 @@ Milestones 1 to 7 cover Steve’s first request plus link import and the cooking
 | Ticking does not reflect where the shopping was really done | Keep the “Shopping at” selector visible while ticking, and let the user correct it |
 | AI gives a poor swap | Keep it unconfirmed, show what changes and let the user reject it |
 
-Photo import is the least certain part. If the real-photo test in milestone 10 goes badly, release without it and keep link, paste and typing.
+Photo import is the least certain part. If the real-photo test against Sonnet goes badly, release without it and keep link, paste and typing.
 
 ## Open question for Steve
 

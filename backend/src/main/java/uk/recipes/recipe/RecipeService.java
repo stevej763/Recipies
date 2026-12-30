@@ -69,7 +69,7 @@ public class RecipeService {
 	}
 
 	@Transactional(readOnly = true)
-	RecipeView get(UUID householdId, UUID id) {
+	public RecipeView get(UUID householdId, UUID id) {
 		return view(live(householdId, id));
 	}
 
@@ -247,10 +247,13 @@ public class RecipeService {
 			.sorted(String.CASE_INSENSITIVE_ORDER).toList();
 		List<CookView> cooks = cookLog.forRecipe(recipe.getId());
 		UUID picked = recipe.getCoverPhotoId();
+		UUID sourcePhoto = jdbc.sql("""
+				select id from photo where recipe_id = :recipe and kind = 'source' order by created_at desc limit 1
+				""").param("recipe", recipe.getId()).query(UUID.class).optional().orElse(null);
 		return new RecipeView(recipe.getId(), recipe.getTitle(), recipe.getDescription(), recipe.getSourceUrl(),
 				recipe.getServings(), recipe.getPrepMinutes(), recipe.getCookMinutes(), recipe.getVersion(), tagNames,
 				lines, recipe.getSteps().stream().map(RecipeStep::getText).toList(), cooks.size(),
 				cooks.stream().map(CookView::cookedOn).max(LocalDate::compareTo).orElse(null), cooks,
-				CookLog.latestNote(cooks), picked != null ? picked : CookLog.newestPhoto(cooks), picked != null, toBuy, onList);
+				CookLog.latestNote(cooks), picked != null ? picked : CookLog.newestPhoto(cooks), picked != null, toBuy, onList, sourcePhoto);
 	}
 }

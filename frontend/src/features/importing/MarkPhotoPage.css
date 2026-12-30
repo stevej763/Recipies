@@ -1,0 +1,82 @@
+.mark-photo {
+  max-width: 620px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.mark-help {
+  margin: 4px 0 0;
+}
+
+/* The photo with the boxes on it. Dragging draws a box, so the page mustn't scroll under the finger. */
+.mark-area {
+  position: relative;
+  overflow: hidden;
+  border-radius: var(--radius-control);
+  background: #77746e;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: crosshair;
+}
+
+.mark-area-reading {
+  cursor: progress;
+}
+
+.mark-area-reading .mark-photo-img {
+  opacity: 0.6;
+}
+
+.mark-photo-img {
+  display: block;
+  width: 100%;
+  pointer-events: none;
+}
+
+.mark-photo-loading {
+  aspect-ratio: 3 / 4;
+}
+
+.mark-box {
+  position: absolute;
+  border: 3px solid var(--damson);
+  background: rgba(125, 29, 63, 0.1);
+  pointer-events: none;
+}
+
+.mark-box-method {
+  border-color: var(--ink);
+  background: rgba(28, 28, 26, 0.08);
+}
+
+.mark-box-label {
+  position: absolute;
+  left: -3px;
+  top: 100%;
+  padding: 1px 8px;
+  border-radius: 0 0 4px 4px;
+  background: var(--damson);
+  color: #ffffff;
+  font-size: 14px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.mark-box-method .mark-box-label {
+  background: var(--ink);
+}
+
+/* Near the bottom of the photo, the label goes inside the box so it isn't cut off. */
+.mark-box-label-inside {
+  top: calc(100% - 26px);
+}
+
+.mark-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}

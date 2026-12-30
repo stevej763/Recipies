@@ -1,3 +1,7 @@
 .env
 .DS_Store
 images.tar.gz
+
+# Photos of real cookbook pages for the photo-import test, and what was read from them. Kept off git.
+tools/photo-testset/photos/
+tools/photo-testset/results/

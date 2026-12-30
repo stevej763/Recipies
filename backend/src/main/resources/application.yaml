@@ -53,6 +53,15 @@ recipes:
       bucket: ${S3_BUCKET:recipes-photos}
       access-key: ${S3_ACCESS_KEY:}
       secret-key: ${S3_SECRET_KEY:}
+  # AI: swap ideas and places on request, and reading photos of recipes. Off, with its buttons and photo
+  # reading hidden, until ANTHROPIC_API_KEY is set. RECIPES_AI_FAKE=true uses made-up answers instead (tests only).
+  ai:
+    api-key: ${ANTHROPIC_API_KEY:}
+    fake: ${RECIPES_AI_FAKE:false}
+    ideas-model: ${RECIPES_AI_IDEAS_MODEL:claude-opus-5-6}
+    photo-model: ${RECIPES_AI_PHOTO_MODEL:claude-sonnet-5-6}
+    # In US dollars, across all households, per calendar month (UTC).
+    monthly-limit-usd: ${RECIPES_AI_MONTHLY_LIMIT_USD:5}
 
 # The OpenAPI description, used to generate the frontend's types. Off unless asked for.
 springdoc:

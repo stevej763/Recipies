@@ -2,7 +2,7 @@
 #   docker compose -f compose.dev.yaml up -d                      # dependencies only; run the backend and
 #                                                                 # frontend outside Docker (see README.md)
 #   docker compose -f compose.dev.yaml --profile app up -d --build  # the whole app on http://localhost:8080,
-#                                                                 # as the end-to-end tests and CI use it
+#                                                                 # as the end-to-end tests use it
 # Production is compose.yaml.
 name: recipes
 
@@ -45,17 +45,6 @@ services:
       timeout: 3s
       retries: 10
 
-  # Text recognition. Only the backend talks to it, so it has no public port in production.
-  ocr:
-    build: ./ocr
-    ports:
-      - "8090:8090"
-    healthcheck:
-      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8090/health')"]
-      interval: 5s
-      timeout: 3s
-      retries: 10
-
   # Catches password-reset emails. Web view on http://localhost:8025
   mailpit:
     image: axllent/mailpit:v1.35.1
@@ -63,7 +52,7 @@ services:
       - "1025:1025"
       - "8025:8025"
 
-  # The whole app in a container, as CI tests it. Only started with --profile app.
+  # The whole app in a container, as the end-to-end tests use it. Only started with --profile app.
   app:
     profiles: [app]
     build: .
@@ -78,6 +67,8 @@ services:
       S3_BUCKET: recipes-photos
       S3_ACCESS_KEY: GK0123456789abcdef01234567
       S3_SECRET_KEY: 0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
+      # AI ideas and photo reading answer from a built-in fake, so the tests spend nothing and need no key.
+      RECIPES_AI_FAKE: "true"
     ports:
       - "8080:8080"
     depends_on:

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { fakeApi, listServer, sentChanges, signedIn } from '../../test/fakeApi';
+import { aiLimit, aiOff, aiOn, fakeApi, listServer, sentChanges, signedIn } from '../../test/fakeApi';
 import { renderApp } from '../../test/render';
 import type { IngredientLine, Recipe } from '../recipe/api';
 import type { Item, Shop, ShoppingList } from '../shopping/api';
@@ -251,5 +251,115 @@ describe('Shop learning on the list', () => {
       ]),
     );
     expect(await screen.findByText('1 thing cleared.')).toBeInTheDocument();
+  });
+
+  describe('AI ideas', () => {
+    const open = async () => {
+      renderApp('/recipes/traybake');
+      await userEvent.click(await screen.findByRole('button', { name: 'Find or swap' }));
+      return screen.findByRole('dialog', { name: 'Gochujang' });
+    };
+    const base = {
+      ...signedIn,
+      'GET /api/recipes/traybake': { status: 200, body: traybake },
+      'GET /api/ingredients/gochujang/help?recipeId=traybake': { status: 200, body: gochujang },
+      'GET /api/shops': { status: 200, body: shops },
+    };
+    const aiSwap = {
+      id: 'ai1',
+      name: 'Harissa and honey',
+      how: 'Use the same amount.',
+      effect: 'Smokier and less funky.',
+      allergen: 'May add sesame. Check the label.',
+      origin: 'ai' as const,
+      inCupboard: false,
+      needs: ['harissa', 'honey'],
+      worked: false,
+      active: false,
+    };
+
+    it('asks for more ideas only when tapped, and labels them as unchecked', async () => {
+      const calls = fakeApi({
+        ...base,
+        ...aiOn,
+        'POST /api/ingredients/gochujang/ideas?recipeId=traybake': {
+          status: 200,
+          body: { ...gochujang, ideasAskedOn: '2026-12-30', swaps: [...gochujang.swaps, aiSwap] },
+        },
+      });
+      const panel = await open();
+      const ask = await within(panel).findByRole('button', { name: 'Ask for more ideas' });
+      expect(calls.some((c) => c.key.startsWith('POST'))).toBe(false);
+
+      await userEvent.click(ask);
+      expect(await within(panel).findByText('Harissa and honey')).toBeInTheDocument();
+      const idea = within(panel).getByText('Harissa and honey').closest('li, article, div')!.parentElement!;
+      expect(within(idea).getByText('AI suggestion, not checked')).toBeInTheDocument();
+      expect(within(panel).getByText('May add sesame. Check the label.')).toBeInTheDocument();
+      // Asked once: the button goes, for 90 days.
+      expect(within(panel).queryByRole('button', { name: 'Ask for more ideas' })).not.toBeInTheDocument();
+      expect(calls.filter((c) => c.key === 'POST /api/ingredients/gochujang/ideas?recipeId=traybake')).toHaveLength(1);
+    });
+
+    it('looks for other places on the web, with the sources it used', async () => {
+      fakeApi({
+        ...base,
+        ...aiOn,
+        'POST /api/ingredients/gochujang/places?recipeId=traybake': {
+          status: 200,
+          body: {
+            ...gochujang,
+            aiPlaces: {
+              places: [{ name: 'Seoul Plaza', where: 'Korean shop in New Malden', url: 'https://seoulplaza.example/gochujang' }],
+              sources: [{ title: 'Seoul Plaza: Gochujang', url: 'https://seoulplaza.example/gochujang' }],
+              askedOn: '2026-12-30',
+            },
+          },
+        },
+      });
+      const panel = await open();
+      await userEvent.click(await within(panel).findByRole('button', { name: 'Look for other places to buy it' }));
+      const place = await within(panel).findByRole('link', { name: /^Seoul Plaza\s*\(opens/ });
+      expect(place).toHaveAttribute('href', 'https://seoulplaza.example/gochujang');
+      expect(place).toHaveAttribute('target', '_blank');
+      expect(within(panel).getByText('Korean shop in New Malden')).toBeInTheDocument();
+      expect(within(panel).getAllByText('AI suggestion, not checked')).toHaveLength(1);
+      expect(within(panel).getByRole('link', { name: /Seoul Plaza: Gochujang/ })).toBeInTheDocument();
+      expect(within(panel).getByText(/From a web search on 30 Dec/)).toBeInTheDocument();
+    });
+
+    it('says “No ideas right now” when AI gives nothing, and keeps the rest of the panel', async () => {
+      fakeApi({
+        ...base,
+        ...aiOn,
+        'POST /api/ingredients/gochujang/ideas?recipeId=traybake': {
+          status: 503,
+          body: { detail: 'No ideas right now. Try again later.' },
+        },
+      });
+      const panel = await open();
+      await userEvent.click(await within(panel).findByRole('button', { name: 'Ask for more ideas' }));
+      expect(await within(panel).findByRole('alert')).toHaveTextContent('No ideas right now.');
+      expect(within(panel).getByText('Chilli flakes, soy sauce and honey')).toBeInTheDocument();
+      expect(within(panel).getByRole('button', { name: 'Ask for more ideas' })).toBeEnabled();
+    });
+
+    it('shows when the month’s allowance starts again instead of the buttons', async () => {
+      fakeApi({ ...base, ...aiLimit });
+      const panel = await open();
+      expect(
+        await within(panel).findByText('This month’s AI allowance has been used up. It starts again on 1 January.'),
+      ).toBeInTheDocument();
+      expect(within(panel).queryByRole('button', { name: 'Ask for more ideas' })).not.toBeInTheDocument();
+    });
+
+    it('offers nothing from AI when there is no key', async () => {
+      const calls = fakeApi({ ...base, ...aiOff });
+      const panel = await open();
+      expect(await within(panel).findByText('Chilli flakes, soy sauce and honey')).toBeInTheDocument();
+      await waitFor(() => expect(calls.some((c) => c.key === 'GET /api/ai')).toBe(true));
+      expect(within(panel).queryByRole('button', { name: /ideas|places/ })).not.toBeInTheDocument();
+      expect(within(panel).queryByText(/AI/)).not.toBeInTheDocument();
+    });
   });
 });

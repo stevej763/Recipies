@@ -88,6 +88,50 @@ public class PhotoService {
 		return new PhotoView(id, processed.large().width(), processed.large().height());
 	}
 
+	/** A photo kept in the store before it belongs to a recipe: a photo of a recipe page, in a draft. */
+	public record Unattached(UUID id, String key, int width, int height) {
+	}
+
+	/**
+	 * Processes and stores a photo of a recipe page with no row yet, so nothing shows it until a draft
+	 * is saved with {@link #attachSource}. The caller keeps the key and must remove the files if it isn't.
+	 */
+	public Unattached storeUnattached(UUID householdId, byte[] upload) {
+		PhotoProcessor.Processed processed = processor.process(upload);
+		UUID id = UUID.randomUUID();
+		String key = "households/" + householdId + "/photos/" + id;
+		store.put(key + Size.LARGE.suffix, processed.large().bytes(), CONTENT_TYPE);
+		try {
+			store.put(key + Size.SMALL.suffix, processed.small().bytes(), CONTENT_TYPE);
+		}
+		catch (RuntimeException e) {
+			removeFiles(List.of(key));
+			throw e;
+		}
+		return new Unattached(id, key, processed.large().width(), processed.large().height());
+	}
+
+	public Optional<byte[]> readUnattached(String key, Size size) {
+		return store.get(key + size.suffix);
+	}
+
+	/** Removes an unattached photo's files, once the current transaction commits. */
+	public void removeUnattached(List<String> keys) {
+		removeFilesAfterCommit(keys);
+	}
+
+	/** Makes a stored photo the recipe's source photo. It is never a dish photo or the cover. */
+	@Transactional
+	public void attachSource(UUID householdId, UUID recipeId, Unattached photo) {
+		jdbc.sql("""
+				insert into photo (id, household_id, recipe_id, cook_event_id, kind, storage_key, width, height)
+				select :id, r.household_id, r.id, null, 'source', :key, :width, :height
+				from recipe r where r.id = :recipe and r.household_id = :household
+				""").param("id", photo.id()).param("key", photo.key()).param("width", photo.width())
+			.param("height", photo.height()).param("recipe", recipeId).param("household", householdId)
+			.update();
+	}
+
 	@Transactional(readOnly = true)
 	public boolean exists(UUID householdId, UUID photoId) {
 		return jdbc.sql("select exists (select 1 from photo where id = :id and household_id = :household)")

@@ -30,7 +30,7 @@ import uk.recipes.web.ProblemException;
  * nothing of the original file but the picture: no EXIF, so no location, camera or time.
  */
 @Component
-class PhotoProcessor {
+public class PhotoProcessor {
 
 	static final int LARGE = 2048;
 	static final int SMALL = 640;
@@ -127,6 +127,30 @@ class PhotoProcessor {
 			}
 			throw unreadable();
 		}
+	}
+
+	/**
+	 * Part of a stored JPEG, for sending to the photo reader: the box is in fractions of the photo from its
+	 * top left. With no box, the whole photo. Either way scaled to at most {@code max} on its longer side.
+	 */
+	public static byte[] part(byte[] jpeg, double x, double y, double width, double height, int max) {
+		BufferedImage image;
+		try {
+			image = ImageIO.read(new java.io.ByteArrayInputStream(jpeg));
+		}
+		catch (IOException e) {
+			throw new UncheckedIOException(e);
+		}
+		if (image == null) {
+			throw unreadable();
+		}
+		int left = (int) Math.floor(Math.clamp(x, 0, 1) * image.getWidth());
+		int top = (int) Math.floor(Math.clamp(y, 0, 1) * image.getHeight());
+		int w = Math.max(1, Math.min(image.getWidth() - left, (int) Math.ceil(width * image.getWidth())));
+		int h = Math.max(1, Math.min(image.getHeight() - top, (int) Math.ceil(height * image.getHeight())));
+		BufferedImage cut = left == 0 && top == 0 && w == image.getWidth() && h == image.getHeight() ? image
+				: image.getSubimage(left, top, w, h);
+		return encode(fit(cut, max)).bytes();
 	}
 
 	/** Scaled down so the longer side is at most {@code max}, on white where the image is see-through. */

@@ -61,3 +61,28 @@ export async function mergeIngredient(queryClient: QueryClient, goes: string, ke
   await changed(queryClient);
   return kept;
 }
+
+/**
+ * "Ask for more ideas": swaps from AI. The answer is the panel itself, with any new swaps in it. Asked again
+ * within 90 days, the server gives the same answer without asking AI.
+ */
+export async function askForIdeas(queryClient: QueryClient, ingredientId: string, recipeId?: string) {
+  const help = await api<Help>(
+    'POST',
+    `/api/ingredients/${encodeURIComponent(ingredientId)}/ideas${recipeId ? `?recipeId=${encodeURIComponent(recipeId)}` : ''}`,
+  );
+  queryClient.setQueryData(['help', ingredientId, recipeId ?? null], help);
+  await queryClient.invalidateQueries({ queryKey: ['ai'] });
+  return help;
+}
+
+/** Places to buy it, from a web search by AI. */
+export async function askForPlaces(queryClient: QueryClient, ingredientId: string, recipeId?: string) {
+  const help = await api<Help>(
+    'POST',
+    `/api/ingredients/${encodeURIComponent(ingredientId)}/places${recipeId ? `?recipeId=${encodeURIComponent(recipeId)}` : ''}`,
+  );
+  queryClient.setQueryData(['help', ingredientId, recipeId ?? null], help);
+  await queryClient.invalidateQueries({ queryKey: ['ai'] });
+  return help;
+}

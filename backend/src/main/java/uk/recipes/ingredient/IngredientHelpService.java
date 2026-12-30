@@ -1,6 +1,9 @@
 package uk.recipes.ingredient;
 
 import java.net.URLEncoder;
+import java.sql.Timestamp;
+import java.time.Clock;
+import java.time.ZoneOffset;
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
 import java.util.ArrayList;
@@ -18,10 +21,15 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.json.JsonMapper;
+import uk.recipes.ingredient.HelpApi.AiPlaceView;
+import uk.recipes.ingredient.HelpApi.AiPlacesView;
 import uk.recipes.ingredient.HelpApi.BoughtView;
 import uk.recipes.ingredient.HelpApi.HelpView;
 import uk.recipes.ingredient.HelpApi.IngredientMatch;
 import uk.recipes.ingredient.HelpApi.LinkView;
+import uk.recipes.ingredient.HelpApi.SourceView;
 import uk.recipes.ingredient.HelpApi.StockedView;
 import uk.recipes.ingredient.HelpApi.SuggestionView;
 import uk.recipes.ingredient.HelpApi.SwapView;
@@ -40,12 +48,17 @@ public class IngredientHelpService {
 
 	private static final List<String> ORIGIN_ORDER = List.of("built_in", "user", "ai");
 
+	private static final JsonMapper JSON = JsonMapper.builder().build();
+
 	private final JdbcClient jdbc;
 	private final ShopLearning learning;
 	private final ShoppingListService list;
 	private final ShopService shops;
+	private final Clock clock;
 
-	IngredientHelpService(JdbcClient jdbc, ShopLearning learning, ShoppingListService list, ShopService shops) {
+	IngredientHelpService(JdbcClient jdbc, ShopLearning learning, ShoppingListService list, ShopService shops,
+			Clock clock) {
+		this.clock = clock;
 		this.shops = shops;
 		this.jdbc = jdbc;
 		this.learning = learning;
@@ -103,7 +116,35 @@ public class IngredientHelpService {
 
 		return new HelpView(ingredientId, head.name(), head.builtIn(), head.inGuide(), head.description(), head.aisle(),
 				head.reviewedOn(), cupboard.contains(ingredientId), suggestion, bought, stocked, links,
-				swaps(householdId, ingredientId, recipeId, cupboard));
+				swaps(householdId, ingredientId, recipeId, cupboard), askedOn(householdId, ingredientId, "swaps"),
+				aiPlaces(householdId, ingredientId));
+	}
+
+	/** When AI was last asked about it, if that answer is still reused. */
+	private LocalDate askedOn(UUID householdId, UUID ingredientId, String kind) {
+		return jdbc.sql("""
+				select created_at from ai_answer
+				where household_id = :household and ingredient_id = :id and kind = :kind and created_at > :since
+				""").param("household", householdId).param("id", ingredientId).param("kind", kind)
+			.param("since", Timestamp.from(clock.instant().minus(IngredientIdeas.REUSE_FOR)))
+			.query((rs, n) -> LocalDate.ofInstant(rs.getTimestamp(1).toInstant(), ZoneOffset.UTC))
+			.optional().orElse(null);
+	}
+
+	private AiPlacesView aiPlaces(UUID householdId, UUID ingredientId) {
+		LocalDate on = askedOn(householdId, ingredientId, "places");
+		if (on == null) {
+			return null;
+		}
+		String answer = jdbc.sql("select answer from ai_answer where household_id = :household and ingredient_id = :id and kind = 'places'")
+			.param("household", householdId).param("id", ingredientId).query(String.class).single();
+		JsonNode json = JSON.readTree(answer);
+		List<AiPlaceView> places = new ArrayList<>();
+		json.path("places").forEach(p -> places.add(new AiPlaceView(p.path("name").asString(),
+				p.path("where").isString() ? p.path("where").asString() : null, p.path("url").asString())));
+		List<SourceView> sources = new ArrayList<>();
+		json.path("sources").forEach(p -> sources.add(new SourceView(p.path("title").asString(), p.path("url").asString())));
+		return new AiPlacesView(places, sources, on);
 	}
 
 	/** Ranked: marked as worked, everything in the cupboard, built in, then AI. Those that didn't work are left out. */
@@ -234,7 +275,7 @@ public class IngredientHelpService {
 		}
 	}
 
-	private void ownRecipe(UUID householdId, UUID recipeId) {
+	void ownRecipe(UUID householdId, UUID recipeId) {
 		boolean own = jdbc.sql("""
 				select exists (select 1 from recipe where id = :id and household_id = :household and archived_at is null)
 				""").param("id", recipeId).param("household", householdId).query(Boolean.class).single();

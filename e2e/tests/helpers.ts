@@ -31,6 +31,14 @@ export async function apiPost(page: Page, path: string, data: unknown) {
   return res.json();
 }
 
+/** Changes something through the API as this browser, with its CSRF token. */
+export async function apiPatch(page: Page, path: string, data: unknown) {
+  const token = await csrf(page.context(), page);
+  const res = await page.request.patch(path, { data, headers: { 'X-XSRF-TOKEN': token } });
+  if (!res.ok()) throw new Error(`${path} failed: ${res.status()} ${await res.text()}`);
+  return res.json();
+}
+
 /** Uploads a file as multipart/form-data, as the app's photo picker does. */
 export async function apiUpload(page: Page, path: string, file: { name: string; mimeType: string; buffer: Buffer }) {
   const token = await csrf(page.context(), page);

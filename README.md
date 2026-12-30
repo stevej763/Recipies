@@ -18,7 +18,7 @@ Both use `garage.toml`, which holds no secrets.
 ## Run it for development
 
 ```sh
-docker compose -f compose.dev.yaml up -d   # Postgres, Garage (photos), OCR and Mailpit
+docker compose -f compose.dev.yaml up -d   # Postgres, Garage (photos) and Mailpit
 cd backend && ./mvnw spring-boot:run       # API on http://localhost:8080
 cd frontend && npm install && npm run dev  # app on http://localhost:5173, /api goes to the backend
 ```
@@ -27,7 +27,6 @@ cd frontend && npm install && npm run dev  # app on http://localhost:5173, /api 
 | --- | --- | --- |
 | Postgres 18 | localhost:5432 | database, user and password are all `recipes` |
 | Garage (S3) | localhost:3900 | bucket `recipes-photos`, development key in `compose.dev.yaml`. The app container uses it; `spring-boot:run` keeps photos in `backend/data/photos` unless `S3_ENDPOINT` is set (below) |
-| OCR | localhost:8090 | `/read` answers 501 until milestone 10 |
 | Mailpit | http://localhost:8025 | catches password-reset emails |
 
 The backend's settings all have development defaults in `backend/src/main/resources/application.yaml`.
@@ -38,12 +37,12 @@ S3_ENDPOINT=http://localhost:3900 S3_ACCESS_KEY=GK0123456789abcdef01234567 \
   S3_SECRET_KEY=0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef ./mvnw spring-boot:run
 ```
 
-To run the whole app as one container, as CI and the end-to-end tests do:
+To run the whole app as one container, as the end-to-end tests do:
 `docker compose -f compose.dev.yaml --profile app up -d --build`, then open http://localhost:8080.
 
 ## Run it on the home server
 
-`compose.yaml` runs Garage, OCR and the app, with secrets from `.env` and only the app's port
+`compose.yaml` runs Garage and the app, with secrets from `.env` and only the app's port
 published. It has no Postgres or Mailpit: the app connects to your own Postgres 18, and Compose won't
 start until `DATABASE_URL`, `DATABASE_USER` and `DATABASE_PASSWORD` are set in `.env`. Give it an empty
 database owned by that user; the tables are created when the app starts. For Postgres on the server
@@ -74,7 +73,6 @@ set up at milestone 12.
 ```sh
 cd backend && ./mvnw verify                  # JUnit, with Postgres from Testcontainers
 cd frontend && npm run typecheck && npm run lint && npm test
-cd ocr && python3 -m unittest discover -s tests -t .
 cd e2e && npm install && npx playwright install chromium && npx playwright test
                                              # needs the app container running; phone, tablet and browser widths
 ```
@@ -111,20 +109,69 @@ the phone, recorded in `list_change`, so a change sent twice applies once. Signi
 copy, after a warning if changes are still waiting. The service worker isn't used by `npm run dev`; try it
 with the app container.
 
+## Photo import
+
+A photo of a recipe page is resized in the browser, then re-encoded on the server with no location data and
+kept as a draft (`POST /api/imports/photo`). Nothing reads it until the user asks: `POST /api/imports/{id}/read`
+sends it to Claude Sonnet (`ClaudeIdeasService.readPhoto`): the whole page, or with boxes drawn a smaller copy
+of the page plus each box cropped at full size. Claude answers in a fixed JSON shape, marking any line it is
+unsure of. `PhotoRecipeReader` then marks for checking every line with a fraction (readers often get them
+wrong while sure of themselves), every line Claude was unsure of, and every amount that didn't parse or looks
+misread. Saving keeps the photo as the recipe's source; discarding the draft, or leaving it 7 days, deletes it.
+With no AI key, or once the month's AI allowance is used, the photo choice is hidden: paste or type instead.
+(Milestone 10's on-server reader, RapidOCR, was removed at Steve's request on 30 December 2026.)
+
+### The real-photo test
+
+Put photos of real cookbook pages in `tools/photo-testset/photos/` (kept out of git), each with a `.json`
+beside it giving the true ingredient lines, the method text and the boxes (the format is at the top of
+`tools/photo-testset/run.py`). It reads through the app, so start the app container with a real key in
+`ANTHROPIC_API_KEY`, not `RECIPES_AI_FAKE`, and `RECIPES_LIMITS_PHOTO_READS_PER_HOUR=100` (the set needs about
+40 reads, over the usual 30 an hour). Each run costs money: about 2¢ a read, so roughly $1 for the 14 photos.
+
+```sh
+python3 tools/photo-testset/run.py   # writes docs/photo-import-test.md
+```
+
+It reads each photo with no boxes, one and two, scores the ingredient lines and checks every fraction was
+marked.
+
+## AI ideas
+
+Only the backend calls Claude, with `ANTHROPIC_API_KEY`. With no key, `GET /api/ai` says `on: false` and the
+app hides every AI button. The ingredient panel's “Ask for more ideas” asks Claude Opus for up to three swaps
+(`POST /api/ingredients/{id}/ideas`) and “Look for other places to buy it” runs a web search
+(`POST /api/ingredients/{id}/places`), each only when tapped. Both answers are kept for 90 days and shown
+labelled “AI suggestion, not checked”. They send only the ingredient, its recipe line, the recipe's title and
+the cupboard's ingredient names.
+
+Every call is recorded in `ai_call` with its cost, worked out from the token counts in `ai/Prices.java`.
+When all calls this calendar month (UTC) reach `RECIPES_AI_MONTHLY_LIMIT_USD` (default $5), AI pauses until
+the 1st and the app says so. A refusal or an answer that doesn't fit the shape shows “No ideas right now” and
+saves nothing. The tests, and the app in `compose.dev.yaml`, use `FakeIdeasService`
+(`RECIPES_AI_FAKE=true`), so they spend nothing.
+
+## Cook mode
+
+`/recipes/{id}/cook?serves=6` shows one step at a time (`frontend/src/features/cooking/CookModePage.tsx`).
+Recipes don't record which step uses which ingredient, so the line under each step comes from the
+ingredient names in its text (`steps.ts`); the Ingredients button shows them all, scaled. The screen is kept
+on with the Screen Wake Lock API, which needs HTTPS (or localhost) and is asked for again each time the app
+comes back to the front; where it's missing or refused, cook mode says the screen may sleep. The current step
+is kept in `localStorage` for 12 hours so it survives switching apps; leaving with ✕, finishing or signing
+out forgets it. Finish logs today's cook at the portions being cooked and opens “How did it go?”.
+
 ## Accounts
 
 Anyone can create an account for now, and passwords are changed in Settings. There are no reset
 emails yet. Sessions are kept in Postgres for 30 days.
-
-CI (`.github/workflows/ci.yml`) runs all of these, builds the `recipes-app` and `recipes-ocr`
-images, and keeps them as a build artifact for 7 days. It does not push or deploy them.
 
 ## Layout
 
 ```text
 backend/    Spring Boot 4.2, one package per feature (added from milestone 2)
 frontend/   React 19 + Vite 8; src/features/ mirrors the backend packages
-ocr/        text-recognition service
+tools/      the real-photo test for photo reading
 e2e/        Playwright tests
 docs/       build plan and design hand-off
 ```

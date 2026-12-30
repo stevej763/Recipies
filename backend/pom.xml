@@ -32,6 +32,7 @@
 		<jsoup.version>1.24.1</jsoup.version>
 		<awssdk.version>2.61.8</awssdk.version>
 		<twelvemonkeys.version>3.15.3</twelvemonkeys.version>
+		<anthropic.version>3.27.0</anthropic.version>
 	</properties>
 	<dependencyManagement>
 		<dependencies>
@@ -85,6 +86,12 @@
 			<groupId>com.twelvemonkeys.imageio</groupId>
 			<artifactId>imageio-webp</artifactId>
 			<version>${twelvemonkeys.version}</version>
+		</dependency>
+		<!-- AI ideas and photo reading: Claude, called only from the backend -->
+		<dependency>
+			<groupId>com.anthropic</groupId>
+			<artifactId>anthropic-java</artifactId>
+			<version>${anthropic.version}</version>
 		</dependency>
 		<dependency>
 			<groupId>org.springframework.boot</groupId>

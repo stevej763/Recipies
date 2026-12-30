@@ -48,3 +48,22 @@ test('a tick while shopping at Lidl teaches the list, and Escape closes the pane
   await expect(panel).toHaveCount(0);
   await expect(shop).toBeFocused();
 });
+
+// AI answers come from the app's built-in fake here (RECIPES_AI_FAKE in compose.dev.yaml).
+test('asks AI for more ideas and other places only when tapped, each labelled as unchecked', async ({ page }) => {
+  const fattoush = await apiPost(page, '/api/recipes', { title: 'Fattoush', servings: 4, ingredients: ['1 tbsp sumac'] });
+  await page.goto(`/recipes/${fattoush.id}`);
+  await page.getByRole('button', { name: 'Find or swap' }).click();
+  const panel = page.getByRole('dialog', { name: 'Sumac' });
+
+  await panel.getByRole('button', { name: 'Ask for more ideas' }).click();
+  const idea = panel.getByText('Lemon juice and a pinch of sugar');
+  await expect(idea).toBeVisible();
+  await expect(panel.getByText('AI suggestion, not checked')).toHaveCount(1);
+  await expect(panel.getByRole('button', { name: 'Ask for more ideas' })).toHaveCount(0);
+
+  await panel.getByRole('button', { name: 'Look for other places to buy it' }).click();
+  await expect(panel.getByRole('heading', { name: 'Other places to try' })).toBeVisible();
+  await expect(panel.getByRole('link', { name: /^Example World Foods/ }).first()).toHaveAttribute('href', 'https://example.com/shop/sumac');
+  await expect(panel.getByText('AI suggestion, not checked')).toHaveCount(2);
+});

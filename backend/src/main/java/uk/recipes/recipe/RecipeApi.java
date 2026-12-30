@@ -89,7 +89,8 @@ public final class RecipeApi {
 			@Schema(description = "The picked cover, or else the newest dish photo") UUID coverPhotoId,
 			@Schema(requiredMode = Schema.RequiredMode.REQUIRED, description = "The cover was picked, rather than being the newest photo") boolean coverPicked,
 			@Schema(requiredMode = Schema.RequiredMode.REQUIRED, description = "Lines one tap would add: not optional and not in the cupboard") int toBuy,
-			@Schema(requiredMode = Schema.RequiredMode.REQUIRED, description = "Some of it is on the shopping list") boolean onList) {
+			@Schema(requiredMode = Schema.RequiredMode.REQUIRED, description = "Some of it is on the shopping list") boolean onList,
+			@Schema(description = "The photo of the page it was read from, served at /api/photos/{id}") UUID sourcePhotoId) {
 	}
 
 	/** Picks the cover. Null goes back to showing the newest dish photo. */

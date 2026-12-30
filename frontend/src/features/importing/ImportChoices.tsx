@@ -2,11 +2,18 @@ import { useRef, useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router';
 import { useQueryClient } from '@tanstack/react-query';
 import { ApiError } from '../../api/client';
+import { Icon } from '../../app/icons';
 import { Field, FormError, TextAreaField } from '../../components/forms';
+import { limitMessage, useAi } from '../ai/api';
 import { importLink, importText, shouldPasteInstead, type ImportDraft } from './api';
+import { pickPhoto } from './pickedPhoto';
 import './ImportChoices.css';
 
-/** "Copy from a web page" and "Paste the recipe text", above "Or type it in". Both open Check the recipe. */
+/**
+ * "Copy from a web page", "Read from a photo" and "Paste the recipe text", above "Or type it in". A link
+ * and pasted text open Check the recipe; a photo is marked first. AI reads photos, so with no AI key, or
+ * once this month's allowance is used, the photo choice is hidden.
+ */
 export function ImportChoices() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -21,6 +28,8 @@ export function ImportChoices() {
   const [problem, setProblem] = useState<string>();
   const linkInput = useRef<HTMLInputElement>(null);
   const pasteBox = useRef<HTMLTextAreaElement>(null);
+  const ai = useAi();
+  const photos = !!ai.data?.on && !ai.data.limitReached;
 
   async function open(draft: ImportDraft) {
     queryClient.setQueryData(['import', draft.id], draft);
@@ -102,6 +111,28 @@ export function ImportChoices() {
         <p className="visually-hidden" role="status">
           Reading the page
         </p>
+      )}
+
+      {/* Photos are read by AI, so the choice is there only when AI can be used. */}
+      {photos && (
+        <label className="button button-secondary photo-pick">
+          <Icon name="camera" size={22} />
+          Read from a photo
+          <input
+            type="file"
+            accept="image/jpeg,image/png,image/webp"
+            className="photo-pick-input"
+            onChange={(e) => {
+              const file = e.target.files?.[0];
+              if (!file) return;
+              pickPhoto(file);
+              void navigate('/recipes/new/photo');
+            }}
+          />
+        </label>
+      )}
+      {ai.data?.on && ai.data.limitReached && (
+        <p className="muted">{limitMessage(ai.data)} Until then, reading photos is paused.</p>
       )}
 
       <button

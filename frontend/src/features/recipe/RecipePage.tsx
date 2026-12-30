@@ -79,6 +79,14 @@ function RecipeView({ recipe }: { recipe: Recipe }) {
           <div className="recipe-actions">
             <AddToListButton recipe={recipe} portions={own ? portions : undefined} />
             <MadeThis recipe={recipe} portions={own ? portions : undefined} />
+            {recipe.steps.length > 0 && (
+              <Link
+                to={`/recipes/${recipe.id}/cook${own ? `?serves=${portions}` : ''}`}
+                className="button button-secondary"
+              >
+                Start cooking
+              </Link>
+            )}
           </div>
           {recipe.nextTime && (
             <section className="next-time" aria-labelledby="next-time-title">
@@ -90,6 +98,14 @@ function RecipeView({ recipe }: { recipe: Recipe }) {
             </section>
           )}
           {recipe.description && <p className="recipe-description">{recipe.description}</p>}
+          {recipe.sourcePhotoId && (
+            <p className="recipe-source">
+              <a href={photoUrl(recipe.sourcePhotoId)} target="_blank" rel="noopener noreferrer">
+                Your photo of the recipe
+                <span className="visually-hidden"> (opens in a new tab)</span>
+              </a>
+            </p>
+          )}
           {recipe.sourceUrl && (
             <p className="recipe-source">
               From{' '}

@@ -28,9 +28,11 @@ import uk.recipes.ingredient.HelpApi.VerdictRequest;
 class IngredientHelpController {
 
 	private final IngredientHelpService help;
+	private final IngredientIdeas ideas;
 
-	IngredientHelpController(IngredientHelpService help) {
+	IngredientHelpController(IngredientHelpService help, IngredientIdeas ideas) {
 		this.help = help;
+		this.ideas = ideas;
 	}
 
 	@Operation(summary = "Find ingredients by name or other name", description = "Up to 10, best match first.")
@@ -44,6 +46,25 @@ class IngredientHelpController {
 	HelpView help(@AuthenticationPrincipal SignedInUser user, @PathVariable UUID id,
 			@RequestParam(required = false) UUID recipeId) {
 		return help.help(user.householdId(), id, recipeId);
+	}
+
+	@Operation(summary = "Ask for more ideas", description = "Swaps from AI, only when the user taps. Sends the ingredient, "
+			+ "its line and title in recipeId's recipe, and the cupboard's ingredient names. Asked again within 90 days, "
+			+ "the same answer comes back without a new call. 409 with aiOff or aiLimit when AI can't be asked; 503 when "
+			+ "it gave no usable answer.")
+	@PostMapping("/api/ingredients/{id}/ideas")
+	HelpView ideas(@AuthenticationPrincipal SignedInUser user, @PathVariable UUID id,
+			@RequestParam(required = false) UUID recipeId) {
+		return ideas.swaps(user.householdId(), id, recipeId);
+	}
+
+	@Operation(summary = "Look on the web for places to buy it", description = "Up to two web searches, located in "
+			+ "Great Britain, skipping the big supermarkets' own sites. Sends only the ingredient's name. Reused for 90 days; "
+			+ "errors as for ideas.")
+	@PostMapping("/api/ingredients/{id}/places")
+	HelpView places(@AuthenticationPrincipal SignedInUser user, @PathVariable UUID id,
+			@RequestParam(required = false) UUID recipeId) {
+		return ideas.places(user.householdId(), id, recipeId);
 	}
 
 	@Operation(summary = "Same as another ingredient", description = "This one goes, and its recipes, list items, purchases and cupboard move to keepId. Only your own ingredients can go.")

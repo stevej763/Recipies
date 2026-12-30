@@ -49,6 +49,22 @@ public final class HelpApi {
 			@Schema(requiredMode = Schema.RequiredMode.REQUIRED, description = "Chosen for the next cook of the recipe asked about") boolean active) {
 	}
 
+	@Schema(description = "A place AI found on the web. Always shown as “AI suggestion, not checked”")
+	public record AiPlaceView(@Schema(requiredMode = Schema.RequiredMode.REQUIRED) String name, String where,
+			@Schema(requiredMode = Schema.RequiredMode.REQUIRED, description = "The page it was found on") String url) {
+	}
+
+	@Schema(description = "A page the web search returned")
+	public record SourceView(@Schema(requiredMode = Schema.RequiredMode.REQUIRED) String title,
+			@Schema(requiredMode = Schema.RequiredMode.REQUIRED) String url) {
+	}
+
+	@Schema(description = "Places to buy it that AI found on the web, with every page the search returned")
+	public record AiPlacesView(@Schema(requiredMode = Schema.RequiredMode.REQUIRED) List<AiPlaceView> places,
+			@Schema(requiredMode = Schema.RequiredMode.REQUIRED) List<SourceView> sources,
+			@Schema(requiredMode = Schema.RequiredMode.REQUIRED) LocalDate askedOn) {
+	}
+
 	public record HelpView(
 			@Schema(requiredMode = Schema.RequiredMode.REQUIRED) UUID ingredientId,
 			@Schema(requiredMode = Schema.RequiredMode.REQUIRED) String name,
@@ -62,7 +78,9 @@ public final class HelpApi {
 			@Schema(requiredMode = Schema.RequiredMode.REQUIRED, description = "Most recent first") List<BoughtView> bought,
 			@Schema(requiredMode = Schema.RequiredMode.REQUIRED) List<StockedView> stocked,
 			@Schema(requiredMode = Schema.RequiredMode.REQUIRED) List<LinkView> links,
-			@Schema(requiredMode = Schema.RequiredMode.REQUIRED, description = "Ranked: worked, in the cupboard, built in, AI") List<SwapView> swaps) {
+			@Schema(requiredMode = Schema.RequiredMode.REQUIRED, description = "Ranked: worked, in the cupboard, built in, AI") List<SwapView> swaps,
+			@Schema(description = "When AI was last asked for swaps, if within 90 days. Asking again reuses that answer") LocalDate ideasAskedOn,
+			@Schema(description = "What AI found on the web, if asked within 90 days") AiPlacesView aiPlaces) {
 	}
 
 	public record IngredientMatch(@Schema(requiredMode = Schema.RequiredMode.REQUIRED) UUID id,

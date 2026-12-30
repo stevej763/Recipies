@@ -3,8 +3,12 @@ import { useQueryClient } from '@tanstack/react-query';
 import { Dialog } from '../../components/dialog';
 import { useToast } from '../../components/toast';
 import { shortDate } from '../recipe/text';
+import { ApiError } from '../../api/client';
+import { limitMessage, useAi } from '../ai/api';
 import { andList, capitalise, useShops } from '../shopping/api';
 import {
+  askForIdeas,
+  askForPlaces,
   chooseSwap,
   endSwap,
   mergeIngredient,
@@ -106,6 +110,8 @@ function HelpSections({ help, recipe, onClose }: { help: Help; recipe?: Props['r
           ))}
         </section>
       )}
+      <AiPlaces help={help} />
+      <AskAi help={help} recipe={recipe} />
       <PinShop help={help} />
       <SameAs help={help} onClose={onClose} />
     </>
@@ -133,6 +139,114 @@ function Bought({ help }: { help: Help }) {
         </div>
       )}
       {help.suggestion && <p>Your list puts it under {help.suggestion.reason}.</p>}
+    </section>
+  );
+}
+
+/**
+ * Places AI found on the web, each labelled as unchecked, with every page the search returned, as Anthropic
+ * asks for answers built on web search. Not drawn in the prototype.
+ */
+function AiPlaces({ help }: { help: Help }) {
+  const found = help.aiPlaces;
+  if (!found) return null;
+  return (
+    <section className="help-section">
+      <h2 className="help-heading help-heading-ruled">Other places to try</h2>
+      {found.places.length === 0 ? (
+        <p>The web search didn’t find anywhere else that sells it.</p>
+      ) : (
+        <ul className="help-ai-places">
+          {found.places.map((place) => (
+            <li key={place.url + place.name}>
+              <a href={place.url} target="_blank" rel="noopener noreferrer" className="help-ai-place-name">
+                {place.name}
+                <span className="visually-hidden"> (opens in a new tab)</span>
+              </a>
+              {place.where && <span>{place.where}</span>}
+              <span className="help-swap-note">AI suggestion, not checked</span>
+            </li>
+          ))}
+        </ul>
+      )}
+      {found.sources.length > 0 && (
+        <div className="help-sources">
+          <p className="help-small muted">From a web search on {shortDate(found.askedOn)}. Sources:</p>
+          <ul>
+            {found.sources.map((source) => (
+              <li key={source.url}>
+                <a href={source.url} target="_blank" rel="noopener noreferrer">
+                  {source.title || source.url}
+                  <span className="visually-hidden"> (opens in a new tab)</span>
+                </a>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+    </section>
+  );
+}
+
+/**
+ * "Ask for more ideas", and a web lookup for places, each only when tapped. Hidden with no AI key. Once
+ * asked, the answer is shown for 90 days instead of the button. The places button isn't in the prototype.
+ */
+function AskAi({ help, recipe }: { help: Help; recipe?: Props['recipe'] }) {
+  const queryClient = useQueryClient();
+  const ai = useAi();
+  const [asking, setAsking] = useState<'ideas' | 'places' | null>(null);
+  const [problem, setProblem] = useState<string>();
+  const status = ai.data;
+  if (!status?.on) return null;
+  const askIdeas = !help.ideasAskedOn;
+  const askPlaces = !help.aiPlaces;
+  const noNewSwaps = !askIdeas && !help.swaps.some((s) => s.origin === 'ai');
+  if (!askIdeas && !askPlaces && !noNewSwaps) return null;
+
+  async function ask(what: 'ideas' | 'places') {
+    setAsking(what);
+    setProblem(undefined);
+    try {
+      await (what === 'ideas' ? askForIdeas : askForPlaces)(queryClient, help.ingredientId, recipe?.id);
+    } catch (error) {
+      // A refusal or a bad answer is "No ideas right now"; the limit and no key say so.
+      setProblem(error instanceof ApiError && error.status === 409 ? error.message : 'No ideas right now.');
+      if (error instanceof ApiError && error.status === 409) await queryClient.invalidateQueries({ queryKey: ['ai'] });
+    } finally {
+      setAsking(null);
+    }
+  }
+
+  return (
+    <section className="help-section help-ask">
+      {noNewSwaps && <p className="help-small">AI had no more swaps for this.</p>}
+      {status.limitReached ? (
+        (askIdeas || askPlaces) && <p className="help-small">{limitMessage(status)}</p>
+      ) : (
+        <div className="help-ask-actions">
+          {askIdeas && (
+            <button type="button" className="link-button" disabled={asking !== null} onClick={() => void ask('ideas')}>
+              {asking === 'ideas' ? 'Asking for ideas…' : 'Ask for more ideas'}
+            </button>
+          )}
+          {askPlaces && (
+            <button type="button" className="link-button" disabled={asking !== null} onClick={() => void ask('places')}>
+              {asking === 'places' ? 'Searching the web…' : 'Look for other places to buy it'}
+            </button>
+          )}
+        </div>
+      )}
+      {asking && (
+        <p className="visually-hidden" role="status">
+          {asking === 'ideas' ? 'Asking for ideas' : 'Searching the web'}
+        </p>
+      )}
+      {problem && (
+        <p role="alert" className="help-small">
+          {problem}
+        </p>
+      )}
     </section>
   );
 }

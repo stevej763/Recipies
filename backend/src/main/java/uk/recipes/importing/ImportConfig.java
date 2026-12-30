@@ -22,6 +22,12 @@ class ImportConfig {
 				5L * 1024 * 1024, 5);
 	}
 
+	/** Reading a photo keeps a processor busy for a second or two. */
+	@Bean
+	AttemptLimiter photoReads(Clock clock, @Value("${recipes.limits.photo-reads-per-hour:30}") int max) {
+		return new AttemptLimiter(max, Duration.ofHours(1), clock);
+	}
+
 	@Bean
 	AttemptLimiter linkImports(Clock clock, @Value("${recipes.limits.link-imports-per-hour:30}") int max) {
 		return new AttemptLimiter(max, Duration.ofHours(1), clock);

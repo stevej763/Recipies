@@ -72,6 +72,65 @@
         "required" : [ "added", "batchId", "list", "skipped" ],
         "type" : "object"
       },
+      "AiPlaceView" : {
+        "description" : "A place AI found on the web. Always shown as “AI suggestion, not checked”",
+        "properties" : {
+          "name" : {
+            "type" : "string"
+          },
+          "url" : {
+            "description" : "The page it was found on",
+            "type" : "string"
+          },
+          "where" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "name", "url" ],
+        "type" : "object"
+      },
+      "AiPlacesView" : {
+        "description" : "Places to buy it that AI found on the web, with every page the search returned",
+        "properties" : {
+          "askedOn" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "places" : {
+            "items" : {
+              "$ref" : "#/components/schemas/AiPlaceView"
+            },
+            "type" : "array"
+          },
+          "sources" : {
+            "items" : {
+              "$ref" : "#/components/schemas/SourceView"
+            },
+            "type" : "array"
+          }
+        },
+        "required" : [ "askedOn", "places", "sources" ],
+        "type" : "object"
+      },
+      "AiStatusView" : {
+        "properties" : {
+          "limitReached" : {
+            "description" : "This month's spending has reached the limit",
+            "type" : "boolean"
+          },
+          "on" : {
+            "description" : "An API key is set. Without one, hide AI and photo reading",
+            "type" : "boolean"
+          },
+          "resetsOn" : {
+            "description" : "When the monthly limit starts again",
+            "format" : "date",
+            "type" : "string"
+          }
+        },
+        "required" : [ "limitReached", "on", "resetsOn" ],
+        "type" : "object"
+      },
       "AmountView" : {
         "description" : "An amount on the list, added up. Quantity is a plain number; the app rounds it for showing",
         "properties" : {
@@ -142,6 +201,36 @@
           }
         },
         "required" : [ "lastOn", "shopId", "shopName", "times" ],
+        "type" : "object"
+      },
+      "BoxRequest" : {
+        "properties" : {
+          "height" : {
+            "format" : "double",
+            "maximum" : 1,
+            "minimum" : 0.01,
+            "type" : "number"
+          },
+          "width" : {
+            "format" : "double",
+            "maximum" : 1,
+            "minimum" : 0.01,
+            "type" : "number"
+          },
+          "x" : {
+            "format" : "double",
+            "maximum" : 1,
+            "minimum" : 0,
+            "type" : "number"
+          },
+          "y" : {
+            "format" : "double",
+            "maximum" : 1,
+            "minimum" : 0,
+            "type" : "number"
+          }
+        },
+        "required" : [ "height", "width", "x", "y" ],
         "type" : "object"
       },
       "ChangePasswordRequest" : {
@@ -341,6 +430,10 @@
             "format" : "int32",
             "type" : "integer"
           },
+          "readBadly" : {
+            "description" : "From a photo: no ingredient lines were found, or at least half are doubtful, so typing is offered",
+            "type" : "boolean"
+          },
           "servings" : {
             "format" : "int32",
             "type" : "integer"
@@ -419,6 +512,10 @@
       },
       "HelpView" : {
         "properties" : {
+          "aiPlaces" : {
+            "$ref" : "#/components/schemas/AiPlacesView",
+            "description" : "What AI found on the web, if asked within 90 days"
+          },
           "aisle" : {
             "description" : "The likely aisle, from the guide",
             "type" : "string"
@@ -436,6 +533,11 @@
           },
           "description" : {
             "description" : "What it is, from the guide",
+            "type" : "string"
+          },
+          "ideasAskedOn" : {
+            "description" : "When AI was last asked for swaps, if within 90 days. Asking again reuses that answer",
+            "format" : "date",
             "type" : "string"
           },
           "inCupboard" : {
@@ -496,6 +598,14 @@
           "kind" : {
             "enum" : [ "link", "text", "photo" ],
             "type" : "string"
+          },
+          "photo" : {
+            "$ref" : "#/components/schemas/PhotoView",
+            "description" : "A photo draft's photo, served at /api/imports/{id}/photo"
+          },
+          "read" : {
+            "description" : "A photo draft has been read",
+            "type" : "boolean"
           },
           "recipe" : {
             "$ref" : "#/components/schemas/DraftRecipe"
@@ -1031,6 +1141,17 @@
         "required" : [ "lines", "onList", "recipeId", "title" ],
         "type" : "object"
       },
+      "ReadRequest" : {
+        "properties" : {
+          "ingredients" : {
+            "$ref" : "#/components/schemas/BoxRequest"
+          },
+          "method" : {
+            "$ref" : "#/components/schemas/BoxRequest"
+          }
+        },
+        "type" : "object"
+      },
       "RecipeRequest" : {
         "properties" : {
           "cookMinutes" : {
@@ -1209,6 +1330,11 @@
             "format" : "int32",
             "type" : "integer"
           },
+          "sourcePhotoId" : {
+            "description" : "The photo of the page it was read from, served at /api/photos/{id}",
+            "format" : "uuid",
+            "type" : "string"
+          },
           "sourceUrl" : {
             "type" : "string"
           },
@@ -1313,6 +1439,19 @@
           }
         },
         "required" : [ "email", "password" ],
+        "type" : "object"
+      },
+      "SourceView" : {
+        "description" : "A page the web search returned",
+        "properties" : {
+          "title" : {
+            "type" : "string"
+          },
+          "url" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "title", "url" ],
         "type" : "object"
       },
       "StockedView" : {
@@ -1455,6 +1594,25 @@
   },
   "openapi" : "3.1.0",
   "paths" : {
+    "/api/ai" : {
+      "get" : {
+        "operationId" : "status",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AiStatusView"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Whether AI ideas and photo reading can be used now",
+        "tags" : [ "ai-controller" ]
+      }
+    },
     "/api/auth/login" : {
       "post" : {
         "operationId" : "signIn",
@@ -1766,6 +1924,40 @@
         "tags" : [ "import-controller" ]
       }
     },
+    "/api/imports/photo" : {
+      "post" : {
+        "description" : "A photo of a recipe page: a JPEG, PNG or WebP of up to 10 MB, as the multipart field \"file\". It is kept as a re-encoded JPEG with no location data. Read it with /read, which sends it to the AI service. 409 with aiOff or aiLimit when AI can't read photos now.",
+        "operationId" : "photo",
+        "requestBody" : {
+          "content" : {
+            "multipart/form-data" : {
+              "schema" : {
+                "properties" : {
+                  "file" : {
+                    "format" : "binary",
+                    "type" : "string"
+                  }
+                },
+                "type" : "object"
+              }
+            }
+          }
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ImportView"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "tags" : [ "import-controller" ]
+      }
+    },
     "/api/imports/text" : {
       "post" : {
         "operationId" : "text",
@@ -1824,6 +2016,70 @@
             "type" : "string"
           }
         } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ImportView"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "import-controller" ]
+      }
+    },
+    "/api/imports/{id}/photo" : {
+      "get" : {
+        "operationId" : "photo_1",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "image/jpeg" : {
+                "schema" : {
+                  "format" : "binary",
+                  "type" : "string"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "import-controller" ]
+      }
+    },
+    "/api/imports/{id}/read" : {
+      "post" : {
+        "operationId" : "read",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ReadRequest"
+              }
+            }
+          }
+        },
         "responses" : {
           "200" : {
             "content" : {
@@ -1973,6 +2229,43 @@
         "tags" : [ "ingredient-help-controller" ]
       }
     },
+    "/api/ingredients/{id}/ideas" : {
+      "post" : {
+        "description" : "Swaps from AI, only when the user taps. Sends the ingredient, its line and title in recipeId's recipe, and the cupboard's ingredient names. Asked again within 90 days, the same answer comes back without a new call. 409 with aiOff or aiLimit when AI can't be asked; 503 when it gave no usable answer.",
+        "operationId" : "ideas",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "recipeId",
+          "required" : false,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/HelpView"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Ask for more ideas",
+        "tags" : [ "ingredient-help-controller" ]
+      }
+    },
     "/api/ingredients/{id}/merge" : {
       "post" : {
         "description" : "This one goes, and its recipes, list items, purchases and cupboard move to keepId. Only your own ingredients can go.",
@@ -2009,6 +2302,43 @@
           }
         },
         "summary" : "Same as another ingredient",
+        "tags" : [ "ingredient-help-controller" ]
+      }
+    },
+    "/api/ingredients/{id}/places" : {
+      "post" : {
+        "description" : "Up to two web searches, located in Great Britain, skipping the big supermarkets' own sites. Sends only the ingredient's name. Reused for 90 days; errors as for ideas.",
+        "operationId" : "places",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "recipeId",
+          "required" : false,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/HelpView"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Look on the web for places to buy it",
         "tags" : [ "ingredient-help-controller" ]
       }
     },

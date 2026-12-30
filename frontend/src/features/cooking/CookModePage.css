@@ -1,0 +1,178 @@
+/* Cook mode fills the screen, with no navigation. Every control is at least 72 px (design notes). */
+.cook-mode {
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: max(16px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right))
+    max(16px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+  background: var(--surface);
+  color: var(--ink);
+}
+
+.cook-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.cook-recipe {
+  min-width: 0;
+}
+
+.cook-top-actions {
+  display: flex;
+  gap: 8px;
+  flex: none;
+}
+
+.cook-close.tint-button {
+  width: 72px;
+  height: 72px;
+  color: var(--ink);
+}
+
+.cook-ingredients-button {
+  min-height: 72px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: var(--damson-tint);
+  color: var(--damson);
+  font: inherit;
+  font-size: 18px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.cook-sleep {
+  margin: 0;
+}
+
+/* The latest note from the log, with the same 2 px rule as on the recipe. */
+.cook-next-time {
+  max-width: 900px;
+  padding-top: 8px;
+  border-top: 2px solid var(--ink);
+}
+
+.cook-next-time-title {
+  font-family: var(--font-body);
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: 0;
+}
+
+.cook-next-time-note {
+  margin: 2px 0 0;
+  font-size: 18px;
+}
+
+.cook-step-area {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+}
+
+.cook-step {
+  margin: auto 0;
+  max-width: 900px;
+  padding: 20px 0;
+}
+
+.cook-count {
+  margin: 0 0 12px;
+  color: var(--damson);
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.cook-text {
+  font-size: 32px;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+  text-wrap: pretty;
+}
+
+.cook-uses {
+  margin: 22px 0 0;
+  color: var(--muted);
+  font-size: 20px;
+  line-height: 1.6;
+}
+
+.cook-problem {
+  margin: 0;
+  color: var(--error);
+}
+
+.cook-buttons {
+  display: flex;
+  gap: 12px;
+}
+
+.cook-back,
+.cook-next {
+  min-height: 72px;
+  border-radius: 0;
+  font: inherit;
+  font-size: 20px;
+  cursor: pointer;
+}
+
+.cook-back {
+  flex: 1;
+  border: 2px solid var(--muted);
+  background: none;
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.cook-next {
+  flex: 2;
+  border: 0;
+  background: var(--damson);
+  color: #ffffff;
+  font-weight: 700;
+}
+
+.cook-next:disabled {
+  cursor: progress;
+  opacity: 0.75;
+}
+
+/* All the ingredients, scaled, in the pop-up. */
+.cook-all-section {
+  margin: 12px 0 2px;
+  font-family: var(--font-body);
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: 0;
+}
+
+.cook-all-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.cook-all-list li {
+  padding: 12px 0;
+  border-top: 1px solid var(--hairline);
+  font-size: 20px;
+  line-height: 1.4;
+}
+
+@media (min-width: 700px) {
+  .cook-mode {
+    padding: max(28px, env(safe-area-inset-top)) max(48px, env(safe-area-inset-right))
+      max(40px, env(safe-area-inset-bottom)) max(48px, env(safe-area-inset-left));
+  }
+
+  .cook-text {
+    font-size: 48px;
+  }
+}

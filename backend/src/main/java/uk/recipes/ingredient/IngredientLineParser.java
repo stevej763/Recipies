@@ -8,6 +8,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
@@ -198,6 +199,14 @@ public class IngredientLineParser {
 
 	private static String tidy(String text) {
 		return text.strip().replaceAll("[\\s,;:.]+$", "").strip();
+	}
+
+	private static final Set<String> MEASURES = Set.of("g", "kg", "ml", "l", "tsp", "tbsp", "cup", "oz", "lb", "fl oz");
+
+	/** A unit that is always measured, such as tsp or g, rather than one like "pinch" that can stand alone. */
+	public static boolean isMeasure(String word) {
+		String unit = unitOf(word);
+		return unit != null && MEASURES.contains(unit);
 	}
 
 	private static String unitOf(String spelling) {

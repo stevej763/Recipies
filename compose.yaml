@@ -27,16 +27,6 @@ services:
       timeout: 3s
       retries: 10
 
-  # Text recognition, reached only by the app. Used from milestone 10.
-  ocr:
-    build: ./ocr
-    restart: unless-stopped
-    healthcheck:
-      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8090/health')"]
-      interval: 10s
-      timeout: 3s
-      retries: 10
-
   app:
     build: .
     restart: unless-stopped

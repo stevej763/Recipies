@@ -17,6 +17,26 @@ export function importText(text: string) {
   return api<ImportDraft>('POST', '/api/imports/text', { text });
 }
 
+/** A box drawn on the photo, in fractions of its width and height. */
+export type PhotoBox = Schemas['BoxRequest'];
+
+/** Keeps the photo on the server as a draft. Nothing reads it until {@link readPhoto}. */
+export function importPhoto(photo: Blob) {
+  const form = new FormData();
+  form.append('file', photo, 'recipe.jpg');
+  return api<ImportDraft>('POST', '/api/imports/photo', form);
+}
+
+/** Text recognition on the app's own server: the whole photo, or the ingredients box and maybe the method box. */
+export function readPhoto(id: string, boxes: PhotoBox[]) {
+  const [ingredients, method] = boxes;
+  return api<ImportDraft>('POST', `/api/imports/${encodeURIComponent(id)}/read`, { ingredients, method });
+}
+
+export function draftPhotoUrl(id: string) {
+  return `/api/imports/${encodeURIComponent(id)}/photo`;
+}
+
 export function useImport(id: string) {
   return useQuery({
     queryKey: ['import', id],
