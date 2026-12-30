@@ -43,8 +43,12 @@ To run the whole app as one container, as CI and the end-to-end tests do:
 
 ## Run it on the home server
 
-`compose.yaml` runs Postgres, Garage, OCR and the app, with secrets from `.env` and only the app's
-port published. It has no Mailpit.
+`compose.yaml` runs Garage, OCR and the app, with secrets from `.env` and only the app's port
+published. It has no Postgres or Mailpit: the app connects to your own Postgres 18, and Compose won't
+start until `DATABASE_URL`, `DATABASE_USER` and `DATABASE_PASSWORD` are set in `.env`. Give it an empty
+database owned by that user; the tables are created when the app starts. For Postgres on the server
+itself, outside Docker, use `host.docker.internal` as the host and allow connections from the Docker
+network in `pg_hba.conf` and `listen_addresses`.
 
 ```sh
 git clone <repository> recipes && cd recipes
@@ -62,7 +66,8 @@ Point the reverse proxy at it and have the proxy:
   private-network addresses, which covers a proxy on the same server or the same home network
 - allow request bodies of at least 11 MB, for photos
 
-Data is kept in the `recipes-home` Docker volumes. Backups are set up at milestone 12.
+Photos are kept in the `recipes-home` Docker volumes, and everything else in your Postgres. Backups are
+set up at milestone 12.
 
 ## Tests
 

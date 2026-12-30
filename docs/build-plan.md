@@ -201,8 +201,8 @@ frontend/   React app, src/features/ mirrors the backend packages
 ocr/        text-recognition service, one endpoint: image in, lines with positions out
 e2e/        Playwright tests
 docs/       this plan, exported as markdown, and the design hand-off
-compose.yaml      production on the home server: Postgres, S3-compatible storage, OCR and the app
-compose.dev.yaml  the same for development, plus a mail catcher
+compose.yaml      production on the home server: S3-compatible storage, OCR and the app, using a separate Postgres
+compose.dev.yaml  development: the same plus its own Postgres and a mail catcher
 ```
 
 ### Security
